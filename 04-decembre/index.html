@@ -113,6 +113,10 @@
     <button class="link" id="tutoClose" type="button">Plus tard</button>
   </section>
   <p class="day" id="installed" hidden style="text-transform:none;letter-spacing:0">Installée sur ton écran d'accueil ✓</p>
+  <section class="tuto" id="lock" hidden style="text-align:center">
+    <h2>Pas encore…</h2>
+    <p class="ok" id="lockText"></p>
+  </section>
   <p class="day">Vendredi 4 décembre · Jour 4</p>
   <h1>Gratte-moi, <span>Margaux</span></h1>
   <p class="intro">Douze petites cartes, douze raisons parmi tant d'autres. Touche une carte, puis gratte-la avec ton doigt.</p>
@@ -343,6 +347,17 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard();
   try { skipped = sessionStorage.getItem("tuto-ferme") === "1"; } catch (e) {}
   if (installed) { document.getElementById("installed").hidden = false; }
   else if (!skipped) { tuto.hidden = false; }
+  const unlock = new Date("2026-12-04T00:00:00+01:00");
+  const now = new Date();
+  const bypass = /[?&]test\b/.test(location.search);
+  if (now < unlock && !bypass) {
+    document.querySelector(".intro").hidden = true;
+    document.getElementById("counter").hidden = true;
+    document.getElementById("grid").hidden = true;
+    const days = Math.ceil((unlock - now) / 86400000);
+    document.getElementById("lockText").textContent = "Cette surprise s'ouvre le vendredi 4 décembre. " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.");
+    document.getElementById("lock").hidden = false;
+  }
   document.getElementById("tutoClose").addEventListener("click", () => {
     tuto.hidden = true;
     try { sessionStorage.setItem("tuto-ferme", "1"); } catch (e) {}
