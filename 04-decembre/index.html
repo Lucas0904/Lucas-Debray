@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gratte-moi, Margaux</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gratte-moi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a0a14">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
   :root{
     --bg1:#3a0a14; --bg2:#12040a;
@@ -86,6 +91,11 @@
     border:1px solid rgba(232,195,106,.6);background:transparent;color:var(--gold1);
   }
   .btn.primary{background:var(--gold2);color:#3a2504;border-color:var(--gold2);font-weight:700}
+  .tuto{margin:0 auto 22px;max-width:420px;padding:16px 18px;border-radius:16px;text-align:left;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45)}
+  .tuto h2{margin:0 0 8px;font-size:17px;color:var(--gold1)}
+  .tuto ol{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.55;color:#f3dfc9}
+  .tuto b{color:var(--cream)}
+  .tuto .ok{margin:0;font-size:15px;color:var(--gold1)}
   .link{background:none;border:0;color:#d9c3a5;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px}
 </style>
 </head>
@@ -93,6 +103,16 @@
 <div class="snow" id="snow" aria-hidden="true"></div>
 
 <main>
+  <section class="tuto" id="tuto" hidden>
+    <h2>Pour la garder sur ton iPhone</h2>
+    <ol>
+      <li>Ouvre cette page dans <b>Safari</b>.</li>
+      <li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li>
+      <li>Fais défiler, touche <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+    </ol>
+    <button class="link" id="tutoClose" type="button">Plus tard</button>
+  </section>
+  <p class="day" id="installed" hidden style="text-transform:none;letter-spacing:0">Installée sur ton écran d'accueil ✓</p>
   <p class="day">Vendredi 4 décembre · Jour 4</p>
   <h1>Gratte-moi, <span>Margaux</span></h1>
   <p class="intro">Douze petites cartes, douze raisons parmi tant d'autres. Touche une carte, puis gratte-la avec ton doigt.</p>
@@ -314,6 +334,19 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard();
     f.style.animationDelay = (-Math.random() * 20) + "s";
     snow.appendChild(f);
   }
+})();
+
+(function(){
+  const tuto = document.getElementById("tuto");
+  const installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  let skipped = false;
+  try { skipped = sessionStorage.getItem("tuto-ferme") === "1"; } catch (e) {}
+  if (installed) { document.getElementById("installed").hidden = false; }
+  else if (!skipped) { tuto.hidden = false; }
+  document.getElementById("tutoClose").addEventListener("click", () => {
+    tuto.hidden = true;
+    try { sessionStorage.setItem("tuto-ferme", "1"); } catch (e) {}
+  });
 })();
 
 refresh();
