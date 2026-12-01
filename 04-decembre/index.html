@@ -35,45 +35,16 @@
   .day{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold2);margin:0 0 6px}
   h1{font-size:34px;line-height:1.1;margin:0 0 8px;font-weight:700}
   h1 span{color:var(--rose)}
-  .intro{margin:0 auto 18px;max-width:400px;font-size:16px;line-height:1.5;color:#f3dfc9}
-  .counter{display:inline-block;margin:0 0 20px;padding:6px 14px;border:1px solid rgba(232,195,106,.5);border-radius:999px;font-size:14px;color:var(--gold1)}
+  .intro{margin:0 auto 20px;max-width:400px;font-size:16px;line-height:1.5;color:#f3dfc9}
 
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .tile{
-    position:relative;aspect-ratio:1/1.15;border:0;border-radius:14px;cursor:pointer;
-    font-family:inherit;color:#5a3a06;font-size:28px;font-weight:700;
-    background:linear-gradient(135deg,var(--gold1),var(--gold2) 45%,var(--gold3));
-    box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);
-    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
-    transition:transform .15s ease;
-  }
-  .tile:active{transform:scale(.96)}
-  .tile small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.75}
-  .tile.done{
-    background:linear-gradient(135deg,#6b1a2c,#4a0f1e);
-    color:var(--rose);box-shadow:0 4px 12px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,143,163,.35);
-  }
-  .tile.done small{color:var(--cream)}
+  .tuto{margin:0 auto 22px;max-width:420px;padding:16px 18px;border-radius:16px;text-align:left;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45)}
+  .tuto h2{margin:0 0 8px;font-size:17px;color:var(--gold1)}
+  .tuto ol{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.55;color:#f3dfc9}
+  .tuto b{color:var(--cream)}
+  .tuto .ok{margin:0;font-size:15px;color:var(--gold1)}
 
-  .finale{
-    margin:28px auto 0;padding:22px 18px;border-radius:16px;max-width:460px;
-    background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45);
-    display:none;animation:pop .6s ease;
-  }
-  .finale.show{display:block}
-  .finale p{margin:0 0 10px;font-size:19px;line-height:1.5}
-  .finale .sign{margin:12px 0 0;color:var(--gold1);font-style:italic}
-  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
-
-  /* Fenêtre de grattage */
-  .overlay{
-    position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;
-    background:rgba(10,2,6,.82);padding:16px;
-  }
-  .overlay.open{display:flex}
-  .sheet{width:100%;max-width:360px;text-align:center}
   .card{
-    position:relative;width:100%;aspect-ratio:4/5;border-radius:18px;overflow:hidden;
+    position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:4/5;border-radius:18px;overflow:hidden;
     background:linear-gradient(160deg,#fff6e5,#ffe3d0);color:#4a0f1e;
     box-shadow:0 18px 50px rgba(0,0,0,.6);
     display:flex;align-items:center;justify-content:center;padding:28px;
@@ -86,17 +57,13 @@
   }
   .card canvas.gone{opacity:0;pointer-events:none}
   .hint{margin:14px 0 0;font-size:14px;color:#f3dfc9;min-height:20px}
-  .actions{margin-top:10px;display:flex;gap:10px;justify-content:center;align-items:center}
   .btn{
-    font-family:inherit;font-size:15px;border-radius:999px;padding:10px 20px;cursor:pointer;
+    font-family:inherit;font-size:16px;border-radius:999px;padding:12px 24px;cursor:pointer;
     border:1px solid rgba(232,195,106,.6);background:transparent;color:var(--gold1);
   }
   .btn.primary{background:var(--gold2);color:#3a2504;border-color:var(--gold2);font-weight:700}
-  .tuto{margin:0 auto 22px;max-width:420px;padding:16px 18px;border-radius:16px;text-align:left;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45)}
-  .tuto h2{margin:0 0 8px;font-size:17px;color:var(--gold1)}
-  .tuto ol{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.55;color:#f3dfc9}
-  .tuto b{color:var(--cream)}
-  .tuto .ok{margin:0;font-size:15px;color:var(--gold1)}
+  .after{margin-top:18px}
+  .msg{margin:0 auto;max-width:360px;padding:14px 16px;border-radius:14px;font-size:17px;line-height:1.5;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45);color:var(--gold1)}
   .link{background:none;border:0;color:#d9c3a5;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px}
 </style>
 </head>
@@ -114,99 +81,77 @@
     <button class="link" id="tutoClose" type="button">Plus tard</button>
   </section>
   <p class="day" id="installed" hidden style="text-transform:none;letter-spacing:0">Installée sur ton écran d'accueil ✓</p>
+
   <section class="tuto" id="lock" hidden style="text-align:center">
     <h2>Pas encore…</h2>
     <p class="ok" id="lockText"></p>
   </section>
-  <p class="day">Vendredi 4 décembre · Jour 4</p>
-  <h1>Gratte-moi, <span>Margaux</span></h1>
-  <p class="intro">Douze petites cartes, douze raisons parmi tant d'autres. Touche une carte, puis gratte-la avec ton doigt.</p>
-  <div class="counter" id="counter">0 / 12 raisons découvertes</div>
 
-  <div class="grid" id="grid"></div>
+  <div id="app" hidden>
+    <p class="day" id="dayLabel"></p>
+    <h1>Gratte-moi, <span>Margaux</span></h1>
+    <p class="intro">Une carte par jour, rien que pour toi. Gratte-la avec ton doigt.</p>
 
-  <section class="finale" id="finale" aria-live="polite">
-    <p>Tu les as toutes grattées…</p>
-    <p>Et la treizième, c'est qu'il y en a encore des milliers que je n'ai pas écrites.</p>
-    <p class="sign">Je t'aime. — Lucas</p>
-  </section>
-</main>
-
-<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Carte à gratter">
-  <div class="sheet">
     <div class="card" id="card">
       <div class="num" id="cardNum"></div>
       <div class="text" id="cardText"></div>
       <canvas id="foil"></canvas>
     </div>
-    <p class="hint" id="hint">Gratte avec ton doigt ✨</p>
-    <div class="actions">
-      <button class="btn primary" id="closeBtn" type="button">Fermer</button>
-    </div>
+    <p class="hint" id="hint"></p>
     <button class="link" id="skipBtn" type="button">Révéler directement</button>
+
+    <div class="after" id="after" hidden>
+      <button class="btn primary" id="askBtn" type="button">Demander une autre carte</button>
+      <p class="msg" id="askMsg" hidden>Ta prochaine carte sera disponible demain. ♥</p>
+    </div>
   </div>
-</div>
+
+  <p class="intro" id="err" hidden>Impossible de charger ta carte. Vérifie ta connexion et recharge la page.</p>
+</main>
 
 <script>
-/* ====== TEXTES : modifie les phrases ici ====== */
-const REASONS = [
-  "Ton sourire me fait oublier le reste de la journée.",
-  "Tu me rends meilleur, sans même essayer.",
-  "Ton rire est mon son préféré.",
-  "Avec toi, même les moments simples deviennent des souvenirs.",
-  "Tu sais me rassurer quand j'en ai besoin.",
-  "Je me sens chez moi quand je suis avec toi.",
-  "Tu me fais rire quand je m'y attends le moins.",
-  "Ta façon d'être toi, tout simplement.",
-  "Tu crois en moi, même quand je doute.",
-  "Chaque jour à tes côtés me donne envie de construire la suite.",
-  "Tes câlins sont mon endroit préféré.",
-  "Parce que c'est toi, et qu'il n'y en a pas deux."
-];
-/* ============================================== */
+const NTFY_TOPIC = "gratte-margaux-a293fdb631b4";
+const TEST = /[?&]test\b/.test(location.search);
+const KEY = "gratte-v2" + (TEST ? "-test" : "");
 
-const STORE_KEY = "gratte-margaux-v1";
-const N = REASONS.length;
-let done = new Array(N).fill(false);
+let st = { scratched: {}, requested: {}, pending: [] };
 try {
-  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-  if (Array.isArray(saved) && saved.length === N) done = saved.map(Boolean);
+  const s = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (s && typeof s === "object") st = Object.assign(st, s);
 } catch (e) {}
-function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(done)); } catch (e) {} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-const grid = document.getElementById("grid");
-const counter = document.getElementById("counter");
-const finale = document.getElementById("finale");
-const overlay = document.getElementById("overlay");
-const card = document.getElementById("card");
-const cardNum = document.getElementById("cardNum");
-const cardText = document.getElementById("cardText");
-const foil = document.getElementById("foil");
-const hint = document.getElementById("hint");
-const skipBtn = document.getElementById("skipBtn");
-const ctx = foil.getContext("2d", { willReadFrequently: true });
-let current = -1, drawing = false, last = null, lastCheck = 0, revealed = false;
-
-const tiles = REASONS.map((_, i) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "tile";
-  b.addEventListener("click", () => openCard(i));
-  grid.appendChild(b);
-  return b;
-});
-
-function refresh(){
-  let count = 0;
-  tiles.forEach((t, i) => {
-    t.classList.toggle("done", done[i]);
-    t.setAttribute("aria-label", done[i] ? "Carte " + (i + 1) + ", déjà grattée" : "Carte " + (i + 1) + ", à gratter");
-    t.innerHTML = done[i] ? "♥<small>Raison " + (i + 1) + "</small>" : (i + 1) + "<small>à gratter</small>";
-    if (done[i]) count++;
-  });
-  counter.textContent = count + " / " + N + " raison" + (count > 1 ? "s" : "") + " découverte" + (count > 1 ? "s" : "");
-  finale.classList.toggle("show", count === N);
+function parisToday(){ return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+function parts(iso){ const p = iso.split("-").map(Number); return Date.UTC(p[0], p[1] - 1, p[2], 12); }
+function frLong(iso){
+  return new Date(parts(iso)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 }
+function cap(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+function tomorrow(iso){ return new Date(parts(iso) + 86400000).toISOString().slice(0, 10); }
+
+function notify(title, message){
+  st.pending.push({ title: title, message: message });
+  save();
+  flush();
+}
+function flush(){
+  const list = st.pending.slice();
+  if (!list.length) return;
+  st.pending = [];
+  save();
+  list.forEach(n => {
+    fetch("https://ntfy.sh", {
+      method: "POST",
+      body: JSON.stringify({ topic: NTFY_TOPIC, title: (TEST ? "[TEST] " : "") + n.title, message: n.message, priority: 4, tags: ["heart"] })
+    }).then(r => { if (!r.ok) throw new Error("ntfy"); })
+      .catch(() => { st.pending.push(n); save(); });
+  });
+}
+
+const $ = id => document.getElementById(id);
+const card = $("card"), foil = $("foil"), hint = $("hint"), skipBtn = $("skipBtn");
+const ctx = foil.getContext("2d", { willReadFrequently: true });
+let cur = null, curNum = 0, today = "", drawing = false, last = null, lastCheck = 0, revealed = false;
 
 function paintFoil(w, h){
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -235,17 +180,27 @@ function paintFoil(w, h){
   ctx.fillText("GRATTE ICI", w / 2, h / 2 + 24);
 }
 
-function openCard(i){
-  current = i;
-  revealed = !!done[i];
-  cardNum.textContent = "Raison n° " + (i + 1);
-  cardText.textContent = REASONS[i];
-  overlay.classList.add("open");
-  foil.classList.remove("gone");
+function showAfter(){
+  $("after").hidden = false;
+  const asked = !!st.requested[cur.date];
+  $("askBtn").hidden = asked;
+  $("askMsg").hidden = !asked;
+}
+
+function render(){
+  revealed = !!st.scratched[cur.date];
+  $("dayLabel").textContent = cap(frLong(cur.date)) + " · Carte n° " + curNum;
+  $("cardNum").textContent = "Raison n° " + curNum;
+  $("cardText").textContent = cur.texte;
+  $("app").hidden = false;
+  foil.classList.toggle("gone", revealed);
   foil.style.display = revealed ? "none" : "block";
-  skipBtn.style.display = revealed ? "none" : "inline-block";
+  skipBtn.hidden = revealed;
   hint.textContent = revealed ? "" : "Gratte avec ton doigt ✨";
-  if (!revealed) {
+  $("after").hidden = true;
+  if (revealed) {
+    showAfter();
+  } else {
     requestAnimationFrame(() => {
       const r = card.getBoundingClientRect();
       paintFoil(r.width, r.height);
@@ -253,21 +208,24 @@ function openCard(i){
   }
 }
 
-function closeCard(){
-  overlay.classList.remove("open");
-  current = -1;
-  drawing = false;
-}
-
 function reveal(){
-  if (revealed || current < 0) return;
+  if (revealed) return;
   revealed = true;
-  done[current] = true;
+  st.scratched[cur.date] = true;
   save();
   foil.classList.add("gone");
   hint.textContent = "💛";
-  skipBtn.style.display = "none";
-  refresh();
+  skipBtn.hidden = true;
+  showAfter();
+  notify("Margaux a gratté sa carte", "Carte n° " + curNum + " du " + frLong(cur.date) + " : « " + cur.texte + " »");
+}
+
+function ask(){
+  if (!revealed || st.requested[cur.date]) return;
+  st.requested[cur.date] = true;
+  save();
+  showAfter();
+  notify("Margaux veut une nouvelle carte", "Prépare-lui la carte du " + frLong(tomorrow(today)) + " avant demain matin.");
 }
 
 function clearedRatio(){
@@ -277,12 +235,20 @@ function clearedRatio(){
   for (let p = 3; p < data.length; p += 64) { total++; if (data[p] < 40) clear++; }
   return total ? clear / total : 0;
 }
-
 function pos(e){
   const r = foil.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
-
+function scratch(a, b){
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 40;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x + .01, b.y + .01);
+  ctx.stroke();
+}
 foil.addEventListener("pointerdown", e => {
   if (revealed) return;
   drawing = true;
@@ -309,26 +275,46 @@ function endScratch(){
 }
 foil.addEventListener("pointerup", endScratch);
 foil.addEventListener("pointercancel", endScratch);
+skipBtn.addEventListener("click", reveal);
+$("askBtn").addEventListener("click", ask);
 
-function scratch(a, b){
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 40;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x + .01, b.y + .01);
-  ctx.stroke();
+function start(cards){
+  today = parisToday();
+  cards = cards.filter(c => c && c.date && c.texte).sort((a, b) => a.date < b.date ? -1 : 1);
+  const avail = TEST ? cards : cards.filter(c => c.date <= today);
+  if (!avail.length) {
+    const first = cards.length ? cards[0].date : "2026-12-04";
+    const days = Math.max(1, Math.round((parts(first) - parts(today)) / 86400000));
+    $("lockText").textContent = "Ta première carte arrive le " + frLong(first) + ". " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.");
+    $("lock").hidden = false;
+    return;
+  }
+  cur = avail[avail.length - 1];
+  curNum = cards.indexOf(cur) + 1;
+  render();
+  flush();
 }
 
-document.getElementById("closeBtn").addEventListener("click", closeCard);
-skipBtn.addEventListener("click", reveal);
-overlay.addEventListener("click", e => { if (e.target === overlay) closeCard(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard(); });
+fetch("cartes.json?t=" + Date.now(), { cache: "no-store" })
+  .then(r => { if (!r.ok) throw new Error("cartes"); return r.json(); })
+  .then(start)
+  .catch(() => { $("err").hidden = false; });
 
-/* neige */
 (function(){
-  const snow = document.getElementById("snow");
+  const tuto = $("tuto");
+  const installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  let skipped = false;
+  try { skipped = sessionStorage.getItem("tuto-ferme") === "1"; } catch (e) {}
+  if (installed) { $("installed").hidden = false; }
+  else if (!skipped) { tuto.hidden = false; }
+  $("tutoClose").addEventListener("click", () => {
+    tuto.hidden = true;
+    try { sessionStorage.setItem("tuto-ferme", "1"); } catch (e) {}
+  });
+})();
+
+(function(){
+  const snow = $("snow");
   for (let k = 0; k < 22; k++) {
     const f = document.createElement("span");
     f.className = "flake";
@@ -340,32 +326,6 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard();
     snow.appendChild(f);
   }
 })();
-
-(function(){
-  const tuto = document.getElementById("tuto");
-  const installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-  let skipped = false;
-  try { skipped = sessionStorage.getItem("tuto-ferme") === "1"; } catch (e) {}
-  if (installed) { document.getElementById("installed").hidden = false; }
-  else if (!skipped) { tuto.hidden = false; }
-  const unlock = new Date("2026-12-04T00:00:00+01:00");
-  const now = new Date();
-  const bypass = /[?&]test\b/.test(location.search);
-  if (now < unlock && !bypass) {
-    document.querySelector(".intro").hidden = true;
-    document.getElementById("counter").hidden = true;
-    document.getElementById("grid").hidden = true;
-    const days = Math.ceil((unlock - now) / 86400000);
-    document.getElementById("lockText").textContent = "Cette surprise s'ouvre le vendredi 4 décembre. " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.");
-    document.getElementById("lock").hidden = false;
-  }
-  document.getElementById("tutoClose").addEventListener("click", () => {
-    tuto.hidden = true;
-    try { sessionStorage.setItem("tuto-ferme", "1"); } catch (e) {}
-  });
-})();
-
-refresh();
 </script>
 </body>
 </html>
