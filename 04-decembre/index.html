@@ -51,8 +51,12 @@
   }
   .card .num{position:absolute;top:14px;left:0;right:0;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#a8782a}
   .card .text{font-size:22px;line-height:1.45;font-style:italic}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .card.photo{padding:0}
+  .card.photo .num{z-index:1;background:rgba(58,10,20,.6);color:#fff6e5;padding:6px 0}
+  .card.photo .text{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:14px 16px;font-size:18px;background:rgba(58,10,20,.65);color:#fff6e5}
   .card canvas{
-    position:absolute;inset:0;width:100%;height:100%;
+    position:absolute;inset:0;width:100%;height:100%;z-index:3;
     touch-action:none;cursor:crosshair;transition:opacity .7s ease;
   }
   .card canvas.gone{opacity:0;pointer-events:none}
@@ -93,6 +97,7 @@
     <p class="intro">Une carte par jour, rien que pour toi. Gratte-la avec ton doigt.</p>
 
     <div class="card" id="card">
+      <img id="cardImg" alt="" hidden>
       <div class="num" id="cardNum"></div>
       <div class="text" id="cardText"></div>
       <canvas id="foil"></canvas>
@@ -190,8 +195,12 @@ function showAfter(){
 function render(){
   revealed = !!st.scratched[cur.date];
   $("dayLabel").textContent = cap(frLong(cur.date)) + " · Carte n° " + curNum;
-  $("cardNum").textContent = "Raison n° " + curNum;
-  $("cardText").textContent = cur.texte;
+  $("cardNum").textContent = "Carte n° " + curNum;
+  const img = $("cardImg");
+  if (cur.photo) { img.src = cur.photo; img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
+  card.classList.toggle("photo", !!cur.photo);
+  $("cardText").textContent = cur.texte || "";
+  $("cardText").hidden = !cur.texte;
   $("app").hidden = false;
   foil.classList.toggle("gone", revealed);
   foil.style.display = revealed ? "none" : "block";
@@ -280,7 +289,7 @@ $("askBtn").addEventListener("click", ask);
 
 function start(cards){
   today = parisToday();
-  cards = cards.filter(c => c && c.date && c.texte).sort((a, b) => a.date < b.date ? -1 : 1);
+  cards = cards.filter(c => c && c.date && (c.texte || c.photo)).sort((a, b) => a.date < b.date ? -1 : 1);
   const avail = TEST ? cards : cards.filter(c => c.date <= today);
   if (!avail.length) {
     const first = cards.length ? cards[0].date : "2026-12-04";
