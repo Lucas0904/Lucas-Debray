@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Gratte-moi">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#3a0a14">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
   :root{
@@ -68,6 +69,8 @@
   .btn.primary{background:var(--gold2);color:#3a2504;border-color:var(--gold2);font-weight:700}
   .after{margin-top:18px}
   .msg{margin:0 auto;max-width:360px;padding:14px 16px;border-radius:14px;font-size:17px;line-height:1.5;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45);color:var(--gold1)}
+  .push{margin:20px auto 0;max-width:360px;padding:14px 16px;border-radius:14px;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.45);font-size:15px;line-height:1.5;color:#f3dfc9}
+  .push p{margin:0 0 10px}
   .link{background:none;border:0;color:#d9c3a5;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px}
 </style>
 </head>
@@ -111,10 +114,17 @@
     </div>
   </div>
 
+  <section class="push" id="pushBox" hidden>
+    <p>Veux-tu être prévenue quand ta carte est prête ?</p>
+    <button class="btn" id="pushBtn" type="button">Oui, me prévenir</button>
+    <p id="pushMsg" hidden style="margin:10px 0 0"></p>
+  </section>
+
   <p class="intro" id="err" hidden>Impossible de charger ta carte. Vérifie ta connexion et recharge la page.</p>
 </main>
 
 <script>
+const WORKER = "";
 const NTFY_TOPIC = atob("Z3JhdHRlLW1hcmdhdXgtYTI5M2ZkYjYzMWI0");
 const TEST = /[?&]test\b/.test(location.search);
 const KEY = "gratte-v2" + (TEST ? "-test" : "");
@@ -145,6 +155,9 @@ function flush(){
   st.pending = [];
   save();
   list.forEach(n => {
+    if (WORKER) {
+      fetch(WORKER + "/event", { method: "POST", body: JSON.stringify({ title: (TEST ? "[TEST] " : "") + n.title, body: n.message }) }).catch(() => {});
+    }
     fetch("https://ntfy.sh", {
       method: "POST",
       body: JSON.stringify({ topic: NTFY_TOPIC, title: (TEST ? "[TEST] " : "") + n.title, message: n.message, priority: 4, tags: ["mailbox"] })
@@ -308,6 +321,36 @@ fetch("cartes.json?t=" + Date.now(), { cache: "no-store" })
   .then(r => { if (!r.ok) throw new Error("cartes"); return r.json(); })
   .then(start)
   .catch(() => { $("err").hidden = false; });
+
+function unb64u(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+(function(){
+  if (!WORKER || TEST) return;
+  const standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  if (!standalone || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if (Notification.permission === "default") $("pushBox").hidden = false;
+  $("pushBtn").addEventListener("click", async () => {
+    const msg = $("pushMsg");
+    msg.hidden = false;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { msg.textContent = "Pas de souci, tu pourras toujours changer d'avis dans les Réglages."; return; }
+      const reg = await navigator.serviceWorker.register("sw.js?w=" + encodeURIComponent(WORKER));
+      await navigator.serviceWorker.ready;
+      const cfg = await (await fetch(WORKER + "/config")).json();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(cfg.publicKey) });
+      const r = await fetch(WORKER + "/subscribe", { method: "POST", body: JSON.stringify({ role: "margaux", subscription: sub.toJSON() }) });
+      if (!r.ok) throw new Error("subscribe");
+      msg.textContent = "C'est activé ♥";
+      $("pushBtn").hidden = true;
+    } catch (e) {
+      msg.textContent = "Ça n'a pas marché. Réessaie plus tard.";
+    }
+  });
+})();
 
 (function(){
   const tuto = $("tuto");

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gratte-moi · admin</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Admin Gratte-moi">
+<meta name="theme-color" content="#3a0a14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+  [hidden]{display:none !important}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 16px 48px;font-family:Georgia,"Times New Roman",serif;color:#fff6e5;background:#2a0710;min-height:100vh}
+  main{max-width:480px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:17px;margin:0 0 8px;color:#f6e3a1}
+  p{line-height:1.5;margin:0 0 10px;color:#f3dfc9}
+  section{margin:18px 0;padding:16px;border-radius:14px;background:rgba(255,246,229,.07);border:1px solid rgba(232,195,106,.4)}
+  input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,195,106,.5);background:#1a0409;color:#fff6e5;margin:0 0 10px}
+  textarea{min-height:70px}
+  button{font:inherit;font-size:16px;padding:11px 20px;border-radius:999px;border:1px solid #e0b44f;background:#e0b44f;color:#3a2504;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;color:#f6e3a1;font-weight:400}
+  #status{min-height:22px;font-size:15px;color:#f6e3a1}
+  ol{padding-left:20px;margin:0 0 6px;line-height:1.55;color:#f3dfc9}
+</style>
+</head>
+<body>
+<main>
+  <h1>Gratte-moi · admin</h1>
+  <p>Page réservée à Lucas.</p>
+
+  <section id="install" hidden>
+    <h2>D'abord, installe cette page</h2>
+    <ol>
+      <li>Ouvre cette page dans <b>Safari</b>.</li>
+      <li>Touche <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
+      <li>Ouvre-la ensuite <b>depuis l'icône</b> de ton écran d'accueil.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ton code admin</h2>
+    <input id="key" type="password" autocomplete="off" placeholder="Le code admin choisi dans Cloudflare">
+    <button class="ghost" id="saveKey" type="button">Enregistrer</button>
+  </section>
+
+  <section>
+    <h2>Recevoir mes notifications</h2>
+    <p>Active-les une fois sur cet appareil, puis envoie-toi un test.</p>
+    <button id="enable" type="button">Activer les notifications</button>
+    <button class="ghost" id="test" type="button">M'envoyer un test</button>
+  </section>
+
+  <section>
+    <h2>Écrire à Margaux</h2>
+    <p>Elle reçoit la notification seulement si elle les a activées.</p>
+    <textarea id="msg">Ta carte du jour est prête ♥</textarea>
+    <button id="send" type="button">Envoyer à Margaux</button>
+  </section>
+
+  <p id="status" role="status"></p>
+</main>
+
+<script>
+const WORKER = "";
+
+const $ = id => document.getElementById(id);
+const status = t => { $("status").textContent = t; };
+function unb64u(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+function getKey(){ try { return localStorage.getItem("gratte-admin") || ""; } catch (e) { return ""; } }
+$("key").value = getKey();
+$("saveKey").addEventListener("click", () => {
+  try { localStorage.setItem("gratte-admin", $("key").value.trim()); status("Code enregistré."); } catch (e) { status("Impossible d'enregistrer le code."); }
+});
+
+const installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+if (!installed) $("install").hidden = false;
+
+async function api(path, body){
+  const r = await fetch(WORKER + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Admin": getKey() },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("erreur " + r.status));
+  return j;
+}
+
+$("enable").addEventListener("click", async () => {
+  if (!WORKER) return status("Le serveur de notifications n'est pas encore branché.");
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return status("Ce navigateur ne gère pas les notifications. Ouvre la page depuis l'icône de l'écran d'accueil.");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return status("Notifications refusées. Autorise-les dans les Réglages de l'iPhone.");
+    const reg = await navigator.serviceWorker.register("sw.js?w=" + encodeURIComponent(WORKER));
+    await navigator.serviceWorker.ready;
+    const cfg = await (await fetch(WORKER + "/config")).json();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(cfg.publicKey) });
+    await api("/subscribe", { role: "lucas", subscription: sub.toJSON() });
+    status("Notifications activées sur cet appareil.");
+  } catch (e) {
+    status("Échec : " + e.message);
+  }
+});
+
+$("test").addEventListener("click", async () => {
+  try {
+    const j = await api("/send", { role: "lucas", title: "Gratte-moi", body: "Test : ça marche ♥" });
+    status(j.sent ? "Test envoyé." : "Aucun appareil abonné pour l'instant.");
+  } catch (e) { status("Échec : " + e.message); }
+});
+
+$("send").addEventListener("click", async () => {
+  const body = $("msg").value.trim();
+  if (!body) return status("Écris un message d'abord.");
+  try {
+    const j = await api("/send", { role: "margaux", title: "Gratte-moi", body: body });
+    status(j.sent ? "Message envoyé à Margaux." : "Margaux n'a pas activé les notifications (aucun appareil abonné).");
+  } catch (e) { status("Échec : " + e.message); }
+});
+</script>
+</body>
+</html>
