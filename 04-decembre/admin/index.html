@@ -25,12 +25,29 @@
   button.ghost{background:transparent;color:#f6e3a1;font-weight:400}
   #status{min-height:22px;font-size:15px;color:#f6e3a1}
   ol{padding-left:20px;margin:0 0 6px;line-height:1.55;color:#f3dfc9}
+  .pv{position:relative;width:100%;max-width:300px;margin:12px auto 0;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#fff6e5,#ffe3d0);color:#4a0f1e;display:flex;align-items:center;justify-content:center;padding:26px;text-align:center}
+  .pv .num{position:absolute;top:12px;left:0;right:0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#a8782a}
+  .pv .t{font-size:20px;line-height:1.45;font-style:italic}
+  .pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pv.photo{padding:0}
+  .pv.photo .num{z-index:1;background:rgba(58,10,20,.6);color:#fff6e5;padding:6px 0}
+  .pv.photo .t{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:12px 14px;font-size:17px;background:rgba(58,10,20,.65);color:#fff6e5}
 </style>
 </head>
 <body>
 <main>
   <h1>Gratte-moi · admin</h1>
   <p>Page réservée à Lucas.</p>
+
+  <section>
+    <h2>Prochaine carte</h2>
+    <p id="pvInfo">Chargement…</p>
+    <div class="pv" id="pv" hidden>
+      <div class="num" id="pvNum"></div>
+      <img id="pvImg" alt="" hidden>
+      <div class="t" id="pvText"></div>
+    </div>
+  </section>
 
   <section id="install" hidden>
     <h2>D'abord, installe cette page</h2>
@@ -126,6 +143,33 @@ $("send").addEventListener("click", async () => {
     status(j.sent ? "Message envoyé à Margaux." : "Margaux n'a pas activé les notifications (aucun appareil abonné).");
   } catch (e) { status("Échec : " + e.message); }
 });
+function parisToday(){ return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+function frLong(iso){
+  const p = iso.split("-").map(Number);
+  const t = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+(async function preview(){
+  try {
+    const r = await fetch("../cartes.json", { cache: "no-store" });
+    let cards = await r.json();
+    cards = cards.filter(c => c && c.date && (c.texte || c.photo)).sort((a, b) => a.date < b.date ? -1 : 1);
+    const today = parisToday();
+    const next = cards.find(c => c.date > today);
+    if (!next) {
+      $("pvInfo").textContent = "Aucune carte préparée après aujourd'hui (" + cards.filter(c => c.date <= today).length + " déjà disponible(s) pour Margaux).";
+      return;
+    }
+    $("pvInfo").textContent = frLong(next.date) + " : pas encore visible par Margaux.";
+    $("pvNum").textContent = "Carte n° " + (cards.indexOf(next) + 1);
+    const img = $("pvImg");
+    if (next.photo) { img.src = "../" + next.photo; img.hidden = false; }
+    $("pv").classList.toggle("photo", !!next.photo);
+    $("pvText").textContent = next.texte || "";
+    $("pvText").hidden = !next.texte;
+    $("pv").hidden = false;
+  } catch (e) { $("pvInfo").textContent = "Impossible de charger les cartes."; }
+})();
 </script>
 </body>
 </html>
