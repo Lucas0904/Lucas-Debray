@@ -69,6 +69,25 @@ async function hash(s){
 
 const clip = (s, n) => String(s == null ? "" : s).slice(0, n);
 
+function parisToday(){ return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function allCards(env){
+  const out = [];
+  let cursor;
+  do {
+    const l = await env.SUBS.list({ prefix: "card:", cursor: cursor });
+    for (const k of l.keys) {
+      const raw = await env.SUBS.get(k.name);
+      if (!raw) continue;
+      try { out.push(Object.assign({ date: k.name.slice(5) }, JSON.parse(raw))); } catch (e) {}
+    }
+    cursor = l.list_complete ? undefined : l.cursor;
+  } while (cursor);
+  out.sort((a, b) => a.date < b.date ? -1 : 1);
+  return out;
+}
+
 export default {
   async fetch(req, env){
     const cors = {
@@ -87,6 +106,62 @@ export default {
       if (url.pathname === "/config") {
         const v = await vapid(env);
         return json({ publicKey: v.publicKey });
+      }
+
+      if (url.pathname === "/cards") {
+        const today = parisToday();
+        const all = await allCards(env);
+        const wantAll = url.searchParams.get("all") === "1";
+        if (wantAll && !admin) return json({ error: "admin" }, 403);
+        const list = all.map((c, i) => ({ date: c.date, num: i + 1, texte: c.texte || "", photo: !!c.photo, v: c.v || 0 }))
+          .filter(c => wantAll || c.date <= today);
+        return json({ today: today, first: all.length ? all[0].date : null, cards: list });
+      }
+
+      if (url.pathname === "/photo") {
+        const date = url.searchParams.get("date") || "";
+        if (!DATE_RE.test(date)) return json({ error: "date" }, 400);
+        if (date > parisToday() && !admin) return json({ error: "not yet" }, 403);
+        const raw = await env.SUBS.get("photo:" + date);
+        const m = raw && /^data:(image\/jpeg);base64,(.+)$/.exec(raw);
+        if (!m) return json({ error: "not found" }, 404);
+        const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+        return new Response(bin, { headers: Object.assign({ "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" }, cors) });
+      }
+
+      if (url.pathname === "/card" && req.method === "POST") {
+        if (!admin) return json({ error: "admin" }, 403);
+        const b = await req.json();
+        const date = String(b.date || "");
+        if (!DATE_RE.test(date)) return json({ error: "date" }, 400);
+        const texte = clip(b.texte, 600).trim();
+        let photo = null;
+        if (typeof b.photo === "string" && b.photo) {
+          if (b.photo.indexOf("data:image/jpeg;base64,") !== 0 || b.photo.length > 3000000) return json({ error: "photo" }, 400);
+          photo = b.photo;
+        }
+        const prev = await env.SUBS.get("card:" + date);
+        let hadPhoto = false;
+        if (prev) { try { hadPhoto = !!JSON.parse(prev).photo; } catch (e) {} }
+        const keep = b.photo === undefined || b.photo === "keep";
+        const hasPhoto = keep ? hadPhoto : !!photo;
+        if (!texte && !hasPhoto) return json({ error: "empty" }, 400);
+        if (!keep) {
+          if (photo) await env.SUBS.put("photo:" + date, photo);
+          else await env.SUBS.delete("photo:" + date);
+        }
+        await env.SUBS.put("card:" + date, JSON.stringify({ texte: texte, photo: hasPhoto, v: Date.now() }));
+        return json({ ok: true });
+      }
+
+      if (url.pathname === "/card/delete" && req.method === "POST") {
+        if (!admin) return json({ error: "admin" }, 403);
+        const b = await req.json();
+        const date = String(b.date || "");
+        if (!DATE_RE.test(date)) return json({ error: "date" }, 400);
+        await env.SUBS.delete("card:" + date);
+        await env.SUBS.delete("photo:" + date);
+        return json({ ok: true });
       }
 
       if (url.pathname === "/last") {

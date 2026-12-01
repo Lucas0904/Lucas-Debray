@@ -32,6 +32,19 @@
   .pv.photo{padding:0}
   .pv.photo .num{z-index:1;background:rgba(58,10,20,.6);color:#fff6e5;padding:6px 0}
   .pv.photo .t{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:12px 14px;font-size:17px;background:rgba(58,10,20,.65);color:#fff6e5}
+  .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(232,195,106,.25)}
+  .row:first-of-type{border-top:0}
+  .row img{width:44px;height:55px;object-fit:cover;border-radius:6px;flex:none;background:#1a0409}
+  .row .nophoto{width:44px;height:55px;border-radius:6px;flex:none;background:#1a0409;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .row .info{flex:1;min-width:0;font-size:14px;color:#f3dfc9}
+  .row .info b{display:block;color:#f6e3a1}
+  .row .info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row button{padding:7px 12px;font-size:14px}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid #e0b44f;color:#e0b44f;margin-left:6px}
+  label{display:block;font-size:14px;color:#f6e3a1;margin:0 0 4px}
+  input[type=date]{color-scheme:dark}
+  input[type=file]{padding:8px}
+  .thumb{display:block;max-width:140px;border-radius:10px;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -46,6 +59,29 @@
       <div class="num" id="pvNum"></div>
       <img id="pvImg" alt="" hidden>
       <div class="t" id="pvText"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Mes cartes</h2>
+    <p id="listInfo">Chargement…</p>
+    <div id="list"></div>
+  </section>
+
+  <section>
+    <h2 id="formTitle">Ajouter une carte</h2>
+    <p>Une carte par jour. Margaux ne voit une carte qu'à partir de sa date. Avant, elle reste sur le serveur et personne ne peut la lire.</p>
+    <label for="cDate">Jour</label>
+    <input id="cDate" type="date" min="2026-12-04">
+    <label for="cText">Message</label>
+    <textarea id="cText" placeholder="Le message de la carte (facultatif si tu mets une photo)"></textarea>
+    <label for="cPhoto">Photo (facultatif)</label>
+    <input id="cPhoto" type="file" accept="image/*">
+    <img class="thumb" id="cThumb" alt="" hidden>
+    <button class="ghost" id="cNoPhoto" type="button" hidden>Retirer la photo</button>
+    <div>
+      <button id="cSave" type="button">Enregistrer la carte</button>
+      <button class="ghost" id="cNew" type="button" hidden>Annuler</button>
     </div>
   </section>
 
@@ -143,33 +179,160 @@ $("send").addEventListener("click", async () => {
     status(j.sent ? "Message envoyé à Margaux." : "Margaux n'a pas activé les notifications (aucun appareil abonné).");
   } catch (e) { status("Échec : " + e.message); }
 });
-function parisToday(){ return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
 function frLong(iso){
   const p = iso.split("-").map(Number);
   const t = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-(async function preview(){
+function addDays(iso, n){
+  const p = iso.split("-").map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12) + n * 86400000).toISOString().slice(0, 10);
+}
+async function get(path){
+  const r = await fetch(WORKER + path, { cache: "no-store", headers: { "X-Admin": getKey() } });
+  if (!r.ok) throw new Error(r.status === 403 ? "code admin incorrect ou absent" : "erreur " + r.status);
+  return r;
+}
+const urls = {};
+async function photoUrl(c){
+  const k = c.date + ":" + c.v;
+  if (urls[k]) return urls[k];
+  const b = await (await get("/photo?date=" + c.date)).blob();
+  return (urls[k] = URL.createObjectURL(b));
+}
+
+let cards = [], todayP = "", editing = null, newPhoto = null, removePhoto = false;
+
+async function load(){
   try {
-    const r = await fetch("../cartes.json", { cache: "no-store" });
-    let cards = await r.json();
-    cards = cards.filter(c => c && c.date && (c.texte || c.photo)).sort((a, b) => a.date < b.date ? -1 : 1);
-    const today = parisToday();
-    const next = cards.find(c => c.date > today);
-    if (!next) {
-      $("pvInfo").textContent = "Aucune carte préparée après aujourd'hui (" + cards.filter(c => c.date <= today).length + " déjà disponible(s) pour Margaux).";
-      return;
-    }
-    $("pvInfo").textContent = frLong(next.date) + " : pas encore visible par Margaux.";
-    $("pvNum").textContent = "Carte n° " + (cards.indexOf(next) + 1);
-    const img = $("pvImg");
-    if (next.photo) { img.src = "../" + next.photo; img.hidden = false; }
-    $("pv").classList.toggle("photo", !!next.photo);
-    $("pvText").textContent = next.texte || "";
-    $("pvText").hidden = !next.texte;
-    $("pv").hidden = false;
-  } catch (e) { $("pvInfo").textContent = "Impossible de charger les cartes."; }
-})();
+    const d = await (await get("/cards?all=1")).json();
+    cards = d.cards; todayP = d.today;
+    $("cDate").min = "2026-12-04";
+    await drawPreview();
+    await drawList();
+    if (!editing && !$("cDate").value) $("cDate").value = cards.length ? addDays(cards[cards.length - 1].date, 1) : "2026-12-04";
+  } catch (e) {
+    $("pvInfo").textContent = "Impossible de charger les cartes : " + e.message + ".";
+    $("listInfo").textContent = "Entre ton code admin plus haut, enregistre-le, puis recharge la page.";
+  }
+}
+
+async function drawPreview(){
+  const next = cards.find(c => c.date > todayP);
+  if (!next) { $("pv").hidden = true; $("pvInfo").textContent = "Aucune carte préparée après aujourd'hui."; return; }
+  $("pvInfo").textContent = frLong(next.date) + " : pas encore visible par Margaux.";
+  $("pvNum").textContent = "Carte n° " + next.num;
+  const img = $("pvImg");
+  if (next.photo) { img.src = await photoUrl(next); img.hidden = false; } else { img.hidden = true; }
+  $("pv").classList.toggle("photo", next.photo);
+  $("pvText").textContent = next.texte;
+  $("pvText").hidden = !next.texte;
+  $("pv").hidden = false;
+}
+
+async function drawList(){
+  const box = $("list");
+  box.textContent = "";
+  $("listInfo").textContent = cards.length ? cards.length + " carte(s) enregistrée(s)." : "Aucune carte pour l'instant.";
+  for (const c of cards) {
+    const row = document.createElement("div");
+    row.className = "row";
+    let th;
+    if (c.photo) { th = document.createElement("img"); th.alt = ""; photoUrl(c).then(u => { th.src = u; }).catch(() => {}); }
+    else { th = document.createElement("div"); th.className = "nophoto"; th.textContent = "✉"; }
+    const info = document.createElement("div");
+    info.className = "info";
+    const b = document.createElement("b");
+    b.textContent = frLong(c.date);
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = c.date <= todayP ? "visible" : "à venir";
+    tag.style.display = "inline-block";
+    b.appendChild(tag);
+    const t = document.createElement("span");
+    t.textContent = c.texte || "(photo seule)";
+    info.append(b, t);
+    const ed = document.createElement("button");
+    ed.className = "ghost"; ed.textContent = "Modifier";
+    ed.addEventListener("click", () => edit(c));
+    const del = document.createElement("button");
+    del.className = "ghost"; del.textContent = "✕";
+    del.addEventListener("click", () => remove(c));
+    row.append(th, info, ed, del);
+    box.appendChild(row);
+  }
+}
+
+function resetForm(){
+  editing = null; newPhoto = null; removePhoto = false;
+  $("formTitle").textContent = "Ajouter une carte";
+  $("cText").value = ""; $("cPhoto").value = "";
+  $("cThumb").hidden = true; $("cNoPhoto").hidden = true; $("cNew").hidden = true;
+  $("cDate").value = cards.length ? addDays(cards[cards.length - 1].date, 1) : "2026-12-04";
+}
+async function edit(c){
+  editing = c; newPhoto = null; removePhoto = false;
+  $("formTitle").textContent = "Modifier la carte du " + frLong(c.date);
+  $("cDate").value = c.date; $("cText").value = c.texte; $("cPhoto").value = "";
+  $("cNew").hidden = false;
+  if (c.photo) { $("cThumb").src = await photoUrl(c); $("cThumb").hidden = false; $("cNoPhoto").hidden = false; }
+  else { $("cThumb").hidden = true; $("cNoPhoto").hidden = true; }
+  $("cDate").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("cNew").addEventListener("click", resetForm);
+$("cNoPhoto").addEventListener("click", () => { removePhoto = true; newPhoto = null; $("cThumb").hidden = true; $("cNoPhoto").hidden = true; $("cPhoto").value = ""; });
+
+function compress(file){
+  return new Promise((resolve, reject) => {
+    const u = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const max = 1400, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    im.onerror = () => reject(new Error("photo illisible"));
+    im.src = u;
+  });
+}
+$("cPhoto").addEventListener("change", async () => {
+  const f = $("cPhoto").files[0];
+  if (!f) return;
+  try {
+    newPhoto = await compress(f); removePhoto = false;
+    $("cThumb").src = newPhoto; $("cThumb").hidden = false; $("cNoPhoto").hidden = false;
+  } catch (e) { status("Échec : " + e.message); }
+});
+
+$("cSave").addEventListener("click", async () => {
+  const date = $("cDate").value, texte = $("cText").value.trim();
+  if (!date) return status("Choisis un jour.");
+  const existing = cards.find(c => c.date === date);
+  if (existing && (!editing || editing.date !== date) && !confirm("Il y a déjà une carte ce jour-là. La remplacer ?")) return;
+  const body = { date: date, texte: texte };
+  if (newPhoto) body.photo = newPhoto;
+  else if (removePhoto) body.photo = "";
+  else if (!editing) body.photo = "";
+  try {
+    status("Enregistrement…");
+    await api("/card", body);
+    status("Carte du " + frLong(date) + " enregistrée.");
+    resetForm();
+    await load();
+  } catch (e) { status("Échec : " + (e.message === "empty" ? "écris un message ou ajoute une photo." : e.message)); }
+});
+
+async function remove(c){
+  if (!confirm("Supprimer la carte du " + frLong(c.date) + " ?")) return;
+  try { await api("/card/delete", { date: c.date }); status("Carte supprimée."); await load(); }
+  catch (e) { status("Échec : " + e.message); }
+}
+
+$("saveKey").addEventListener("click", () => setTimeout(load, 50));
+load();
 </script>
 </body>
 </html>

@@ -204,7 +204,7 @@ function render(){
   $("dayLabel").textContent = cap(frLong(cur.date)) + " · Carte n° " + curNum;
   $("cardNum").textContent = "Carte n° " + curNum;
   const img = $("cardImg");
-  if (cur.photo) { img.src = cur.photo; img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
+  if (cur.photo) { setPhoto(img, cur); img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
   card.classList.toggle("photo", !!cur.photo);
   $("cardText").textContent = cur.texte || "";
   $("cardText").hidden = !cur.texte;
@@ -294,24 +294,34 @@ foil.addEventListener("pointercancel", endScratch);
 skipBtn.addEventListener("click", reveal);
 $("askBtn").addEventListener("click", ask);
 
-function start(cards){
-  today = parisToday();
-  cards = cards.filter(c => c && c.date && (c.texte || c.photo)).sort((a, b) => a.date < b.date ? -1 : 1);
-  const avail = TEST ? cards : cards.filter(c => c.date <= today);
-  if (!avail.length) {
-    const first = cards.length ? cards[0].date : "2026-12-04";
+function adminKey(){ try { return localStorage.getItem("gratte-admin") || ""; } catch (e) { return ""; } }
+function setPhoto(img, c){
+  if (c.date <= today) { img.src = WORKER + "/photo?date=" + c.date + "&v=" + (c.v || 0); return; }
+  fetch(WORKER + "/photo?date=" + c.date, { headers: { "X-Admin": adminKey() } })
+    .then(r => r.blob()).then(b => { img.src = URL.createObjectURL(b); }).catch(() => {});
+}
+
+function start(d){
+  today = d.today || parisToday();
+  const cards = d.cards || [];
+  if (!cards.length) {
+    const first = d.first || "2026-12-04";
     const days = Math.max(1, Math.round((parts(first) - parts(today)) / 86400000));
-    $("lockText").textContent = "Ta première carte arrive le " + frLong(first) + ". " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.");
+    $("lockText").textContent = first > today
+      ? "Ta première carte arrive le " + frLong(first) + ". " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.")
+      : "Ta carte arrive très vite ♥";
     $("lock").hidden = false;
     return;
   }
-  cur = avail[avail.length - 1];
-  curNum = cards.indexOf(cur) + 1;
+  cur = cards[cards.length - 1];
+  if (!TEST) cur = cards.filter(c => c.date <= today).pop() || cur;
+  curNum = cur.num;
   render();
   flush();
 }
 
-fetch("cartes.json?t=" + Date.now(), { cache: "no-store" })
+const wantAll = TEST && !!adminKey();
+fetch(WORKER + "/cards" + (wantAll ? "?all=1" : ""), { cache: "no-store", headers: wantAll ? { "X-Admin": adminKey() } : {} })
   .then(r => { if (!r.ok) throw new Error("cartes"); return r.json(); })
   .then(start)
   .catch(() => { $("err").hidden = false; });
