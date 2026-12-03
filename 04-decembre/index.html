@@ -126,6 +126,15 @@
 
 <script>
 const WORKER = "https://gratte-moi.prepa-vfr-lucas.workers.dev";
+const BUILD = "b3";
+try {
+  if (!sessionStorage.getItem("maj-" + BUILD)) {
+    sessionStorage.setItem("maj-" + BUILD, "1");
+    fetch(location.pathname, { cache: "reload" }).then(r => r.text()).then(t => {
+      if (t.indexOf('const BUILD = "' + BUILD + '"') < 0) location.reload();
+    }).catch(() => {});
+  }
+} catch (e) {}
 const TEST = /[?&]test\b/.test(location.search);
 const KEY = "gratte-v2" + (TEST ? "-test" : "");
 
