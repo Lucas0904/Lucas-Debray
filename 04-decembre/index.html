@@ -90,8 +90,9 @@
   <p class="day" id="installed" hidden style="text-transform:none;letter-spacing:0">Installée sur ton écran d'accueil ✓</p>
 
   <section class="tuto" id="lock" hidden style="text-align:center">
-    <h2>Pas encore…</h2>
-    <p class="ok" id="lockText"></p>
+    <h2>Bientôt ♥</h2>
+    <p class="ok">Avec ses examens, Lucas n'a pas eu le temps de finir ce cadeau, mais il sera prêt d'un jour à l'autre.</p>
+    <p class="ok" style="margin-top:10px">Avec lui, tu pourras débloquer chaque jour une raison pour laquelle il t'aime autant.</p>
   </section>
 
   <div id="app" hidden>
@@ -305,11 +306,6 @@ function start(d){
   today = d.today || parisToday();
   const cards = d.cards || [];
   if (!cards.length) {
-    const first = d.first || "2026-12-04";
-    const days = Math.max(1, Math.round((parts(first) - parts(today)) / 86400000));
-    $("lockText").textContent = first > today
-      ? "Ta première carte arrive le " + frLong(first) + ". " + (days > 1 ? "Plus que " + days + " jours." : "C'est demain.")
-      : "Ta carte arrive très vite ♥";
     $("lock").hidden = false;
     return;
   }
