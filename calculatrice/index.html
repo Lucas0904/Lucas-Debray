@@ -7,64 +7,51 @@
 <meta name="claude:search" content="Simulateur interactif de calculatrice scientifique noire à écran LCD à matrice de points. On appuie sur les touches pour calculer, avec sinus, cosinus, tangente et leurs réciproques, en degrés, radians ou grades. Aussi appelé calculatrice virtuelle ou émulateur de calculatrice.">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   html,body{margin:0}
   body{
-    height:100vh;height:100dvh;overflow:hidden;background:#e8e5de;display:flex;justify-content:center;align-items:flex-start;
+    height:100vh;height:100dvh;overflow:hidden;background:#dcd9d2;display:flex;justify-content:center;align-items:flex-start;
     padding:6px 0 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     -webkit-user-select:none;user-select:none;touch-action:manipulation;
   }
   .calc{
     width:392px;
-    background:linear-gradient(180deg,#2b2c30 0%,#1b1c1f 55%,#17181a 100%);
-    border-radius:34px 34px 140px 140px / 34px 34px 170px 170px;
-    padding:20px 22px 46px;
-    box-shadow:0 2px 0 #55575c inset,0 18px 40px rgba(0,0,0,.35),0 0 0 3px #0d0d0e;
+    background:linear-gradient(180deg,#2c2d32 0%,#1d1e22 60%,#17181b 100%);
+    border-radius:26px 26px 44px 44px;
+    padding:14px 18px 24px;
+    box-shadow:0 0 0 3px #0c0c0d,0 16px 36px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.12);
   }
-  .top{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:12px}
-  .solar{
-    width:46%;height:40px;border-radius:7px;border:3px solid #111;
-    background:repeating-linear-gradient(90deg,#4b4546 0 14px,#3b3536 14px 16px);
-  }
-  .brand{color:#cfd2d6;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
-  .lcdframe{background:#0c0d0e;border-radius:12px;padding:9px;box-shadow:0 0 0 2px #35373b inset}
-  canvas#lcd{display:block;width:100%;height:auto;background:#c5ccbd;border-radius:3px;image-rendering:pixelated}
-  canvas#lcd.off{filter:brightness(1.07) saturate(.8)}
-  .keys{
-    display:grid;grid-template-columns:repeat(5,1fr);column-gap:9px;row-gap:3px;margin-top:16px;
-  }
+  .panel{background:linear-gradient(180deg,#dedfe2,#bdbfc4);border-radius:8px;padding:9px 14px 14px;box-shadow:inset 0 1px 0 #fff,0 0 0 2px #17171a}
+  .brand{text-align:center;font-weight:800;font-size:17px;letter-spacing:.1em;color:#33353a}
+  .brand small{display:block;font-weight:600;font-size:9.5px;letter-spacing:.26em;color:#5b5d63;margin:1px 0 8px}
+  .lcdframe{background:#1f2124;border-radius:3px;padding:6px}
+  canvas#lcd{display:block;width:100%;height:auto;background:#c5ccbd;border-radius:2px;image-rendering:pixelated}
+  .keys{display:grid;grid-template-columns:repeat(5,1fr);column-gap:8px;row-gap:2px;margin-top:12px}
   .k{display:flex;flex-direction:column;align-items:stretch;min-width:0}
-  .sec{height:15px;line-height:15px;font-size:10px;color:#7db4ea;text-align:center;white-space:nowrap;letter-spacing:-.01em}
+  .k.en{grid-row:span 2;justify-content:flex-end}
+  .sec{height:14px;line-height:14px;font-size:9.5px;font-weight:700;color:#6f93ff;text-align:center;white-space:nowrap;letter-spacing:.01em}
   .cap{
     appearance:none;-webkit-appearance:none;border:0;outline:0;cursor:pointer;
-    height:32px;border-radius:50% / 55%;color:#f1f1f1;font:500 13px/1 inherit;font-family:inherit;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;
-    background:linear-gradient(180deg,#2c2d31,#0f1012);
-    box-shadow:0 2px 0 #000,0 0 0 1.5px #050506,inset 0 1px 0 rgba(255,255,255,.12);
+    height:30px;border-radius:9px;color:#f4f4f4;font-family:inherit;font-weight:700;font-size:12.5px;letter-spacing:.01em;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2px;
+    background:linear-gradient(180deg,#4d525c,#343841);
+    box-shadow:0 3px 0 #131418,inset 0 1px 0 rgba(255,255,255,.2);
     transition:transform .04s,filter .04s;
   }
-  .cap:active,.cap.press{transform:translateY(2px);box-shadow:0 0 0 #000,0 0 0 1.5px #050506;filter:brightness(1.25)}
-  .cap.nm{height:36px;font-size:21px;background:linear-gradient(180deg,#74767b,#4d4f54);}
-  .cap.op{background:linear-gradient(180deg,#5a5c61,#3a3c40);font-size:17px}
-  .cap.bl{background:linear-gradient(180deg,#9dc1e3,#7aa2c9);color:#16212d}
-  .cap.na{filter:brightness(.85)}
-  .cap small{font-size:10.5px;line-height:1;opacity:.9}
-  .cap .m2{font-size:10px;opacity:.9}
-  .cap sup{font-size:.62em;line-height:0;position:relative;top:-.15em}
-  .cap.sm{font-size:12px}
-  .k.dim .sec{color:#b7c9db}
-  .pad{grid-column:4/6;grid-row:1/3;position:relative;display:flex;align-items:center;justify-content:center}
-  .ring{
-    position:relative;width:min(100%,96px);aspect-ratio:1;border-radius:50%;
-    background:radial-gradient(circle at 50% 40%,#3a3b3f,#222326 70%);
-    box-shadow:0 0 0 7px #3a3b3e,0 0 0 8px #0b0b0c,inset 0 2px 5px rgba(0,0,0,.6);
+  .cap:active,.cap.press{transform:translateY(3px);box-shadow:0 0 0 #000;filter:brightness(1.2)}
+  .cap.nm{height:40px;border-radius:13px;font-size:23px;font-weight:500;color:#18181a;background:linear-gradient(180deg,#f4f1e8,#dad6c9);box-shadow:0 3px 0 #8c897e,inset 0 1px 0 #fff}
+  .cap.op{height:40px;border-radius:13px;font-size:24px;font-weight:500;color:#202124;background:linear-gradient(180deg,#c3c4c7,#a0a1a5);box-shadow:0 3px 0 #5d5e62,inset 0 1px 0 rgba(255,255,255,.6)}
+  .cap.bl{background:linear-gradient(180deg,#91abea,#6d8bd8);color:#fff;box-shadow:0 3px 0 #3b4f86,inset 0 1px 0 rgba(255,255,255,.4)}
+  .k.en .cap{height:64px;font-size:12px;gap:2px;margin-bottom:12px}
+  .k.en .cap b{font-size:22px;line-height:.7;font-weight:600}
+  .pad{grid-column:4/6;grid-row:1/3;position:relative}
+  .pad button{
+    position:absolute;border:0;width:47%;height:27px;border-radius:50%/60%;cursor:pointer;font-size:11px;color:#232427;
+    background:linear-gradient(180deg,#d4d4d6,#abacaf);box-shadow:0 3px 0 #5f6064,inset 0 1px 0 rgba(255,255,255,.7);
   }
-  .ring button{
-    position:absolute;border:0;background:transparent;color:#9a9ca1;font-size:13px;cursor:pointer;
-    width:34%;height:34%;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;
-  }
-  .ring button:active,.ring button.press{background:rgba(255,255,255,.12)}
-  .ring .u{top:3%;left:33%}.ring .d{bottom:3%;left:33%}.ring .l{left:3%;top:33%}.ring .r{right:3%;top:33%}
-  .hint{margin:16px auto 0;max-width:392px;width:min(94vw,392px);font-size:12px;color:#6b6a66;text-align:center;line-height:1.45;position:absolute;left:50%;transform:translateX(-50%);top:100%}
+  .pad button:active,.pad button.press{transform:translateY(3px);box-shadow:0 0 0 #000}
+  .pad .u{top:2px;left:26%}.pad .d{bottom:5px;left:26%}
+  .pad .l{top:50%;margin-top:-14px;left:-3%}.pad .r{top:50%;margin-top:-14px;right:-3%}
   .wrap{position:relative;transform-origin:0 0;width:392px}
   #stage{position:relative}
 </style>
@@ -72,11 +59,10 @@
 <body>
 <div id="stage"><div class="wrap" id="wrap">
   <div class="calc" id="calc">
-    <div class="top">
-      <div class="solar"></div>
-      <div class="brand">Simulateur · calculatrice DGAC</div>
+    <div class="panel">
+      <div class="brand">SIMULATEUR<small>CALCULATRICE DGAC</small></div>
+      <div class="lcdframe"><canvas id="lcd" width="384" height="144"></canvas></div>
     </div>
-    <div class="lcdframe"><canvas id="lcd" width="384" height="144"></canvas></div>
     <div class="keys" id="keys"></div>
   </div>
 </div></div>
@@ -106,6 +92,7 @@ const BIG = {
   '(':g('..#/.#./#../#../#../.#./..#'),
   ')':g('#../.#./..#/..#/..#/.#./#..'),
   'π':g('...../#####/.#.#./.#.#./.#.#./.#..#/.....'),
+  '^':g('..#../.#.#./#...#/...../...../...../.....'),
   'neg':g('...../...../...../.###./...../...../.....'),
   'a':g('...../...../.###./....#/.####/#...#/.####'),
   'c':g('...../...../.###./#..../#..../#...#/.###.'),
@@ -172,7 +159,7 @@ const FUNC_LABEL = {
   'sin(':['s','i','n','('], 'cos(':['c','o','s','('], 'tan(':['t','a','n','('],
 };
 function cellsOfToken(t){
-  if(/^[0-9.+\-×÷()π]$/.test(t)) return [big(t)];
+  if(/^[0-9.+\-×÷()π^]$/.test(t)) return [big(t)];
   if(t==='neg') return [big('neg')];
   if(t==='ans') return cellsOfString('ans');
   if(t==='^2') return [sup('2')];
@@ -259,7 +246,15 @@ function evaluate(toks){
     return v;
   }
   function unary(){ if(peek()==='neg'){ i++; return -unary(); } return postfix(); }
-  function postfix(){ let v=primary(); while(peek()==='^2'){ i++; v=v*v; } return v; }
+  function postfix(){
+    let v=primary();
+    for(;;){
+      if(peek()==='^2'){ i++; v=v*v; }
+      else if(peek()==='^'){ i++; const e=unary(); v=Math.pow(v,e); }
+      else break;
+    }
+    return v;
+  }
   function closeParen(){ if(peek()===')') i++; else if(i<toks.length) throw syntax(); }
   function primary(){
     const t=toks[i];
@@ -334,14 +329,14 @@ function drawMain(){
     drawCells(rc, 3, 23);
   }
 }
+function labelCells(t){ const parts=t.split('⁻¹'); const c=cellsOfString(parts[0]); if(parts.length>1) c.push(sup('-'),sup('1')); return c; }
 function drawMenu(){
-  let x=3; const y=11;
-  MODES.forEach((m,idx)=>{
-    const c=cellsOfString(m), w=width(c);
-    drawCells(c,x,y);
-    if(idx===menuSel){ for(let yy=y-2;yy<y+9;yy++) for(let xx=x-2;xx<x+w;xx++) xor(xx,yy); }
-    x+=w+6;
-  });
+  const rows=MENUS[menuKind].rows;
+  rows.forEach((row,r)=>row.forEach((lab,c)=>{
+    const cells=labelCells(lab), w=width(cells)-1, x=3+c*31, y=9+r*13;
+    drawCells(cells,x,y);
+    if(r*3+c===menuSel) for(let yy=y-2;yy<y+9;yy++) for(let xx=x-2;xx<x+w+2;xx++) xor(xx,yy);
+  }));
 }
 
 /* =====================================================================
@@ -373,7 +368,14 @@ function doEnter(){
   }
 }
 
-const FNMAP = {sin:['sin(','asin('], cos:['cos(','acos('], tan:['tan(','atan(']};
+const MENUS = {
+  drg:  {rows:[['DEG','RAD','GRAD']]},
+  trig: {rows:[['sin','cos','tan'],['sin⁻¹','cos⁻¹','tan⁻¹']]},
+};
+const TRIG_TOK = ['sin(','cos(','tan(','asin(','acos(','atan('];
+let menuKind='drg', menuPrev='edit';
+function openMenu(kind,sel){ menuKind=kind; menuSel=sel; menuPrev=(state==='menu')?'edit':state; state='menu'; }
+
 function press(id){
   if(id==='on'){
     if(second){ second=false; powered=false; render(); return; }
@@ -396,10 +398,12 @@ function press(id){
     case 'rp': insert(')'); break;
     case 'pi': insert('π'); break;
     case 'sq': insert('^2'); break;
+    case 'pow': insert('^'); break;
     case 'neg': insert(s?'ans':'neg'); break;
-    case 'sin': case 'cos': case 'tan': insert(FNMAP[id][s?1:0]); break;
+    case 'drg': openMenu('drg', MODES.indexOf(angleMode)); break;
+    case 'trig': if(s) break; openMenu('trig',0); break;      // 2nd + TRIG = HYP (pas encore programmé)
     case 'del':
-      if(s) break;                                  // 2nd + delete = insert : mode insertion par défaut
+      if(s) break;                                  // 2nd + DEL = INS
       backToEdit(); if(cur>0){ entry.splice(cur-1,1); cur--; } break;
     case 'clear':
       if(state==='edit' && entry.length){ entry=[]; cur=0; }
@@ -409,58 +413,54 @@ function press(id){
     case 'left':  backToEdit(); if(cur>0) cur--; break;
     case 'right': backToEdit(); if(cur<entry.length) cur++; break;
     case 'up': case 'down': break;
-    case 'mode':
-      if(s) break;                                   // 2nd + mode = quit
-      menuSel=MODES.indexOf(angleMode); state='menu'; break;
-    default: flashInert(id); return render();
+    default: return render();
   }
   render();
 }
-let prevState='edit';
 function menuPress(id,s){
-  if(id==='left'){ menuSel=(menuSel+MODES.length-1)%MODES.length; }
-  else if(id==='right'){ menuSel=(menuSel+1)%MODES.length; }
-  else if(id==='enter'){ angleMode=MODES[menuSel]; state=resultText?'result':'edit'; }
-  else if(id==='clear' || (id==='mode'&&s)){ state=resultText?'result':'edit'; }
+  const n = menuKind==='drg' ? 3 : 6;
+  if(id==='left') menuSel=(menuSel+n-1)%n;
+  else if(id==='right') menuSel=(menuSel+1)%n;
+  else if(id==='up' && menuKind==='trig' && menuSel>=3) menuSel-=3;
+  else if(id==='down' && menuKind==='trig' && menuSel<3) menuSel+=3;
+  else if(id==='clear') state=menuPrev;
+  else if(id==='enter'){
+    state=menuPrev;
+    if(menuKind==='drg') angleMode=MODES[menuSel]; else insert(TRIG_TOK[menuSel]);
+  }
 }
 
 /* =====================================================================
    7. CLAVIER À L'ÉCRAN (disposition de la machine d'origine)
    ===================================================================== */
-const K = (id,main,sec,two) => ({id,main,sec,two});
+const K = (id,main,sec,cls) => ({id,main,sec:sec||'',cls:cls||''});
 const ROWS = [
-  [K('2nd','2nd'), K('mode','mode','quit'), K('del','delete','insert')],
-  [K('ln','ln log','d/dx'), K('math','math','matrix'), K('data','data','stat-reg/distr')],
-  [K('ex','eˣ 10ˣ','∫dx'), K('ee','EE','vector'), K('ncr','! nCr nPr','random'), K('table','table','expr-eval'), K('clear','clear')],
-  [K('pi','π','complex'), K('sin','sin','num-solv','sin⁻¹'), K('cos','cos','poly-solv','cos⁻¹'), K('tan','tan','sys-solv','tan⁻¹'), K('div','÷','%')],
-  [K('pow','xᵖ','□√'), K('frac','▯⁄▯','1/x'), K('lp','(','constants'), K('rp',')','op'), K('mul','×','set op')],
-  [K('sq','x²','√'), K('7','7','□⁄□'), K('8','8','convert'), K('9','9','base n'), K('sub','−','◂◑')],
-  [K('xv','x yzt','clear var'), K('4','4','D'), K('5','5','E'), K('6','6','F'), K('add','+','◑▸')],
-  [K('sto','sto▸','recall'), K('1','1','A'), K('2','2','B'), K('3','3','C'), K('tog','◂▸≈','f◂▸d')],
-  [K('on','on','off'), K('0','0','reset'), K('dot','.',','), K('neg','(−)','answer'), K('enter','enter')],
+  [K('2nd','2nd','','bl'), K('drg','DRG','SCI/ENG'), K('del','DEL','INS'), 'PAD'],
+  [K('logic','LOGIC','COMPX'), K('conver','Conver','CONST'), K('dms','° ′ ″','R↔P')],
+  [K('intg','∫dx','F◂▸D'), K('abc','Ab/c','Ab/c◂▸d/e'), K('op1','OP1','>OP1'), K('op2','OP2','>OP2'), K('clear','CLEAR')],
+  [K('pi','π','LOG'), K('trig','TRIG','HYP'), K('data','DATA','STAT'), K('statvar','STATVAR','EXIT STAT'), K('div','÷',',','op')],
+  [K('pow','^','ˣ√'), K('ee','EE','x⁻¹'), K('lp','(','%'), K('rp',')','PRB'), K('mul','×','','op')],
+  [K('sq','x²','√'), K('7','7','DEC','nm'), K('8','8','HEX','nm'), K('9','9','OCT','nm'), K('sub','−','','op')],
+  [K('memvar','MEMVAR','CLRVAR'), K('4','4','D','nm'), K('5','5','E','nm'), K('6','6','F','nm'), K('add','+','','op')],
+  [K('sto','STO▸','RCL'), K('1','1','A','nm'), K('2','2','B','nm'), K('3','3','C','nm'), K('enter','ENTER','','op en')],
+  [K('on','ON','OFF'), K('0','0','RESET','nm'), K('dot','.','FIX','nm'), K('neg','(−)','ANS','nm')],
 ];
 const keysEl = document.getElementById('keys');
-const NUMS = new Set(['0','1','2','3','4','5','6','7','8','9','dot','neg']);
-const OPSK = new Set(['div','mul','sub','add','enter','tog']);
-const SMALLTXT = new Set(['ln','math','data','ex','ee','ncr','table','pow','frac','xv','sto','mode','del','clear','on','2nd']);
 function addKey(k){
-  const wrap=document.createElement('div'); wrap.className='k';
+  const wrap=document.createElement('div'); wrap.className='k'+(k.cls.includes('en')?' en':'');
   const sec=document.createElement('div'); sec.className='sec'; sec.textContent=k.sec||' ';
   const b=document.createElement('button'); b.type='button'; b.tabIndex=-1; b.dataset.id=k.id;
-  b.className='cap'+(k.id==='2nd'?' bl':NUMS.has(k.id)?' nm':OPSK.has(k.id)?' op':'')+(SMALLTXT.has(k.id)?' sm':'');
-  if(k.two){ b.innerHTML=`<span>${k.main}</span><span class="m2">${k.two.replace('⁻¹','<sup>-1</sup>')}</span>`; }
-  else b.textContent=k.main;
-  wrap.append(sec,b); keysEl.appendChild(wrap);
+  b.className='cap'+(k.cls.includes('nm')?' nm':k.cls.includes('op')?' op':k.cls.includes('bl')?' bl':'');
+  if(k.id==='enter'){ b.innerHTML='<span>ENTER</span><b>=</b>'; wrap.appendChild(b); }
+  else { b.textContent=k.main; wrap.append(sec,b); }
+  keysEl.appendChild(wrap);
 }
-ROWS.forEach(r=>{
-  r.forEach(addKey);
-  if(r.length===3 && r[0].id==='2nd'){ /* le pavé directionnel est inséré après la 1re rangée */
-    const pad=document.createElement('div'); pad.className='pad';
-    pad.innerHTML='<div class="ring"><button class="u" data-id="up">▲</button><button class="d" data-id="down">▼</button><button class="l" data-id="left">◀</button><button class="r" data-id="right">▶</button></div>';
-    keysEl.appendChild(pad);
-  }
-});
-function flashInert(id){}
+function addPad(){
+  const pad=document.createElement('div'); pad.className='pad';
+  pad.innerHTML='<button class="u" data-id="up">▲</button><button class="l" data-id="left">◀</button><button class="r" data-id="right">▶</button><button class="d" data-id="down">▼</button>';
+  keysEl.appendChild(pad);
+}
+ROWS.forEach(r=>r.forEach(k=>{ if(k==='PAD') addPad(); else addKey(k); }));
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('button[data-id]'); if(!b) return;
   e.preventDefault(); b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),110);
