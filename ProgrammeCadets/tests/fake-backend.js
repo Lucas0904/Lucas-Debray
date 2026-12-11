@@ -5,6 +5,7 @@ window.PC_BACKEND = (function () {
   const B = {
     onAuth(f) { cb = f; setTimeout(() => f(cur), 0); return () => {}; },
     async signIn(e) { cur = { uid: "u1", email: e, name: "Lucas" }; cb(cur); },
+    async signInGoogle() { cur = { uid: "u3", email: "g@test.fr", name: "Google Lucas" }; cb(cur); },
     async signUp(e, p, n) { cur = { uid: "u2", email: e, name: n }; cb(cur); },
     async reset() {}, async signOut() { cur = null; cb(null); },
     async isAdmin(uid) { return !!db.admins[uid]; },

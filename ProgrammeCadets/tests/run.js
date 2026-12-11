@@ -101,5 +101,8 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
   await a.pg.screenshot({ path: `${out}/tel-login.png` });
   await a.pg.click("[data-auth=signup]"); await a.pg.fill("#aName", "Ami"); await a.pg.fill("#aMail", "ami@test.fr"); await a.pg.fill("#aPw", "secret1"); await a.pg.click("#authForm button[type=submit]"); await a.pg.waitForSelector("nav.tabbar");
   ok(true, "création de compte puis arrivée sur l'écran Aujourd'hui");
+  const g = await open({ width: 390, height: 844 }, "2026-12-11", "window.PC_FAKE_USER=null;");
+  await g.pg.click("[data-auth=google]"); await g.pg.waitForSelector("nav.tabbar"); ok(true, "bouton Continuer avec Google");
+  await g.pg.screenshot({ path: `${out}/tel-google.png` });
   await br.close(); srv.close(); console.log(fails ? fails + " échec(s)" : "Tous les tests passent."); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

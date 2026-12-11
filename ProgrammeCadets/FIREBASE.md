@@ -17,7 +17,12 @@ Compte à avoir : un compte Google (gratuit). Tout se fait dans le navigateur d'
 1. Menu de gauche : **Créer** (ou **Build**), puis **Authentication**. Clique **Commencer** si le bouton apparaît.
 2. Onglet **Sign-in method** (Méthode de connexion), clique **E-mail/Mot de passe**.
 3. Active le premier interrupteur **E-mail/Mot de passe** (pas « Lien par e-mail »), puis **Enregistrer**.
-4. Onglet **Settings** (Paramètres), **Authorized domains** (Domaines autorisés) : clique **Ajouter un domaine**, écris `lucas0904.github.io`, valide.
+4. Toujours dans **Sign-in method**, clique **Ajouter un fournisseur**, puis **Google** :
+   - **Active** l'interrupteur **Activer**.
+   - Nom public du projet : `Programme Cadets`.
+   - E-mail d'assistance du projet : choisis ton adresse Gmail dans la liste.
+   - Clique **Enregistrer**.
+5. Onglet **Settings** (Paramètres), **Authorized domains** (Domaines autorisés) : clique **Ajouter un domaine**, écris `lucas0904.github.io`, valide.
 
 **b) Base de données Firestore**
 1. Menu de gauche : **Créer**, puis **Firestore Database**, puis **Créer une base de données**.

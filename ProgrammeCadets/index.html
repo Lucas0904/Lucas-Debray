@@ -563,6 +563,11 @@ async function makeFirebase() {
   var B = {
     onAuth: function (cb) { return Au.onAuthStateChanged(auth, function (u) { cb(u ? { uid: u.uid, email: u.email, name: u.displayName || "" } : null); }); },
     signIn: function (e, p) { return Au.signInWithEmailAndPassword(auth, e, p); },
+    signInGoogle: async function () {
+      var prov = new Au.GoogleAuthProvider();
+      try { await Au.signInWithPopup(auth, prov); }
+      catch (e) { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment" || e.code === "auth/web-storage-unsupported")) { await Au.signInWithRedirect(auth, prov); } else throw e; }
+    },
     signUp: async function (e, p, name) { var r = await Au.createUserWithEmailAndPassword(auth, e, p); if (name) { try { await Au.updateProfile(r.user, { displayName: name }); } catch (x) {} } },
     reset: function (e) { return Au.sendPasswordResetEmail(auth, e); },
     signOut: function () { return Au.signOut(auth); },
@@ -1018,6 +1023,7 @@ function authHtml() {
   h += '<p class="sub">' + (m === "signup" ? "Crée ton compte pour retrouver ton entraînement sur tous tes appareils." : m === "reset" ? "Indique ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe." : "Connecte-toi pour retrouver ton programme.") + "</p>";
   h += '<form id="authForm" class="card">' + (m === "signup" ? '<label class="f">Prénom<input id="aName" autocomplete="given-name" required></label>' : "") + '<label class="f">E-mail<input id="aMail" type="email" autocomplete="email" required></label>' + (m === "reset" ? "" : '<label class="f">Mot de passe' + (m === "signup" ? " (6 caractères minimum)" : "") + '<input id="aPw" type="password" autocomplete="' + (m === "signup" ? "new-password" : "current-password") + '" minlength="6" required></label>') +
     (authErr ? '<p class="status err" role="alert">' + esc(authErr) + "</p>" : "") + '<button class="btn big" type="submit"' + (authBusy ? " disabled" : "") + ">" + (m === "signup" ? "Créer mon compte" : m === "reset" ? "Envoyer le lien" : "Me connecter") + "</button></form>";
+  if (m !== "reset") h += '<button class="btn sec big" type="button" data-auth="google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.600 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.500 5.800c4.400-4.100 7.100-10.100 7.100-17.500z"/><path fill="#FBBC05" d="M10.500 28.700c-.5-1.400-.8-3-.8-4.700s.3-3.200.8-4.700l-7.900-6.100C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg> Continuer avec Google</button>';
   h += '<div class="row">' + (m !== "login" ? '<button class="btn sec grow" data-auth="login">Se connecter</button>' : "") + (m !== "signup" ? '<button class="btn sec grow" data-auth="signup">Créer un compte</button>' : "") + (m === "login" ? '<button class="btn sec grow" data-auth="reset">Mot de passe oublié</button>' : "") + "</div>";
   if (notConfigured) h += '<div class="alert"><b>Firebase n\'est pas encore configuré.</b> Ouvre le fichier <code>config.js</code> et colle la configuration de ton projet Firebase (voir FIREBASE.md, étape 3).</div>';
   if (offline && !user) h += '<p class="status err">Connexion à Firebase impossible pour l\'instant.</p>';
@@ -1025,7 +1031,7 @@ function authHtml() {
 }
 function authError(e) {
   var c = (e && e.code) || "";
-  return ({ "auth/invalid-credential": "E-mail ou mot de passe incorrect.", "auth/wrong-password": "Mot de passe incorrect.", "auth/user-not-found": "Aucun compte avec cet e-mail.", "auth/email-already-in-use": "Cet e-mail a déjà un compte : connecte-toi.", "auth/weak-password": "Mot de passe trop court (6 caractères minimum).", "auth/invalid-email": "Adresse e-mail invalide.", "auth/too-many-requests": "Trop d'essais : réessaie dans quelques minutes.", "auth/network-request-failed": "Pas de connexion internet.", "auth/operation-not-allowed": "La connexion par e-mail n'est pas activée dans Firebase (voir FIREBASE.md)." })[c] || "Erreur : " + (c || (e && e.message) || "inconnue");
+  return ({ "auth/invalid-credential": "E-mail ou mot de passe incorrect.", "auth/wrong-password": "Mot de passe incorrect.", "auth/user-not-found": "Aucun compte avec cet e-mail.", "auth/email-already-in-use": "Cet e-mail a déjà un compte : connecte-toi.", "auth/weak-password": "Mot de passe trop court (6 caractères minimum).", "auth/invalid-email": "Adresse e-mail invalide.", "auth/too-many-requests": "Trop d'essais : réessaie dans quelques minutes.", "auth/network-request-failed": "Pas de connexion internet.", "auth/operation-not-allowed": "Cette méthode de connexion n'est pas activée dans Firebase (voir FIREBASE.md).", "auth/unauthorized-domain": "Ce site n'est pas dans les domaines autorisés de Firebase (voir FIREBASE.md).", "auth/account-exists-with-different-credential": "Cet e-mail a déjà un compte avec un mot de passe : connecte-toi avec." })[c] || "Erreur : " + (c || (e && e.message) || "inconnue");
 }
 
 /* ---------- Feuille de saisie rapide ---------- */
@@ -1137,6 +1143,7 @@ function bind() {
     if (t.dataset.pick) { readSheet(); sheet.test = t.dataset.pick; return render(); }
     if (t.dataset.stn) { readSheet(); sheet.st = +t.dataset.stn; return render(); }
     if (t.dataset.apt) { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true"); return; }
+    if (t.dataset.auth === "google") { authErr = ""; return B.signInGoogle().catch(function (er) { if (er && er.code === "auth/popup-closed-by-user") return; authErr = authError(er); render(); }); }
     if (t.dataset.auth) { authMode = t.dataset.auth; authErr = ""; return render(); }
   });
   app.addEventListener("change", function (e) {
