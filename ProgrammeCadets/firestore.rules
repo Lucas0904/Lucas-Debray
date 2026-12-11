@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // Règles du projet Firebase « bastide » : TOUT ce fichier remplace les règles actuelles.
+    // Les trois premiers blocs sont ceux des applis existantes, recopiés tels quels.
+    // =====================================================================
+
+    // --- Check-list de la bastide (projet existant) ---
+    match /listes/{liste}/taches/{tache} {
+      allow read, delete: if liste.size() >= 16;
+      allow create, update: if liste.size() >= 16
+        && request.resource.data.keys().hasOnly(['t', 'when', 'done', 'n'])
+        && request.resource.data.t is string
+        && request.resource.data.t.size() > 0
+        && request.resource.data.t.size() <= 140
+        && request.resource.data.when in ['', 'soir', 'matin', 'geraldine', 'depart']
+        && request.resource.data.done is bool
+        && request.resource.data.n is number;
+    }
+
+    // --- Appli Calcul mental : duels ---
+    match /duels/{room}/results/{res} {
+      allow read: if room.size() >= 16;
+      allow create: if room.size() >= 16
+        && request.resource.data.keys().hasOnly(['day', 'pid', 'name', 'correct', 'total', 'ms', 'at'])
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.pid is string && request.resource.data.pid.size() >= 6 && request.resource.data.pid.size() <= 20
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+        && request.resource.data.correct is number && request.resource.data.total is number
+        && request.resource.data.ms is number && request.resource.data.at is number
+        && res == request.resource.data.day + '_' + request.resource.data.pid;
+    }
+
+    // --- Appli Calcul mental : comptes de synchronisation par code secret ---
+    match /profils/{code} {
+      allow get: if code.size() >= 16;
+      allow create, update: if code.size() >= 16
+        && request.resource.data.keys().hasOnly(['d', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 900000
+        && request.resource.data.at is number;
+    }
+
+    // =====================================================================
+    // Programme Cadets : comptes avec e-mail et mot de passe (Firebase Authentication)
+    // =====================================================================
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isViewer(uid) { return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/viewers/$(request.auth.uid)); }
+
+    // Le compte administrateur est un document admins/<identifiant>, créé à la main dans la console. Personne ne peut l'écrire depuis l'appli.
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+    }
+
+    // Une invitation : lisible par toute personne connectée qui a le code (20 caractères), créée et supprimée par son auteur.
+    match /invites/{code} {
+      allow get: if signedIn() && code.size() >= 16;
+      allow create: if signedIn() && code.size() >= 16 && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'at']);
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      // Profil : chacun lit et écrit le sien, l'admin lit et écrit tout. Aucune liste pour les autres.
+      allow read, write: if isOwner(uid) || isAdmin();
+
+      // Données de l'utilisateur (état, résultats, amis) : lui seul, et l'admin.
+      match /{col}/{doc} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+
+      // Résumé partagé avec le duo : lisible seulement par ceux qui ont accepté une invitation.
+      match /shared/{doc} {
+        allow read: if isViewer(uid);
+      }
+
+      // Un ami qui accepte une invitation s'ajoute lui-même, en prouvant qu'il connaît le code de l'invitation.
+      match /viewers/{viewer} {
+        allow create: if isOwner(viewer)
+          && request.resource.data.code is string
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.owner == uid;
+        allow delete: if isOwner(viewer);
+      }
+    }
+  }
+}

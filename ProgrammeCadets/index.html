@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programme Cadets</title>
+<meta name="description" content="Entraînement quotidien aux tests Air France Cadets (Psy0) et Ryanair (CUT-E), de décembre 2026 à septembre 2027.">
+<meta name="theme-color" content="#0f2233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cadets">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--ink:#12202f;--mute:#53647a;--line:#d5dde6;--acc:#0b6f8f;--acc-fg:#fff;--soft:#dff1f6;--warn:#9a4d00;--warn-soft:#fdeed9;--ok:#1b7a43;--ok-soft:#dff3e6;--bad:#b3261e;--af:#0b6f8f;--cu:#8a4fc4;--grey:#9aa7b6;--fd:system-ui,-apple-system,"Segoe UI",sans-serif;--fm:ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#16212d;--ink:#e6edf4;--mute:#9fb0c3;--line:#2a3a4b;--acc:#5cc3df;--acc-fg:#0e1620;--soft:#14323d;--warn:#f0b36a;--warn-soft:#3a2a14;--ok:#6fd49a;--ok-soft:#14301f;--bad:#ff8a80;--af:#5cc3df;--cu:#c79bf2;--grey:#66768a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1620;--card:#16212d;--ink:#e6edf4;--mute:#9fb0c3;--line:#2a3a4b;--acc:#5cc3df;--acc-fg:#0e1620;--soft:#14323d;--warn:#f0b36a;--warn-soft:#3a2a14;--ok:#6fd49a;--ok-soft:#14301f;--bad:#ff8a80;--af:#5cc3df;--cu:#c79bf2;--grey:#66768a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--fd);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}
+a{color:var(--acc)}
+p{margin:0}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.eyebrow{font:600 12px var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sub{font-size:13px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.stat b{display:block;font:600 22px var(--fm);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card.now{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tag{display:inline-block;font:600 13px var(--fm);background:var(--soft);color:var(--acc);border-radius:6px;padding:2px 8px;align-self:flex-start}
+.tag.cur{background:var(--acc);color:var(--acc-fg)}
+.tag.cu{background:transparent;color:var(--cu);border:1px solid var(--cu)}
+.tag.af{background:transparent;color:var(--af);border:1px solid var(--af)}
+.tag.old{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.alert{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:6px;padding:10px 12px;font-size:15px}
+.alert b{color:var(--warn)}
+.okbox{background:var(--ok-soft);border-left:4px solid var(--ok);border-radius:6px;padding:10px 12px;font-size:15px}
+.btn{font:600 16px var(--fd);background:var(--acc);color:var(--acc-fg);border:0;border-radius:12px;min-height:48px;padding:8px 16px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{min-height:44px;font-size:14px;padding:6px 12px}
+.btn.big{min-height:56px;font-size:18px}
+.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:140px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.f input,.f select,textarea,.in{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:110px;font:13px var(--fm)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.grid2{grid-template-columns:1fr}}
+/* fraction avec trait */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .15em;font-variant-numeric:tabular-nums}
+.frac>span:first-child{padding:0 .3em .05em;border-bottom:1.5px solid currentColor}
+.frac>span:last-child{padding:.05em .3em 0}
+/* navigation */
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav.tabbar button{flex:1;min-width:0;min-height:56px;border:0;background:none;color:var(--mute);font:600 11px var(--fd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:4px 0}
+nav.tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabbar button[aria-current="page"]{color:var(--acc)}
+/* segments */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:84px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:600 14px var(--fd);cursor:pointer;padding:6px 8px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+/* séance */
+.blk{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.blk.af{border-left:5px solid var(--af)}
+.blk.cu{border-left:5px solid var(--cu)}
+.blk.fx{border-left:5px solid var(--grey)}
+.blk h3{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.tl{display:flex;flex-direction:column;gap:6px}
+a.test{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg);font-weight:600}
+a.test:hover{border-color:var(--acc)}
+a.test .m{margin-left:auto;font:500 13px var(--fm);color:var(--mute);white-space:nowrap}
+a.test.done{background:var(--ok-soft);border-color:var(--ok)}
+a.test .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:14px;color:var(--ok)}
+a.test.done .ck{border-color:var(--ok)}
+.chk{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer;min-height:44px}
+.chk input{width:22px;height:22px;margin-top:1px;flex:none;accent-color:var(--acc)}
+.chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.week{display:flex;flex-direction:column;gap:8px}
+.day{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.day.rest{opacity:.75}
+.day .dn{font-weight:700}
+.day .dd{font-size:13px;color:var(--mute)}
+.day .hm{font:600 13px var(--fm);text-align:right;white-space:nowrap}
+.day ul{margin:4px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;color:var(--mute);font-weight:600}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.chart{position:relative;height:260px}
+.chart.sm{height:200px}
+dl.dates{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:15px}
+dl.dates dt{font:600 14px var(--fm);color:var(--acc)}dl.dates dd{margin:0}
+.wk{display:grid;grid-template-columns:78px 1fr;gap:6px 12px;margin:0;font-size:15px}
+.wk dt{font-weight:600}.wk dd{margin:0}
+.status{font-size:14px}.status.ok{color:var(--ok)}.status.err{color:var(--bad)}
+code.k{font:600 13px var(--fm);word-break:break-all;background:var(--soft);padding:8px 10px;border-radius:8px;display:block}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--mute)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
+.stn{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.stn button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 18px var(--fm);cursor:pointer}
+.stn button[aria-pressed="true"]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:600 14px var(--fd);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+/* feuille */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;max-width:92vw}
+.sync{font-size:12px;color:var(--mute)}
+.auth{max-width:420px;margin:0 auto;padding:30px 16px;display:flex;flex-direction:column;gap:14px}
+.auth .logo{width:64px;height:64px;border-radius:16px}
+.ltr{font-size:12px;color:var(--mute)}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+"use strict";
+/* =====================================================================
+   Programme Cadets : entraînement Air France (Psy0) et Ryanair (CUT-E)
+   ===================================================================== */
+var FB_CONFIG = { apiKey: "AIzaSyAhotRrKVnNX-2HDECwwgSey5KGA6Zt-7w", authDomain: "bastide-83490.firebaseapp.com", projectId: "bastide-83490", storageBucket: "bastide-83490.firebasestorage.app", messagingSenderId: "484222049869", appId: "1:484222049869:web:d05828eb09c74a3d6cc604" };
+var FB_VER = "10.12.2";
+var CALC_URL = "https://lucas0904.github.io/MathiasPuceau/";
+var LINKS = {
+  psy0: ["Psy0 cadets", "https://www.pilotest.com/en/selections/preparez-la-preselection-pilotes-cadets-air-france"],
+  psy1: ["Psy1 cadets", "https://www.pilotest.com/en/selections/preparez-les-tests-psychotechniques-et-psychomoteurs-des-selections-pilotes-cadets-air-france"],
+  cute: ["CUT-E (Ryanair)", "https://www.pilotest.com/en/selections/CUT-E-pilot-aptitude-tests-preparation"],
+  res: ["Mes résultats Pilotest", "https://www.pilotest.com/en/results"],
+  af: ["page Pilote de ligne d'Air France", "https://corporate.airfrance.com/fr/pilote-de-ligne"],
+  rya: ["careers.ryanair.com/cadets", "https://careers.ryanair.com/cadets/"],
+  c18: ["PDF mars 2018", "https://www.pilotest.com/documents/test_culture_aeronautique_cadets_air_france_mars_2018.pdf"],
+  c19: ["PDF janvier 2019", "https://www.pilotest.com/documents/test_culture_aeronautique_cadets_air_france_janvier_2019.pdf"],
+  calc: ["mon appli Calcul mental", CALC_URL],
+  pilotest: ["pilotest.com", "https://www.pilotest.com"]
+};
+var START = new Date(2026, 11, 11), PSY0 = new Date(2027, 8, 4), WEEKS = 38;
+
+/* ---------- Utilitaires ---------- */
+var pad = function (n) { return String(n).padStart(2, "0"); };
+var iso = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+var pdate = function (s) { var p = s.slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+var addD = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+var monday = function (d) { return addD(d, -((d.getDay() + 6) % 7)); };
+var dayDiff = function (a, b) { return Math.round((b - a) / 864e5); };
+function today() {
+  if (window.PC_TODAY) return pdate(window.PC_TODAY);
+  var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+function nowIso() { var n = window.PC_TODAY ? new Date(window.PC_TODAY + "T10:00:00") : new Date(); return iso(n) + "T" + pad(n.getHours()) + ":" + pad(n.getMinutes()); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function fmtN(x, d) { if (x == null || isNaN(x)) return "–"; return (+x).toFixed(d == null ? 1 : d).replace(".", ","); }
+function sgn(x, d) { return (x > 0 ? "+" : x < 0 ? "−" : "") + fmtN(Math.abs(x), d); }
+var DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+var MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+function dLong(d) { return DAYS[(d.getDay() + 6) % 7] + " " + d.getDate() + (d.getDate() === 1 ? "er" : "") + " " + MONTHS[d.getMonth()]; }
+function dShort(d) { return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 4) + (MONTHS[d.getMonth()].length > 4 ? "." : ""); }
+function hm(min) { min = Math.round(min); var h = Math.floor(min / 60), m = min % 60; return h ? h + " h" + (m ? " " + pad(m) : "") : m + " min"; }
+function hdec(min) { return fmtN(min / 60, 1) + " h"; }
+/* fraction avec vrai trait de fraction (jamais de barre oblique) */
+function frac(n, d) { return '<span class="frac" role="math" aria-label="' + n + ' sur ' + d + '"><span>' + n + '</span><span>' + d + '</span></span>'; }
+/* texte riche : [libellé|clé] devient un lien, toute adresse web devient cliquable */
+function link(url, label) { return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label || url) + '</a>'; }
+function rich(t) {
+  var s = esc(t);
+  s = s.replace(/\[([^\]|]+)\|(\w+)\]/g, function (m, lab, k) { return LINKS[k] ? link(LINKS[k][1], lab) : lab; });
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, function (m, a, u) { return a + link(u.replace(/&amp;/g, "&"), u.replace(/^https?:\/\//, "").replace(/\/$/, "")); });
+  return s;
+}
+function cyrb53(str) {
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (var i = 0; i < str.length; i++) { var ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+function normName(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/\s*[-–—]\s*psy0.*$/, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/\bet\b/g, " ").replace(/\s+/g, " ").trim();
+}
+function canon(x) { if (x === null || typeof x !== "object") return JSON.stringify(x); if (Array.isArray(x)) return "[" + x.map(canon).join(",") + "]"; return "{" + Object.keys(x).sort().filter(function (k) { return x[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ":" + canon(x[k]); }).join(",") + "}"; }
+
+/* ---------- Catalogue des tests ---------- */
+var APT = { attention: "Attention", spatial: "Spatial", numerique: "Numérique", memoire: "Mémoire", dexterite: "Dextérité", logique: "Logique", anglais: "Anglais", culture: "Culture aéronautique" };
+var APT_KEYS = Object.keys(APT);
+var FAM = { psy0: "Psy0 Air France", psy1: "Psy1 Air France", entr: "Entraînement", cute: "CUT-E (Ryanair)", aclasser: "À classer" };
+var STATUS = { actuel: "actuel", entr: "entraînement", ancien: "plus posé" };
+function T(n, f, a, s, o) { return Object.assign({ n: n, f: f, a: a, s: s || "actuel" }, o || {}); }
+/* Noms exacts de Pilotest (en français). Se complète avec les futurs exports. */
+var CAT = [
+  T("Dominos", "psy0", ["logique"]), T("Grilles de calculs", "psy0", ["numerique"]),
+  T("Pair ou impair", "psy0", ["numerique", "attention"]), T("Airways", "psy0", ["logique"]),
+  T("Formes et couleurs", "psy0", ["attention"]), T("Memory 2 Back couleurs", "psy0", ["memoire"]),
+  T("Psychomoteur psy0", "psy0", ["dexterite"]), T("Billes", "psy0", ["spatial"]),
+  T("Cubes 2D/3D", "psy0", ["spatial"], "actuel", { csv: ["Cubes 2D/3D - psy0 Air France"] }),
+  T("Formes glissées II", "psy0", ["spatial"]), T("Objets 3D", "psy0", ["spatial"]),
+  T("Boîtes à mots", "psy0", ["logique"]), T("Culture aéronautique", "psy0", ["culture"]),
+  T("Anglais présélection", "psy0", ["anglais"]),
+  T("Calcul mental 1", "entr", ["numerique"], "entr"), T("Calcul mental 2", "entr", ["numerique"], "entr"),
+  T("Calcul mental 3", "entr", ["numerique"], "entr"), T("Calcul mental 4", "entr", ["numerique"], "entr"),
+  T("Pièce 3D (rotations)", "entr", ["spatial"], "entr"), T("Patrons de cubes", "entr", ["spatial"], "entr"),
+  T("Matrice changeante", "entr", ["memoire"], "entr"), T("Mémoire de travail I", "entr", ["memoire"], "entr"),
+  T("Mémoire de travail II", "entr", ["memoire"], "entr"), T("Matrices de Raven", "entr", ["logique"], "entr"),
+  T("Suites numériques", "entr", ["logique"], "entr"),
+  T("Psychomoteur ENAC", "psy1", ["dexterite"]),
+  T("M2 Back numérique", "psy0", ["memoire"], "ancien"), T("Empilements", "psy0", ["spatial"], "ancien"),
+  /* CUT-E : nom anglais (version anglaise du site), nom français quand il est connu */
+  T("Reaction rate", "cute", ["attention"], "actuel", { fr: "Temps de réaction" }),
+  T("E with three dots", "cute", ["attention"]), T("Spot the differences", "cute", ["attention"]),
+  T("Moving dots", "cute", ["spatial"]), T("Navigation", "cute", ["spatial"]), T("Relative bearing indicator", "cute", ["spatial"]),
+  T("Runway multi-tasks", "cute", ["dexterite"]), T("Tube flight", "cute", ["dexterite"]),
+  T("Flower pot", "cute", ["dexterite"]), T("Triangle", "cute", ["dexterite"]),
+  T("Numeracy", "cute", ["numerique"]), T("Mathematics", "cute", ["numerique"]),
+  T("Inductive logical thinking", "cute", ["logique"]), T("Find the missing shape", "cute", ["logique"]),
+  T("Memory", "cute", ["memoire"])
+];
+var CAT_IDX = {};
+CAT.forEach(function (t) {
+  t.id = (t.f === "cute" ? "cute:" : "") + normName(t.n);
+  t.disp = t.fr || t.n;
+  t.raw = t.f === "cute" ? "CUT-E - " + (t.fr || t.n) : (t.csv ? t.csv[0] : t.n);
+  CAT_IDX[t.id] = t;
+  if (t.f === "cute") { CAT_IDX["cute:" + normName(t.fr || "")] = t; }
+  else (t.csv || []).forEach(function (c) { CAT_IDX[normName(c)] = t; });
+});
+var CUTE_RE = /^\s*CUT[\s-]*E\s*[-–—:]\s*/i;
+/* Retrouve un test à partir du nom du CSV. cls = classement mémorisé par l'utilisateur */
+function resolveTest(raw, cls) {
+  raw = String(raw || "").trim();
+  var isCute = CUTE_RE.test(raw), base = raw.replace(CUTE_RE, "").trim();
+  var key = isCute ? "cute:" + normName(base) : normName(raw);
+  var hit = CAT_IDX[key];
+  if (hit) return { id: hit.id, name: hit.disp, en: hit.f === "cute" && hit.fr ? hit.n : "", fam: hit.f, apts: hit.a, status: hit.s, known: true, cat: hit };
+  var u = (cls || {})[key];
+  var r = { id: key, name: base || raw, en: "", fam: isCute ? "cute" : "aclasser", apts: [], status: "actuel", known: false };
+  if (u && u.f) { r.fam = u.f; r.apts = u.a || []; r.status = u.s || "actuel"; r.known = true; r.user = true; }
+  else if (isCute) { r.known = false; }   // famille connue (CUT-E), aptitude à demander
+  return r;
+}
+function needsClass(rt) { return !rt.known; }
+function testUrl(rt, cls) {
+  var u = (cls || {})[rt.id];
+  if (u && u.url) return u.url;
+  return rt.fam === "cute" ? LINKS.cute[1] : rt.fam === "psy1" ? LINKS.psy1[1] : LINKS.psy0[1];
+}
+/* les anciens tests ne comptent pas dans les moyennes par aptitude */
+var counts = function (rt) { return rt.known && rt.status !== "ancien" && rt.fam !== "aclasser"; };
+
+/* ---------- Lecture du CSV Pilotest ---------- */
+var MOIS_N = MONTHS.map(function (m) { return m.normalize("NFD").replace(/[̀-ͯ]/g, ""); });
+function parseFrDate(s) {
+  var m = String(s || "").trim().toLowerCase().match(/^(?:[a-zéèêûôîàç]+\.?\s+)?(\d{1,2})(?:er)?\s+([a-zéèêûôîàç]+)\.?\s+(\d{4})\s*(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})(?:\s*(?:min)?)?$/i);
+  if (!m) return null;
+  var mo = m[2].normalize("NFD").replace(/[̀-ͯ]/g, ""), idx = -1;
+  if (mo.length >= 3) { var c = MOIS_N.map(function (n, i) { return n.indexOf(mo) === 0 ? i : -1; }).filter(function (i) { return i >= 0; }); if (c.length === 1) idx = c[0]; }
+  if (idx < 0) return null;
+  var y = +m[3], d = +m[1], H = +m[4], M = +m[5];
+  var dt = new Date(y, idx, d);
+  if (dt.getMonth() !== idx || dt.getDate() !== d || H > 23 || M > 59) return null;
+  return y + "-" + pad(idx + 1) + "-" + pad(d) + "T" + pad(H) + ":" + pad(M);
+}
+function splitCsvLine(line) {
+  var out = [], f = "", q = false;
+  for (var i = 0; i < line.length; i++) {
+    var c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { out.push(f); f = ""; }
+    else f += c;
+  }
+  out.push(f); return out;
+}
+function parseCsvText(text) {
+  var lines = String(text || "").replace(/^﻿/, "").split(/\r\n|\n|\r/), rows = [], bad = [], header = false;
+  lines.forEach(function (ln, i) {
+    var line = ln.replace(/^[\s ﻿]+/, "").replace(/\s+$/, "");
+    if (!line) return;
+    var f = splitCsvLine(line).map(function (x) { return x.trim(); }), no = i + 1;
+    if (!header && !rows.length && !bad.length && f.length >= 4 && /^test$/i.test(f[0]) && /^score$/i.test(f[1])) { header = true; return; }
+    if (f.length < 4) { bad.push({ line: no, why: "il manque des colonnes", raw: line }); return; }
+    var at = f.pop(), st = f.pop(), sc = f.pop(), name = f.join(",").trim();
+    var ms = sc.match(/^(\d{1,3}(?:[.,]\d+)?)\s*%?$/), score = ms ? parseFloat(ms[1].replace(",", ".")) : NaN;
+    var stan = /^\d$/.test(st) ? +st : NaN, when = parseFrDate(at);
+    if (!name) bad.push({ line: no, why: "nom de test vide", raw: line });
+    else if (isNaN(score) || score > 100) bad.push({ line: no, why: "score illisible", raw: line });
+    else if (isNaN(stan) || stan < 1 || stan > 9) bad.push({ line: no, why: "stanine hors de 1 à 9", raw: line });
+    else if (!when) bad.push({ line: no, why: "date illisible", raw: line });
+    else rows.push({ line: no, t: name, sc: score, st: stan, at: when });
+  });
+  return { rows: rows, bad: bad, header: header };
+}
+function rid(test, at) { return cyrb53(normName(String(test).replace(CUTE_RE, "cute ")) + "|" + at); }
+/* Import : renvoie les nouveaux résultats et le compte rendu, sans rien modifier */
+function planImport(text, S, nowMs) {
+  var P = parseCsvText(text), rep = { lues: P.rows.length + P.bad.length, nouvelles: 0, connues: 0, fusionnees: 0, aclasser: [], illisibles: P.bad, header: P.header };
+  var rows = P.rows.slice().sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.line - b.line; });
+  var seen = {}, add = [], fused = {}, unk = {};
+  rows.forEach(function (r) {
+    var id = rid(r.t, r.at);
+    if ((S.r[id] && !S.r[id].x) || seen[id]) { rep.connues++; return; }
+    seen[id] = 1;
+    var rt = resolveTest(r.t, S.k);
+    /* une saisie manuelle du même passage (même test, même note, à moins d'une heure) est remplacée par la ligne du CSV */
+    var man = Object.keys(S.r).map(function (k) { return S.r[k]; }).filter(function (m) {
+      return !m.x && m.s === "manual" && !fused[m.id] && resolveTest(m.t, S.k).id === rt.id && m.st === r.st && Math.round(m.sc) === Math.round(r.sc) && Math.abs(new Date(m.at) - new Date(r.at)) <= 36e5;
+    })[0];
+    if (man) { fused[man.id] = 1; rep.fusionnees++; }
+    add.push({ id: id, t: r.t, sc: r.sc, st: r.st, at: r.at, s: "csv", u: nowMs, x: 0 });
+    rep.nouvelles++;
+    if (needsClass(rt)) unk[rt.id] = rt.name;
+  });
+  /* tests sans classement, déjà dans le journal ou nouveaux */
+  Object.keys(S.r).forEach(function (k) { var m = S.r[k]; if (!m.x) { var rt = resolveTest(m.t, S.k); if (needsClass(rt)) unk[rt.id] = rt.name; } });
+  rep.aclasser = Object.keys(unk).map(function (k) { return unk[k]; });
+  return { add: add, fused: Object.keys(fused), rep: rep };
+}
+
+/* ---------- État de l'utilisateur, fusion entre appareils ---------- */
+function emptyState() { return { c: {}, d: {}, k: {}, set: { at: 0 }, r: {}, imp: 0 }; }
+function normState(s) { s = s || {}; return { c: s.c || {}, d: s.d || {}, k: s.k || {}, set: s.set || { at: 0 }, r: s.r || {}, imp: s.imp || 0 }; }
+function newer(a, b, f) { return !a ? b : !b ? a : ((a[f] || 0) >= (b[f] || 0) ? a : b); }
+function mergeMap(a, b, f) { var o = {}; Object.keys(Object.assign({}, a, b)).forEach(function (k) { o[k] = newer(a[k], b[k], f); }); return o; }
+function mergeState(a, b) {
+  a = normState(a); b = normState(b);
+  return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp) };
+}
+var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0 }, cm: "", name: "" };
+function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "" }; }
+function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp }; }
+
+/* ---------- Phases et séances types ---------- */
+var PH = [{ id: "p0", to: "2027-01-04" }, { id: "p1", to: "2027-03-29" }, { id: "p2", to: "2027-06-14" }, { id: "p3", to: "2027-08-30" }, { id: "p4", to: "2027-09-06" }, { id: "p5", to: "2100-01-01" }];
+var PH_NAME = { p0: "Phase 0 : découverte", p1: "Phase 1 : fondations", p2: "Phase 2 : vitesse et volume", p3: "Phase 3 : candidature et affûtage", p4: "Semaine du PSY0", p5: "Après le PSY0" };
+function phaseOf(d) { var s = iso(d); for (var i = 0; i < PH.length; i++) if (s < PH[i].to) return PH[i].id; return "p5"; }
+var SIMS = ["2027-04-24", "2027-05-29", "2027-07-10", "2027-07-24"];
+var X = function (th, min, label) { return { k: "x", th: th, min: min, label: label || "" }; };
+var FXD = function (label, min, o) { return Object.assign({ k: "f", label: label, min: min }, o || {}); };
+var APP = function (n, min) { return { k: "a", n: n, min: min, label: n === 1 ? "Calcul mental sans calculatrice : séance 1" : "Planches PSY0 (repérer les égalités fausses) : séance 2" }; };
+var ANG = function (min, note) { return FXD("Anglais", min, { desc: note || "Texte aéronautique, questions de compréhension chronométrées.", url: LINKS.psy0[1] }); };
+var REPOS = { t: "Repos", b: [] };
+var D5 = function (t, b) { return { t: t, b: b }; };
+var TP = {
+  p0: [D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), REPOS, REPOS],
+  p1: [D5("Calcul mental", [APP(1, 15), X("num", 45)]), D5("Spatial", [X("spatial", 60)]), D5("Attention et mémoire", [X("attmem", 60)]),
+    D5("Raisonnement", [X("logic", 45), APP(2, 15)]), D5("Psychomoteur et anglais", [X("dex", 20), ANG(25)]), D5("Bilan de la semaine", [X("bilan", 75)]), REPOS],
+  p2: [D5("Calcul mental au chrono", [APP(1, 20), X("num", 40)]), D5("Spatial, niveau difficile", [X("spatial", 60)]),
+    D5("Attention, mémoire et culture", [X("attmem", 45), FXD("Culture aéronautique", 30, { desc: "Lire les deux PDF Pilotest, puis le test de culture aéronautique : [PDF mars 2018|c18] · [PDF janvier 2019|c19].", url: LINKS.psy0[1] })]),
+    D5("Point faible et psychomoteur", [X("weak", 40), X("dex", 15), APP(2, 20)]), D5("Tests variés et anglais", [X("any", 45), ANG(30)]), D5("Bilan de la semaine", [X("bilan", 75)]),
+    D5("Repos (ou anglais oral)", [FXD("Anglais oral", 20, { opt: 1, desc: "Écouter un texte, puis le résumer à voix haute." })])],
+  p3: [D5("Calcul mental", [APP(1, 20), X("num", 30)]), D5("Spatial", [X("spatial", 50)]), D5("Attention et mémoire", [X("attmem", 50)]),
+    D5("Point faible", [X("weak", 30), APP(2, 20)]), D5("Tests variés", [X("any", 50)]), D5("Bilan de la semaine", [X("bilan", 90)]), REPOS],
+  p4: [D5("Tests faciles", [APP(1, 5), X("easy", 15)]), D5("Tests faciles", [X("easy", 20)]), D5("Tests faciles", [X("easy", 20)]), D5("Tests faciles", [APP(2, 5), X("easy", 15)]),
+    D5("Repos total", []), D5("Fenêtre PSY0", [FXD("PSY0 officiel", 0, { desc: "La fenêtre de 36 h s'ouvre le premier week-end de septembre. Choisis un créneau où tu es en forme.", opt: 1 })]), D5("Fenêtre PSY0", [])],
+  p5: [D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Bilan", [X("bilan", 60)]), REPOS]
+};
+var THEME_NAME = { num: "Numérique", spatial: "Spatial", attmem: "Attention et mémoire", logic: "Raisonnement", dex: "Psychomoteur", bilan: "Bilan", any: "Tests variés", weak: "Point faible", easy: "Tests faciles", psy1: "Liste Psy1" };
+var PREF = { psy1: 0, any: 1, dex: 2, attmem: 3, spatial: 4, bilan: 5, weak: 6, logic: 7, num: 8, easy: 9 };
+var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+var r5 = function (x) { return Math.round(x / 5) * 5; };
+
+/* Plan d'une semaine (du lundi au dimanche), sans le choix des tests */
+function planWeekBase(mon, S) {
+  var ph = phaseOf(mon), set = cfg(S), tpl = TP[ph], m0 = iso(mon);
+  var days = tpl.map(function (d, i) { return { date: iso(addD(mon, i)), idx: i, ph: ph, title: d.t, blocks: d.b.map(function (b) { return Object.assign({}, b); }) }; });
+  var fixed = 0, flex = 0;
+  days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") flex += b.min; else if (!b.opt) fixed += b.min; }); });
+  var f = 1, tgt = set.vol[ph];
+  if (tgt && flex) f = clamp((tgt - fixed) / flex, 0.2, 3);
+  if (ph === "p3" && m0 >= "2027-08-16") f *= 0.5;
+  days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") b.min = Math.max(10, r5(b.min * f)); }); });
+  days.forEach(function (d) {
+    if (SIMS.indexOf(d.date) >= 0) { d.blocks = [{ k: "s", label: "Simulation PSY0 complète", min: 150, desc: "Tous les tests de la liste Psy0 à la suite, de chez toi, sans pause, avec le matériel du jour J.", url: LINKS.psy0[1] }]; d.title = "Simulation PSY0 complète"; d.sim = 1; }
+    if (d.date < iso(START)) { d.blocks = []; d.pre = 1; d.title = "Avant le programme"; }
+  });
+  /* répartition Air France / CUT-E : une part du temps libre des tests passe en CUT-E, dans l'ordre de préférence */
+  var fl = [];
+  days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") fl.push({ d: d, b: b }); }); });
+  var F = fl.reduce(function (s, e) { return s + e.b.min; }, 0), C = r5(F * (100 - set.split) / 100);
+  fl.slice().sort(function (a, b) { return (PREF[a.b.th] - PREF[b.b.th]) || (b.d.idx - a.d.idx); }).forEach(function (e) {
+    var b = e.b;
+    if (C >= b.min) { b.cu = b.min; C -= b.min; }
+    else if (C >= 10) { b.cu = C; C = 0; if (b.min - b.cu < 10) b.cu = b.min; }
+    else b.cu = 0;
+  });
+  var afM = 0, cuM = 0;
+  days.forEach(function (d) {
+    var out = [];
+    d.blocks.forEach(function (b) {
+      if (b.k !== "x") { out.push(b); return; }
+      var cu = b.cu || 0, af = b.min - cu;
+      if (af > 0) { out.push({ k: "t", fam: "af", th: b.th, min: af, label: b.label }); afM += af; }
+      if (cu > 0) { out.push({ k: "t", fam: "cu", th: b.th, min: cu, label: b.label }); cuM += cu; }
+    });
+    d.blocks = out;
+    d.total = out.reduce(function (s, b) { return s + (b.opt ? 0 : b.min); }, 0);
+    d.planned = d.total > 0;
+    d.af = out.filter(function (b) { return b.fam === "af"; }).reduce(function (s, b) { return s + b.min; }, 0);
+    d.cu = out.filter(function (b) { return b.fam === "cu"; }).reduce(function (s, b) { return s + b.min; }, 0);
+  });
+  return { ph: ph, mon: m0, days: days, total: days.reduce(function (s, d) { return s + d.total; }, 0), af: afM, cu: cuM };
+}
+function planDay(date, S) { var w = planWeekBase(monday(date), S); return w.days[(date.getDay() + 6) % 7]; }
+
+/* ---------- Résultats et statistiques ---------- */
+function annotate(S) {
+  return Object.keys(S.r).map(function (k) { return S.r[k]; }).filter(function (r) { return !r.x; })
+    .map(function (r) { return Object.assign({}, r, { rt: resolveTest(r.t, S.k) }); })
+    .sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : (a.id < b.id ? -1 : 1); });
+}
+function byTest(L) { var o = {}; L.forEach(function (r) { (o[r.rt.id] = o[r.rt.id] || []).push(r); }); return o; }
+function latestAsOf(L, asOf) { var o = {}; L.forEach(function (r) { if (r.at <= asOf) o[r.rt.id] = r; }); return o; }
+var avg = function (a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+function testStats(list, obj) {
+  var n = list.length, s = list.map(function (r) { return r.st; }), sc = list.map(function (r) { return r.sc; });
+  var slope = null;
+  if (n >= 3) { var mx = (n - 1) / 2, my = avg(s), num = 0, den = 0; s.forEach(function (y, i) { num += (i - mx) * (y - my); den += (i - mx) * (i - mx); }); slope = den ? num / den : 0; }
+  var roll = s.map(function (_, i) { return i >= 2 ? avg(s.slice(i - 2, i + 1)) : null; });
+  return { n: n, last: list[n - 1], best: Math.max.apply(null, s), mean: avg(s), meanScore: avg(sc), roll: n >= 3 ? roll[n - 1] : null, rollSeries: roll, slope: slope, gap: obj - s[n - 1] };
+}
+function aptMeans(latest) {
+  var acc = {};
+  Object.keys(latest).forEach(function (id) { var r = latest[id]; if (!counts(r.rt)) return; r.rt.apts.forEach(function (a) { (acc[a] = acc[a] || []).push(r.st); }); });
+  var o = {}; Object.keys(acc).forEach(function (a) { o[a] = { mean: avg(acc[a]), n: acc[a].length }; }); return o;
+}
+function setMean(latest, fam) { var v = []; Object.keys(latest).forEach(function (id) { var r = latest[id]; if (counts(r.rt) && (!fam || r.rt.fam === fam)) v.push(r.st); }); return v.length ? { mean: avg(v), n: v.length } : null; }
+function seriesBy(L, fn, from) {
+  var days = {}; L.forEach(function (r) { if (r.at.slice(0, 10) >= from) days[r.at.slice(0, 10)] = 1; });
+  days[from] = 1;
+  return Object.keys(days).sort().map(function (d) { return { day: d, v: fn(latestAsOf(L, d + "T23:59")) }; });
+}
+function weakApt(latest) {
+  var m = aptMeans(latest), best = null;
+  APT_KEYS.forEach(function (a) { if (a === "anglais" || a === "culture" || !m[a]) return; if (!best || m[a].mean < m[best].mean) best = a; });
+  return best || "attention";
+}
+/* progression depuis le départ : moyenne, sur les tests passés au moins deux fois, de (dernier stanine moins premier stanine) */
+function progression(L) {
+  var g = byTest(L), d = [];
+  Object.keys(g).forEach(function (id) { var l = g[id]; if (l.length >= 2 && counts(l[0].rt)) d.push(l[l.length - 1].st - l[0].st); });
+  return d.length ? { v: avg(d), n: d.length } : null;
+}
+var OLD_DAYS = 60;
+var ageDays = function (r, t) { return dayDiff(pdate(r.at), t); };
+
+/* ---------- Choix des tests de la séance ---------- */
+function allTests(S, L) {
+  var m = {};
+  CAT.forEach(function (t) { var rt = resolveTest(t.raw, S.k); m[rt.id] = rt; });
+  L.forEach(function (r) { var rt = r.rt; if (rt.known && !m[rt.id] && rt.apts.length) m[rt.id] = rt; });
+  return Object.keys(m).map(function (k) { return m[k]; });
+}
+function fits(th, t, weak) {
+  var lang = t.apts.some(function (a) { return a !== "anglais" && a !== "culture"; });
+  if (th === "num") return t.apts.indexOf("numerique") >= 0;
+  if (th === "spatial") return t.apts.indexOf("spatial") >= 0;
+  if (th === "attmem") return t.apts.indexOf("attention") >= 0 || t.apts.indexOf("memoire") >= 0;
+  if (th === "logic") return t.apts.indexOf("logique") >= 0;
+  if (th === "dex") return t.apts.indexOf("dexterite") >= 0;
+  if (th === "weak") return t.apts.indexOf(weak) >= 0;
+  return lang;
+}
+function pickTests(b, ph, ctx, used, noNew) {
+  var pool = ctx.tests.filter(function (t) { return t.status !== "ancien" && (b.fam === "cu" ? t.fam === "cute" : t.fam !== "cute") && fits(b.th, t, ctx.weak); });
+  if (noNew) { var seen = pool.filter(function (t) { return ctx.latest[t.id]; }); if (seen.length) pool = seen; }
+  if (!pool.length) return [];
+  var n = clamp(Math.round(b.min / 8), 1, pool.length), asOfD = ctx.asOfD;
+  var stan = function (t) { var l = ctx.latest[t.id]; return l ? l.st : 0; };
+  var age = function (t) { var l = ctx.latest[t.id]; return l ? dayDiff(pdate(l.at), asOfD) : 9999; };
+  var byAge = function (a, c) { return age(c) - age(a) || stan(a) - stan(c); };
+  var byWeak = function (a, c) { return stan(a) - stan(c) || age(c) - age(a); };
+  var fresh = pool.filter(function (t) { return !used[t.id]; });
+  var cand = fresh.length >= n ? fresh : fresh.concat(pool.filter(function (t) { return used[t.id]; }));
+  var out;
+  if (ph === "p4") {
+    var done = cand.filter(function (t) { return ctx.latest[t.id]; });
+    out = (done.length >= n ? done.sort(function (a, c) { return stan(c) - stan(a) || age(c) - age(a); }) : cand.slice().sort(byAge)).slice(0, n);
+  } else if (ph === "p2" || ph === "p3") {
+    var nW = Math.ceil(0.6 * n), weak = cand.slice().sort(byWeak).slice(0, nW);
+    var rest = cand.filter(function (t) { return weak.indexOf(t) < 0; }).sort(byAge).slice(0, n - nW);
+    out = weak.concat(rest);
+  } else if (ph === "p0") {
+    out = cand.slice().sort(function (a, c) { return (ctx.latest[a.id] ? 1 : 0) - (ctx.latest[c.id] ? 1 : 0) || age(c) - age(a); }).slice(0, n);
+  } else out = cand.slice().sort(byAge).slice(0, n);
+  out.forEach(function (t) { used[t.id] = 1; });
+  return out.map(function (t) { return { id: t.id, name: t.name, en: t.en, fam: t.fam, min: Math.max(5, Math.round(b.min / n)), url: testUrl(t, ctx.k) }; });
+}
+/* Plan complet d'une semaine avec les tests. Les résultats pris en compte s'arrêtent à la veille d'aujourd'hui : la liste reste stable toute la journée. */
+function planWeek(mon, S, L, t0) {
+  var w = planWeekBase(mon, S), ph = w.ph, asOfDate = mon < t0 ? mon : t0;
+  var asOf = iso(asOfDate) + "T00:00", latest = latestAsOf(L, asOf), used = {};
+  var ctx = { tests: allTests(S, L), latest: latest, weak: weakApt(latest), asOfD: asOfDate, k: S.k };
+  w.days.forEach(function (d) {
+    d.blocks.forEach(function (b) {
+      if (b.k !== "t") return;
+      b.tests = pickTests(b, ph, ctx, used, ph === "p3" && d.date >= "2027-08-23");
+      b.tests.forEach(function (t) { t.done = L.some(function (r) { return r.at.slice(0, 10) === d.date && r.rt.id === t.id; }); });
+    });
+    d.doneTests = L.filter(function (r) { return r.at.slice(0, 10) === d.date; }).length;
+  });
+  w.weak = ctx.weak;
+  return w;
+}
+
+/* ---------- Résumé partagé avec l'ami (seulement ce que l'utilisateur a choisi de montrer) ---------- */
+function weekMinutes(S, mon) { var s = 0; for (var i = 0; i < 7; i++) { var e = S.d[iso(addD(mon, i))]; if (e && !e.x) s += e.min || 0; } return s; }
+function regularity(S, t0) {
+  var p = 0, d = 0;
+  for (var x = new Date(START); x <= t0; x = addD(x, 1)) {
+    var day = planDay(x, S), e = S.d[iso(x)];
+    if (day.planned) { p++; if (e && !e.x) d++; }
+  }
+  return { p: p, d: d };
+}
+function buildSummary(S, L, t0, name) {
+  var set = cfg(S), o = { name: name || "", at: Date.now() };
+  if (set.share.h) { var w = []; for (var m = monday(START); m <= t0; m = addD(m, 7)) w.push({ w: iso(m), m: weekMinutes(S, m) }); o.weeks = w.slice(-40); }
+  if (set.share.r) { var r = regularity(S, t0); o.reg = { d: r.d, p: r.p }; }
+  if (set.share.a) { var am = aptMeans(latestAsOf(L, "9999")), a = {}; Object.keys(am).forEach(function (k) { a[k] = Math.round(am[k].mean * 100) / 100; }); o.apt = a; }
+  if (set.share.p) { var pr = progression(L); if (pr) o.prog = { v: Math.round(pr.v * 100) / 100, n: pr.n }; }
+  return o;
+}
+
+/* ---------- Accès Firebase (Authentication + Firestore) ---------- */
+async function makeFirebase() {
+  var U = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+  var mods = await Promise.all([import(U + "firebase-app.js"), import(U + "firebase-auth.js"), import(U + "firebase-firestore.js")]);
+  var A = mods[0], Au = mods[1], F = mods[2];
+  var app = A.initializeApp(FB_CONFIG), auth = Au.getAuth(app); auth.languageCode = "fr";
+  var db = F.getFirestore(app);
+  var d = function () { return F.doc.apply(null, [db].concat([].slice.call(arguments))); };
+  var c = function () { return F.collection.apply(null, [db].concat([].slice.call(arguments))); };
+  async function delAll(coll) {
+    var snap = await F.getDocs(coll), docs = snap.docs;
+    for (var i = 0; i < docs.length; i += 400) { var b = F.writeBatch(db); docs.slice(i, i + 400).forEach(function (x) { b.delete(x.ref); }); await b.commit(); }
+  }
+  var SUBS = ["state", "results", "shared", "viewers", "following"];
+  var B = {
+    onAuth: function (cb) { return Au.onAuthStateChanged(auth, function (u) { cb(u ? { uid: u.uid, email: u.email, name: u.displayName || "" } : null); }); },
+    signIn: function (e, p) { return Au.signInWithEmailAndPassword(auth, e, p); },
+    signUp: async function (e, p, name) { var r = await Au.createUserWithEmailAndPassword(auth, e, p); if (name) { try { await Au.updateProfile(r.user, { displayName: name }); } catch (x) {} } },
+    reset: function (e) { return Au.sendPasswordResetEmail(auth, e); },
+    signOut: function () { return Au.signOut(auth); },
+    isAdmin: async function (uid) { try { return (await F.getDoc(d("admins", uid))).exists(); } catch (e) { return false; } },
+    loadAll: async function (uid) {
+      var r = await Promise.all([F.getDoc(d("users", uid, "state", "main")), F.getDocs(c("users", uid, "results"))]);
+      return { state: r[0].exists() ? JSON.parse(r[0].data().d) : null, results: r[1].docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }) };
+    },
+    saveState: function (uid, st) { return F.setDoc(d("users", uid, "state", "main"), { d: JSON.stringify(st), at: Date.now() }); },
+    saveResults: async function (uid, list) {
+      for (var i = 0; i < list.length; i += 400) {
+        var b = F.writeBatch(db);
+        list.slice(i, i + 400).forEach(function (r) { var o = { t: r.t, sc: r.sc, st: r.st, at: r.at, s: r.s || "csv", u: r.u, x: r.x ? 1 : 0 }; b.set(d("users", uid, "results", r.id), o); });
+        await b.commit();
+      }
+    },
+    saveProfile: function (uid, o) { return F.setDoc(d("users", uid), o, { merge: true }); },
+    getProfile: async function (uid) { var s = await F.getDoc(d("users", uid)); return s.exists() ? s.data() : null; },
+    /* duo */
+    createInvite: function (uid, code, name) { return F.setDoc(d("invites", code), { owner: uid, name: name || "", at: Date.now() }); },
+    getInvite: async function (code) { var s = await F.getDoc(d("invites", code)); return s.exists() ? s.data() : null; },
+    removeInvite: function (code) { return F.deleteDoc(d("invites", code)); },
+    acceptInvite: async function (uid, myName, code, inv) {
+      var b = F.writeBatch(db);
+      b.set(d("users", inv.owner, "viewers", uid), { name: myName || "", code: code, at: Date.now() });
+      b.set(d("users", uid, "viewers", inv.owner), { name: inv.name || "", at: Date.now() });
+      b.set(d("users", uid, "following", inv.owner), { name: inv.name || "", at: Date.now() });
+      await b.commit();
+    },
+    listColl: async function (uid, sub) { var s = await F.getDocs(c("users", uid, sub)); return s.docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }); },
+    addFollowing: function (uid, other, name) { return F.setDoc(d("users", uid, "following", other), { name: name || "", at: Date.now() }); },
+    removeFriend: async function (uid, other) {
+      var out = [F.deleteDoc(d("users", uid, "following", other)), F.deleteDoc(d("users", uid, "viewers", other))];
+      await Promise.all(out); try { await F.deleteDoc(d("users", other, "viewers", uid)); } catch (e) {}
+    },
+    saveShared: function (uid, o) { return F.setDoc(d("users", uid, "shared", "summary"), o); },
+    getShared: async function (other) { var s = await F.getDoc(d("users", other, "shared", "summary")); return s.exists() ? s.data() : null; },
+    /* administration */
+    listUsers: async function () { var s = await F.getDocs(c("users")); return s.docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }); },
+    exportUser: async function (uid) {
+      var p = await B.getProfile(uid), l = await B.loadAll(uid);
+      var raw = await F.getDoc(d("users", uid, "state", "main"));
+      return { v: 1, uid: uid, profile: p, state: l.state, results: l.results, exportedAt: Date.now() };
+    },
+    restoreUser: async function (uid, o) {
+      if (o.state) await B.saveState(uid, o.state);
+      if (o.results && o.results.length) await B.saveResults(uid, o.results);
+      if (o.profile) await B.saveProfile(uid, o.profile);
+    },
+    resetUser: async function (uid) { await delAll(c("users", uid, "results")); await F.deleteDoc(d("users", uid, "state", "main")); await F.deleteDoc(d("users", uid, "shared", "summary")); },
+    deleteUser: async function (uid) { for (var i = 0; i < SUBS.length; i++) await delAll(c("users", uid, SUBS[i])); await F.deleteDoc(d("users", uid)); },
+    /* appli Calcul mental */
+    getCalc: async function (code) { var s = await F.getDoc(d("profils", code)); return s.exists() ? JSON.parse(s.data().d) : null; }
+  };
+  return B;
+}
+
+/* ---------- Application ---------- */
+var weakNow = "attention", B = null, user = null, isAdmin = false, S = emptyState(), L = [], offline = false;
+var syncMsg = "", dirtyState = false, dirtyR = {}, pushTimer = null, pulling = false;
+var view = "today", statsTab = "tests", statTest = "", weekOff = 0, authMode = "login", authErr = "", authBusy = false;
+var friends = [], friendData = {}, adminUsers = null, calcHist = null, pendingInvite = null, lastRep = null, sheet = null, charts = [];
+var $ = function (id) { return document.getElementById(id); };
+var LS = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+var LSset = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 2600); }
+
+function applyTheme() {
+  var th = LS("pc.theme") || "auto", r = document.documentElement;
+  if (th === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", th);
+}
+function refreshL() { L = annotate(S); }
+function persist() { if (user) LSset("pc.s." + user.uid, JSON.stringify(S)); }
+function changed(opts) {
+  persist(); refreshL(); dirtyState = true; schedulePush();
+  if (!opts || !opts.quiet) render();
+}
+function schedulePush() { clearTimeout(pushTimer); syncMsg = "Modifications à envoyer…"; pushTimer = setTimeout(push, 1500); }
+async function push() {
+  if (!B || !user || offline) return;
+  try {
+    if (dirtyState) { await B.saveState(user.uid, stateDoc(S)); dirtyState = false; }
+    var ids = Object.keys(dirtyR);
+    if (ids.length) { await B.saveResults(user.uid, ids.map(function (i) { return S.r[i]; }).filter(Boolean)); dirtyR = {}; }
+    var t0 = today();
+    var wk = weekMinutes(S, monday(t0));
+    await B.saveProfile(user.uid, { name: cfg(S).name || user.name || "", email: user.email || "", last: Date.now(), wk: wk });
+    await B.saveShared(user.uid, buildSummary(S, L, t0, cfg(S).name || user.name));
+    syncMsg = "Synchronisé";
+  } catch (e) { syncMsg = e && e.code === "permission-denied" ? "Règles Firebase à publier (voir FIREBASE.md)" : "Hors connexion : envoi plus tard"; }
+  var el = $("syncmsg"); if (el) el.textContent = syncMsg;
+}
+async function pull() {
+  if (!B || !user || pulling) return; pulling = true;
+  try {
+    var rem = await B.loadAll(user.uid), RS = {};
+    rem.results.forEach(function (x) { RS[x.id] = { id: x.id, t: x.t, sc: x.sc, st: x.st, at: x.at, s: x.s, u: x.u || 0, x: x.x ? 1 : 0 }; });
+    var remote = normState(rem.state); remote.r = RS;
+    var merged = mergeState(S, remote);
+    Object.keys(merged.r).forEach(function (k) { if (!RS[k] || RS[k].u < merged.r[k].u) dirtyR[k] = 1; });
+    if (canon(stateDoc(merged)) !== canon(stateDoc(Object.assign(normState(rem.state))))) dirtyState = true;
+    S = merged; persist(); refreshL(); syncMsg = "Synchronisé";
+    if (dirtyState || Object.keys(dirtyR).length) schedulePush(); else push();
+    await loadFriends();
+  } catch (e) { syncMsg = e && e.code === "permission-denied" ? "Règles Firebase à publier (voir FIREBASE.md)" : "Hors connexion"; }
+  pulling = false; render();
+}
+async function loadFriends() {
+  try {
+    var fol = await B.listColl(user.uid, "following"), vw = await B.listColl(user.uid, "viewers"), known = {};
+    fol.forEach(function (f) { known[f.id] = 1; });
+    for (var i = 0; i < vw.length; i++) if (!known[vw[i].id]) { await B.addFollowing(user.uid, vw[i].id, vw[i].name); fol.push({ id: vw[i].id, name: vw[i].name }); }
+    friends = fol;
+    friendData = {};
+    for (var j = 0; j < fol.length; j++) { try { friendData[fol[j].id] = await B.getShared(fol[j].id); } catch (e) { friendData[fol[j].id] = null; } }
+  } catch (e) { friends = friends || []; }
+}
+
+/* ---------- Actions sur les données ---------- */
+function setSet(patch) { S.set = Object.assign({}, S.set, patch, { at: Date.now() }); changed(); }
+function rawFor(txt) {
+  var v = String(txt || "").trim(); if (!v) return "";
+  var rt = resolveTest(v, S.k);
+  if (rt.known && rt.cat) return rt.cat.raw;
+  var all = allTests(S, L).filter(function (t) { return normName(t.name) === normName(v) || (t.en && normName(t.en) === normName(v)); })[0];
+  if (all && all.cat) return all.cat.raw;
+  return v;
+}
+function addResult(raw, st, sc, at) {
+  var id = rid(raw, at);
+  S.r[id] = { id: id, t: raw, sc: sc, st: st, at: at, s: "manual", u: Date.now(), x: 0 }; dirtyR[id] = 1;
+  changed();
+}
+function markDone(date, min) {
+  var d = planDay(pdate(date), S), f = d.total ? min / d.total : 1;
+  S.d[date] = { min: min, af: Math.round(d.af * f), cu: Math.round(d.cu * f), at: Date.now() };
+  changed();
+}
+function unmarkDone(date) { S.d[date] = { min: 0, af: 0, cu: 0, at: Date.now(), x: 1 }; changed(); }
+function applyImport(text) {
+  var pl = planImport(text, S, Date.now());
+  pl.add.forEach(function (r) { S.r[r.id] = r; dirtyR[r.id] = 1; });
+  pl.fused.forEach(function (id) { if (S.r[id]) { S.r[id] = Object.assign({}, S.r[id], { x: 1, u: Date.now() }); dirtyR[id] = 1; } });
+  S.imp = Date.now(); lastRep = pl.rep; changed(); return pl.rep;
+}
+
+/* ---------- Contenu du programme (cases à cocher) ---------- */
+var PROG = [
+  { id: "p0", tag: "11 déc. au 3 janv.", intro: "Objectif : tout essayer une fois, mesurer le point de départ, repérer les trois aptitudes les plus faibles. 45 minutes par jour, cinq jours sur sept (environ 4 h), sans pression.",
+    items: [["p0a", "Créer le compte Pilotest et vérifier l'abonnement avant de payer."], ["p0b", "Faire une fois chaque test Psy0 cadets, Psy1 cadets et CUT-E."], ["p0c", "Noter les stanines de départ et écrire trois points faibles."], ["p0d", "Créer la job alerte Pilote Cadet dans l'espace candidat Air France."], ["p0e", "Vérifier la validité du certificat médical classe 2."]] },
+  { id: "p1", tag: "4 janv. au 28 mars", intro: "Environ 6 h par semaine pendant douze semaines. Automatiser le calcul mental, le raisonnement et le spatial, sans chercher la vitesse maximale.",
+    week: [["Lundi", "1 h : calcul mental sans calculatrice. Séance 1 de [mon appli Calcul mental|calc] (15 min), puis Pilotest : Calcul mental 1 à 4, Grilles de calculs, Pair ou impair."], ["Mardi", "1 h de spatial : Cubes 2D et 3D, Pièce 3D (rotations), Formes glissées II, Billes, Objets 3D, Patrons de cubes."], ["Mercredi", "1 h d'attention et de mémoire : Memory 2 Back couleurs, Matrice changeante, Mémoire de travail I et II, Formes et couleurs."], ["Jeudi", "1 h de raisonnement : Matrices de Raven, Suites numériques, Dominos, Airways, Boîtes à mots, puis séance 2 de l'appli (planches PSY0, 15 min)."], ["Vendredi", "20 min de psychomoteur, 25 min d'anglais."], ["Samedi", "1 h 15 de bilan : 8 à 10 tests enchaînés, stanines au journal."], ["Dimanche", "Repos."]],
+    items: [["p1a", "Janvier : régularité tenue."], ["p1b", "Février : calcul mental sans erreur grossière."], ["p1c", "Mars : stanine 6 ou plus sur la moitié des catégories."], ["p1d", "Les trois points faibles ont progressé d'au moins un stanine."]] },
+  { id: "p2", tag: "29 mars au 13 juin", intro: "Environ 7 h par semaine pendant onze semaines. Tenir la qualité sous chronomètre, 60 % du temps sur les faiblesses, ajouter anglais, culture aéronautique et CUT-E.",
+    week: [["Lundi", "1 h : séance 1 de l'appli Calcul mental (20 min), puis Pilotest au chrono."], ["Mardi", "1 h de spatial, niveau le plus difficile."], ["Mercredi", "1 h 15 : 45 min d'attention et de mémoire, 30 min de culture aéronautique."], ["Jeudi", "1 h 15 : 40 min sur la pire catégorie, 15 min de psychomoteur, séance 2 de l'appli (20 min)."], ["Vendredi", "1 h 15 : 45 min de tests variés (dont CUT-E selon ta répartition), 30 min d'anglais."], ["Samedi", "1 h 15 de bilan. Une fois par mois, une simulation PSY0 complète de 2 h 30 le remplace, de chez toi, sans pause."], ["Dimanche", "Repos ou 20 min d'anglais oral."]],
+    items: [["p2a", "Lire les deux PDF Pilotest de culture aéronautique ([PDF mars 2018|c18], [PDF janvier 2019|c19]), puis faire le test."], ["p2b", "Anglais : trois séances par semaine, dont une orale."], ["p2c", "Avril : simulation PSY0 complète."], ["p2d", "Mai : simulation PSY0 complète."], ["p2e", "Mi-juin : stanine 7 ou plus sur la majorité des catégories PSY0."]] },
+  { id: "p3", tag: "14 juin au 29 août", intro: "Environ 6 h par semaine : cinq séances de 50 minutes et un bilan de 1 h 30 le samedi. Le volume est divisé par deux les deux dernières semaines.",
+    items: [["p3a", "Webinaire de présentation, puis lecture complète des conditions."], ["p3b", "Dossier : CV et lettre de motivation en français, relus deux fois. 200 € de frais."], ["p3c", "Vérifier les critères : niveau d'études ou ATPL théorique, aucune licence CPL(A) à la clôture."], ["p3d", "Certificat médical classe 2 déposé avant la date limite."], ["p3e", "Deux simulations PSY0 complètes en juillet, avec le matériel du jour J."], ["p3f", "Août : mise à jour des chiffres de culture aéronautique (flotte Air France et Transavia, aéroports)."], ["p3g", "Fin août : plus aucun nouveau test."]] },
+  { id: "p4", tag: "30 août au 5 sept.", intro: "20 minutes par jour, tests faciles. Repos le vendredi.",
+    items: [["p4a", "Matériel prêt : ordinateur chargé, souris filaire, connexion stable, casque, pièce calme."], ["p4b", "Choisir un créneau où je suis en forme dans la fenêtre de 36 h."], ["p4c", "Vendredi : repos total."]] },
+  { id: "p5", tag: "Septembre et octobre", intro: "Après le PSY0 : préparer le PSY1 et le PSY2.",
+    items: [["p5a", "Repasser la liste Psy1 cadets."], ["p5b", "S'entraîner avec deux manettes si possible."], ["p5c", "Simuler une journée complète de 6 heures."], ["p5d", "Commencer à préparer le PSY2."]] }
+];
+var RYA = [["rya", "Une semaine avant ma candidature : simulation de 1 h 45 d'un seul bloc (durée rapportée par des candidats, à confirmer)."], ["ryb", "Vérifier sur [careers.ryanair.com/cadets|rya] la voie adaptée : cadet via école partenaire, ou entrée directe avec CPL, ATPL gelé et qualification de vol aux instruments multimoteur."], ["ryc", "Préparer la journée d'évaluation : simulateur B737-800 de 45 min (pilote en fonction et pilote qui surveille), test d'anglais, entretien."]];
+var ALL_IDS = []; PROG.forEach(function (p) { p.items.forEach(function (i) { ALL_IDS.push(i[0]); }); }); RYA.forEach(function (i) { ALL_IDS.push(i[0]); });
+function pctChecked() { var n = ALL_IDS.filter(function (i) { return S.c[i] && S.c[i].v; }).length; return Math.round(100 * n / ALL_IDS.length); }
+
+/* ---------- Graphiques (Chart.js 4.4.7, fichier épinglé dans vendor/) ---------- */
+function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function killCharts() { charts.forEach(function (c) { try { c.destroy(); } catch (e) {} }); charts = []; }
+function mk(id, cfg) {
+  var el = $(id); if (!el || !window.Chart) return;
+  Chart.defaults.color = cssv("--mute"); Chart.defaults.borderColor = cssv("--line"); Chart.defaults.font.family = cssv("--fd"); Chart.defaults.font.size = 13;
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, cfg.options || {});
+  charts.push(new Chart(el, cfg));
+}
+var cvs = function (id, cls) { return '<div class="chart ' + (cls || "") + '"><canvas id="' + id + '" role="img" aria-label="Graphique"></canvas></div>'; };
+var noData = function (m) { return '<p class="sub">' + esc(m || "Pas encore assez de passages pour tracer une courbe fiable.") + "</p>"; };
+function stanPts() { return { min: 0, max: 10, ticks: { stepSize: 1, callback: function (v) { return v >= 1 && v <= 9 ? v : ""; } }, title: { display: true, text: "Stanine" } }; }
+
+/* ---------- Vues ---------- */
+var NAV = [["today", "Accueil", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
+  ["week", "Semaine", '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+  ["stats", "Stats", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ["prog", "Programme", '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'],
+  ["duo", "Duo", '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 5.5 2 5.5 5.5"/>'],
+  ["acct", "Compte", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'],
+  ["admin", "Admin", '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>']];
+
+function weekNumber(t) { return clamp(Math.floor(dayDiff(START, t) / 7) + 1, 1, WEEKS); }
+function blockHtml(b, date) {
+  if (b.k === "t") {
+    var fam = b.fam === "cu" ? "cu" : "af";
+    var h = '<section class="blk ' + fam + '"><h3><span><span class="tag ' + fam + '">' + (fam === "cu" ? "CUT-E · Ryanair" : "Air France") + "</span> " + esc(THEME_NAME[b.th] + (b.th === "weak" ? " : " + APT[weakNow] : "")) + '</span><span class="sub">' + hm(b.min) + "</span></h3>";
+    if (!b.tests || !b.tests.length) return h + '<p class="sub">Aucun test disponible pour ce thème.</p></section>';
+    h += '<div class="tl">' + b.tests.map(function (t) {
+      return '<a class="test' + (t.done ? " done" : "") + '" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span class="ck">' + (t.done ? "✓" : "") + "</span><span>" + esc(t.name) + (t.en ? ' <span class="sub">(' + esc(t.en) + ")</span>" : "") + '</span><span class="m">~' + t.min + " min</span></a>";
+    }).join("") + "</div></section>";
+    return h;
+  }
+  if (b.k === "a") return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + '</span></h3><a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir la séance ' + b.n + "</a></section>";
+  return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + (b.min ? hm(b.min) : "") + (b.opt ? " · facultatif" : "") + "</span></h3>" + (b.desc ? "<p>" + rich(b.desc) + "</p>" : "") + (b.url ? '<a class="btn sec sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Ouvrir Pilotest</a>' : "") + "</section>";
+}
+function vToday() {
+  var t = today(), pl = planWeek(monday(t), S, L, t), di = (t.getDay() + 6) % 7, d = pl.days[di]; weakNow = pl.weak;
+  var before = t < START, wk = weekNumber(t), dleft = dayDiff(t, PSY0), set = cfg(S), e = S.d[iso(t)], done = e && !e.x;
+  var h = '<header><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + PH_NAME[d.ph] + "</p></header>";
+  h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div><div class="stat"><b>' + pctChecked() + ' %</b><span>cases cochées</span><div class="bar"><i style="width:' + pctChecked() + '%"></i></div></div></section>';
+  if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
+  var days = Math.floor((Date.now() - S.imp) / 864e5);
+  if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Compte</a>.</div>';
+  var unk = pending();
+  if (unk.length) h += '<div class="alert"><b>' + unk.length + " test" + (unk.length > 1 ? "s" : "") + ' à classer.</b> <a href="#acct" data-go="acct">Choisir la famille et l\'aptitude</a>.</div>';
+  h += '<section class="card now"><span class="tag cur">Séance du jour</span><h2>' + esc(d.title) + (d.total ? ' · ' + hm(d.total) : "") + "</h2>";
+  if (!d.blocks.length) h += '<p>' + (d.pre ? "Le programme n'a pas encore commencé." : "Jour de repos. Dors bien, la progression se fait aussi pendant les pauses.") + "</p>";
+  else h += d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("");
+  if (done) h += '<div class="okbox"><b>Séance terminée</b> : ' + hm(e.min) + ' enregistrées. <button class="btn sec sm" data-act="undo" style="display:inline-flex;margin-left:6px">Annuler</button></div>';
+  h += '<div class="row"><button class="btn big grow" data-act="finish">' + (done ? "Ajouter un résultat" : "J'ai fini") + '</button><a class="btn sec grow" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir mon appli de calcul mental</a></div></section>';
+  var done7 = 0, plan7 = 0; pl.days.forEach(function (x) { if (x.planned) { plan7++; var q = S.d[x.date]; if (q && !q.x) done7++; } });
+  var minD = weekMinutes(S, monday(t));
+  h += '<section class="card"><h3>Cette semaine</h3><div class="row"><div class="grow"><span class="sub">Séances faites sur prévues</span><div style="font-size:22px">' + frac(done7, plan7) + '</div></div><div class="grow"><span class="sub">Heures faites sur prévues</span><div style="font-size:22px">' + hdec(minD) + " sur " + hdec(pl.total) + '</div></div></div><div class="bar"><i style="width:' + clamp(pl.total ? 100 * minD / pl.total : 0, 0, 100) + '%"></i></div>' +
+    '<p class="sub">Répartition choisie : Air France ' + set.split + " %, CUT-E " + (100 - set.split) + " %.</p></section>";
+  var nx = pl.days[di + 1]; if (nx) h += '<p class="sub">Demain : ' + esc(nx.title) + (nx.total ? " · " + hm(nx.total) : "") + "</p>";
+  return h;
+}
+function pending() {
+  var o = {}; L.forEach(function (r) { if (!r.rt.known) o[r.rt.id] = r.rt; });
+  return Object.keys(o).map(function (k) { return o[k]; });
+}
+function vWeek() {
+  var t = today(), mon = addD(monday(t), weekOff * 7), pl = planWeek(mon, S, L, t); weakNow = pl.weak;
+  var done = weekMinutes(S, mon), nS = 0, nD = 0;
+  var h = '<header><div class="eyebrow">' + PH_NAME[pl.ph] + '</div><h1>Semaine du ' + dShort(mon) + '</h1></header>';
+  h += '<div class="row"><button class="btn sec sm" data-act="wprev" aria-label="Semaine précédente">‹ Précédente</button><button class="btn sec sm" data-act="wnow">Cette semaine</button><button class="btn sec sm" data-act="wnext" aria-label="Semaine suivante">Suivante ›</button></div>';
+  pl.days.forEach(function (d) { if (d.planned) { nS++; var q = S.d[d.date]; if (q && !q.x) nD++; } });
+  h += '<section class="card"><div class="row"><div class="grow"><span class="sub">Heures prévues</span><div style="font-size:24px;font-weight:700">' + hdec(pl.total) + '</div></div><div class="grow"><span class="sub">Heures faites</span><div style="font-size:24px;font-weight:700">' + hdec(done) + '</div></div><div class="grow"><span class="sub">Séances</span><div style="font-size:24px">' + frac(nD, nS) + "</div></div></div>" +
+    '<p class="sub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests (répartition choisie : " + cfg(S).split + " % / " + (100 - cfg(S).split) + " %)</p></section>";
+  h += '<div class="week">' + pl.days.map(function (d) {
+    var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t);
+    var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + "</li>"; }).join("");
+    return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + '</div></div><div><b>' + esc(d.title) + "</b>" + (items ? "<ul>" + items + "</ul>" : "") + '</div><div class="hm">' + (d.total ? hm(d.total) : "") + (dn ? '<br><span class="pill ok">' + hm(q.min) + " ✓</span>" : "") + "</div></div>";
+  }).join("") + "</div>";
+  return h;
+}
+function vProg() {
+  var t = today(), cur = phaseOf(t), h = '<header><div class="eyebrow">38 semaines</div><h1>Programme</h1></header>';
+  h += '<section class="card"><h3>Repères et règles du jeu</h3><dl class="dates"><dt>Mi-juin</dt><dd>Ouverture de la campagne Cadets (2026 : du 15 juin au 31 juillet). Dossier avec CV et lettre en français, 200 € de frais.</dd><dt>Début sept.</dt><dd>PSY0 en ligne depuis chez soi, fenêtre de 36 h le premier week-end : logique, raisonnement, culture aéronautique, anglais renforcé (listening, reading, speaking). Le TOEIC n\'est plus exigé depuis 2026.</dd><dt>Toussaint</dt><dd>PSY1 sur une journée à l\'ENAC : tests informatisés et psychomoteurs avec deux joysticks, fin vers 17 h.</dd><dt>Début d\'année</dt><dd>PSY2 à Roissy : inventaires de personnalité, épreuve de groupe, entretien.</dd><dt>31 août</dt><dd>Certificat médical classe 2 à déposer avant la date limite (2026).</dd></dl>' +
+    '<p class="sub">Source : ' + link(LINKS.af[1], LINKS.af[0]) + ". Calendrier 2026, projection 2027 à confirmer.</p>" +
+    '<div class="alert"><b>Ne grille pas tes tentatives.</b> Trois échecs en PSY0 ou deux en PSY1 éliminent définitivement de la filière Cadets. Ne passe l\'officiel que quand tes stanines sont stables.</div>' +
+    '<div class="alert"><b>Lire les stanines avec recul.</b> Ils sont relatifs aux autres utilisateurs Pilotest. Les seuils officiels ne sont pas publiés et changent chaque année. Le stanine 7 est un objectif indicatif, non officiel.</div>' +
+    '<p class="sub">Pilotest : ' + [LINKS.psy0, LINKS.psy1, LINKS.cute, LINKS.res].map(function (l) { return link(l[1], l[0]); }).join(" · ") + "</p></section>";
+  PROG.forEach(function (p) {
+    h += '<section class="card' + (p.id === cur ? " now" : "") + '"><div class="row"><span class="tag' + (p.id === cur ? " cur" : "") + '">' + esc(p.tag) + '</span></div><h2>' + PH_NAME[p.id] + "</h2><p>" + esc(p.intro) + "</p>";
+    if (p.week) h += '<dl class="wk">' + p.week.map(function (d) { return "<dt>" + d[0] + "</dt><dd>" + rich(d[1]) + "</dd>"; }).join("") + "</dl>";
+    h += checks(p.items) + "</section>";
+  });
+  h += '<section class="card"><span class="tag cu">Ryanair</span><h2>Volet Ryanair</h2><p>Les tests CUT-E recoupent l\'entraînement Air France. Candidature Ryanair pas avant l\'été 2027.</p>' + checks(RYA) +
+    '<p class="sub">Familles CUT-E (noms anglais) : Attention (E with three dots, Reaction rate, Spot the differences) · Spatial (Moving dots, Navigation, Relative bearing indicator) · Dextérité (Runway multi-tasks, Tube flight, Flower pot, Triangle) · Numérique et logique (Numeracy, Mathematics, Inductive logical thinking, Find the missing shape) · Mémoire (Memory).</p></section>';
+  return h;
+}
+function checks(items) {
+  return '<ul class="chk">' + items.map(function (i) { var on = S.c[i[0]] && S.c[i[0]].v; return '<li><label><input type="checkbox" data-chk="' + i[0] + '"' + (on ? " checked" : "") + "><span>" + rich(i[1]) + "</span></label></li>"; }).join("") + "</ul>";
+}
+
+/* ---------- Statistiques ---------- */
+var PAL = ["#0b6f8f", "#8a4fc4", "#d9822b", "#2e9e5b", "#c4453b", "#7a8794", "#b8a100", "#3b6fd9"];
+var post = [];
+function dayLabel(s) { return dShort(pdate(s)); }
+function vStats() {
+  var t = today(), obj = cfg(S).obj, h = '<header><div class="eyebrow">' + L.length + " résultat" + (L.length > 1 ? "s" : "") + '</div><h1>Statistiques</h1></header>';
+  var tabs = [["tests", "Par test"], ["apt", "Aptitudes"], ["ens", "Ensembles"], ["train", "Entraînement"], ["prio", "Priorités"]];
+  h += '<div class="seg" role="group" aria-label="Type de statistiques">' + tabs.map(function (x) { return '<button data-stab="' + x[0] + '" aria-pressed="' + (statsTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+  var latest = latestAsOf(L, "9999");
+  if (statsTab === "tests") return h + sTests(t, obj);
+  if (statsTab === "apt") return h + sApt(latest, obj);
+  if (statsTab === "ens") return h + sEns(latest, obj);
+  if (statsTab === "train") return h + sTrain(t);
+  return h + sPrio(t, latest);
+}
+function sTests(t, obj) {
+  var g = byTest(L), ids = Object.keys(g).sort(function (a, b) { return g[a][0].rt.name.localeCompare(g[b][0].rt.name, "fr"); });
+  if (!ids.length) return '<section class="card">' + noData("Aucun résultat pour l'instant. Importe ton CSV Pilotest dans Compte, ou saisis un résultat avec « J'ai fini » sur l'écran Aujourd'hui.") + "</section>";
+  if (!g[statTest]) statTest = ids[0];
+  var list = g[statTest], st = testStats(list, obj), rt = list[0].rt, old = function (r) { return ageDays(r, t) > OLD_DAYS; };
+  var h = '<section class="card"><label class="f">Test<select id="selTest">' + ids.map(function (i) { return '<option value="' + esc(i) + '"' + (i === statTest ? " selected" : "") + ">" + esc(g[i][0].rt.name) + " (" + g[i].length + ")</option>"; }).join("") + "</select></label>";
+  h += '<div class="row"><span class="tag">' + FAM[rt.fam] + '</span>' + (rt.status === "ancien" ? '<span class="tag old">plus posé</span>' : "") + rt.apts.map(function (a) { return '<span class="tag old">' + APT[a] + "</span>"; }).join("") + "</div>";
+  h += cvs("cTest");
+  if (st.n < 3) h += noData("Pas encore assez de passages (" + st.n + " sur 3) pour tracer une courbe de tendance : seuls les points sont affichés.");
+  h += '<p class="sub">Points gris : résultat de plus de ' + OLD_DAYS + " jours (« ancien résultat »), qui peut être périmé. Pointillés : moyenne glissante sur 3 passages et objectif stanine " + obj + " (indicatif, non officiel).</p>";
+  h += '<div class="grid2"><div class="stat"><b>' + st.last.st + '</b><span>dernier stanine (' + fmtN(st.last.sc, 0) + ' %)</span></div><div class="stat"><b>' + st.best + '</b><span>meilleur stanine</span></div><div class="stat"><b>' + fmtN(st.mean) + '</b><span>stanine moyen · score moyen ' + fmtN(st.meanScore, 0) + ' %</span></div><div class="stat"><b>' + (st.roll == null ? "–" : fmtN(st.roll)) + '</b><span>moyenne glissante</span></div><div class="stat"><b>' + (st.slope == null ? "–" : sgn(st.slope, 2)) + '</b><span>pente (stanine par passage)</span></div><div class="stat"><b>' + sgn(st.last.st - obj, 0) + '</b><span>écart avec l\'objectif ' + obj + " (" + st.n + " passage" + (st.n > 1 ? "s" : "") + ")</span></div></div>";
+  h += '<label class="f">Lien Pilotest exact de ce test (facultatif, mémorisé)<input id="testUrl" type="url" placeholder="https://www.pilotest.com/…" value="' + esc((S.k[rt.id] && S.k[rt.id].url) || "") + '"></label>';
+  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Stanine</th><th class="n">Score</th><th></th></tr>' + list.slice().reverse().map(function (r) {
+    return "<tr><td>" + dShort(pdate(r.at)) + " " + r.at.slice(11) + "</td><td class=\"n\">" + r.st + '</td><td class="n">' + fmtN(r.sc, 0) + " %</td><td>" + (old(r) ? '<span class="tag old">ancien résultat</span> ' : "") + '<button class="btn sec sm" data-act="delres" data-id="' + r.id + '" aria-label="Supprimer ce résultat">Supprimer</button></td></tr>';
+  }).join("") + "</table></div></section>";
+  h += '<section class="card"><h3>Tous les tests</h3><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Dernier</th><th class="n">Meill.</th><th class="n">Moy.</th><th class="n">Glissante</th><th class="n">Pente</th><th class="n">Passages</th><th class="n">Écart</th></tr>' + ids.map(function (i) {
+    var s = testStats(g[i], obj), r = g[i][0].rt;
+    return '<tr data-test="' + esc(i) + '" style="cursor:pointer"><td><b>' + esc(r.name) + "</b>" + (r.status === "ancien" ? ' <span class="tag old">plus posé</span>' : "") + (!r.known ? ' <span class="tag old">à classer</span>' : "") + '</td><td class="n">' + s.last.st + '</td><td class="n">' + s.best + '</td><td class="n">' + fmtN(s.mean) + '</td><td class="n">' + (s.roll == null ? "–" : fmtN(s.roll)) + '</td><td class="n">' + (s.slope == null ? "–" : sgn(s.slope, 2)) + '</td><td class="n">' + s.n + '</td><td class="n">' + sgn(s.last.st - obj, 0) + "</td></tr>";
+  }).join("") + "</table></div></section>";
+  post.push(function () {
+    var cols = list.map(function (r) { return old(r) ? cssv("--grey") : cssv("--acc"); }), line = st.n >= 3;
+    mk("cTest", { type: "line", data: { labels: list.map(function (r) { return dayLabel(r.at) + " " + r.at.slice(11); }), datasets: [
+      { label: "Stanine", data: list.map(function (r) { return r.st; }), yAxisID: "y", borderColor: cssv("--acc"), pointBackgroundColor: cols, pointBorderColor: cols, pointRadius: 5, showLine: line, tension: 0 },
+      { label: "Score (%)", data: list.map(function (r) { return r.sc; }), yAxisID: "y2", borderColor: cssv("--cu"), pointBackgroundColor: cssv("--cu"), pointStyle: "rectRot", pointRadius: 4, showLine: line, borderDash: [2, 3], tension: 0 },
+      { label: "Moyenne glissante (3)", data: st.rollSeries, yAxisID: "y", borderColor: cssv("--ok"), borderDash: [6, 4], pointRadius: 0 },
+      { label: "Objectif " + obj, data: list.map(function () { return obj; }), yAxisID: "y", borderColor: cssv("--warn"), borderDash: [3, 5], pointRadius: 0, borderWidth: 1.5 }].filter(function (d) { return line || d.label.indexOf("Moyenne") < 0; }) },
+      options: { scales: { y: stanPts(), y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: "Score (%)" } }, x: { ticks: { maxRotation: 50, autoSkip: true } } }, plugins: { legend: { position: "bottom" } } } });
+  });
+  return h;
+}
+function evoOf(arr) { var v = arr.filter(function (p) { return p.v != null; }); return v.length >= 2 ? v[v.length - 1].v - v[0].v : null; }
+function lineSet(labels, sets, id) {
+  post.push(function () {
+    mk(id, { type: "line", data: { labels: labels, datasets: sets.map(function (s, i) { return { label: s.label, data: s.data, borderColor: PAL[i % PAL.length], backgroundColor: PAL[i % PAL.length], pointRadius: 4, tension: 0, spanGaps: true, showLine: labels.length >= 3 }; }) },
+      options: { scales: { y: stanPts(), x: { ticks: { maxRotation: 50 } } }, plugins: { legend: { position: "bottom" } } } });
+  });
+}
+function sApt(latest, obj) {
+  var m = aptMeans(latest), from = iso(START);
+  var ser = {}; APT_KEYS.forEach(function (a) { ser[a] = seriesBy(L, function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; }, from); });
+  var keys = APT_KEYS.filter(function (a) { return m[a]; });
+  if (!keys.length) return '<section class="card">' + noData("Aucune aptitude mesurée pour l'instant.") + "</section>";
+  var h = '<section class="card"><h3>Stanine moyen par aptitude</h3><p class="sub">Moyenne des derniers résultats de chaque test, comme Pilotest. Les tests « plus posés » sont exclus.</p>' + cvs("cApt", "sm");
+  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: cssv("--acc") }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), borderDash: [4, 4], pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
+  h += '<div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th class="n">Tests</th><th class="n">Évolution</th><th class="n">Écart</th></tr>' + APT_KEYS.map(function (a) {
+    var e = evoOf(ser[a]); return "<tr><td>" + APT[a] + '</td><td class="n">' + (m[a] ? fmtN(m[a].mean) : "–") + '</td><td class="n">' + (m[a] ? m[a].n : 0) + '</td><td class="n">' + (e == null ? "–" : sgn(e, 1)) + '</td><td class="n">' + (m[a] ? sgn(m[a].mean - obj, 1) : "–") + "</td></tr>";
+  }).join("") + "</table></div></section>";
+  var days = ser[keys[0]].map(function (p) { return dayLabel(p.day); });
+  h += '<section class="card"><h3>Évolution depuis le 11 décembre</h3>' + (days.length >= 3 ? cvs("cAptEvo") : noData("Pas encore assez de dates de passage depuis le départ (" + days.length + " sur 3).")) + "</section>";
+  if (days.length >= 3) lineSet(days, keys.map(function (a) { return { label: APT[a], data: ser[a].map(function (p) { return p.v == null ? null : Math.round(p.v * 100) / 100; }) }; }), "cAptEvo");
+  return h;
+}
+function sEns(latest, obj) {
+  var from = iso(START), fams = [["psy0", "Psy0 cadets"], ["cute", "CUT-E (Ryanair)"], ["", "Global"]];
+  var sets = fams.map(function (f) { return { label: f[1], ser: seriesBy(L, function (lt) { var x = setMean(lt, f[0]); return x ? x.mean : null; }, from), now: setMean(latest, f[0]) }; });
+  var h = '<section class="card"><h3>Par ensemble de tests</h3><div class="scroll"><table class="t"><tr><th>Ensemble</th><th class="n">Moyenne</th><th class="n">Tests</th><th class="n">Évolution</th><th class="n">Écart</th></tr>' + sets.map(function (s) {
+    var e = evoOf(s.ser); return "<tr><td>" + s.label + '</td><td class="n">' + (s.now ? fmtN(s.now.mean) : "–") + '</td><td class="n">' + (s.now ? s.now.n : 0) + '</td><td class="n">' + (e == null ? "–" : sgn(e, 1)) + '</td><td class="n">' + (s.now ? sgn(s.now.mean - obj, 1) : "–") + "</td></tr>";
+  }).join("") + "</table></div></section>";
+  var n = sets[2].ser.length;
+  h += '<section class="card"><h3>Courbe globale depuis le 11 décembre 2026</h3>' + (n >= 3 ? cvs("cEns") : noData("Pas encore assez de dates de passage depuis le départ (" + n + " sur 3).")) + "</section>";
+  if (n >= 3) lineSet(sets[2].ser.map(function (p) { return dayLabel(p.day); }), sets.map(function (s) { return { label: s.label, data: s.ser.map(function (p) { return p.v == null ? null : Math.round(p.v * 100) / 100; }) }; }), "cEns");
+  return h;
+}
+function sTrain(t) {
+  var weeks = []; for (var m = monday(START); m <= monday(t); m = addD(m, 7)) weeks.push(m);
+  var plan = weeks.map(function (m) { return planWeekBase(m, S).days.reduce(function (s, d) { return s + (d.date >= iso(START) && d.date <= iso(t) ? d.total : 0); }, 0); });
+  var done = weeks.map(function (m) { return weekMinutes(S, m); });
+  var reg = regularity(S, t), set = cfg(S), af = 0, cu = 0;
+  Object.keys(S.d).forEach(function (k) { var e = S.d[k]; if (e && !e.x) { af += e.af || 0; cu += e.cu || 0; } });
+  var rAF = af + cu ? Math.round(100 * af / (af + cu)) : null;
+  var h = '<section class="card"><h3>Heures par semaine</h3><p class="sub">Heures réelles contre le plan, jusqu\'à aujourd\'hui.</p>' + cvs("cTrain", "sm") + "</section>";
+  post.push(function () { mk("cTrain", { type: "bar", data: { labels: weeks.map(function (m) { return dShort(m); }), datasets: [{ label: "Prévu (h)", data: plan.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--grey") }, { label: "Fait (h)", data: done.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--acc") }] }, options: { scales: { y: { beginAtZero: true, title: { display: true, text: "Heures" } } }, plugins: { legend: { position: "bottom" } } } }); });
+  h += '<section class="card"><h3>Régularité</h3><div style="font-size:26px">' + frac(reg.d, reg.p) + ' <span class="sub">séances tenues sur séances prévues' + (reg.p ? " · " + Math.round(100 * reg.d / reg.p) + " %" : "") + "</span></div></section>";
+  h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Temps de tests réellement fait, contre le pourcentage que tu as choisi.</p><div class="scroll"><table class="t"><tr><th></th><th class="n">Choisi</th><th class="n">Réel</th></tr><tr><td>Air France</td><td class="n">' + set.split + ' %</td><td class="n">' + (rAF == null ? "–" : rAF + " %") + '</td></tr><tr><td>CUT-E</td><td class="n">' + (100 - set.split) + ' %</td><td class="n">' + (rAF == null ? "–" : 100 - rAF + " %") + "</td></tr></table></div></section>";
+  h += '<section class="card"><h3>Appli Calcul mental</h3>' + (calcHist ? calcHtml() : '<p class="sub">Les séances Cadets de ' + link(CALC_URL, "ton appli Calcul mental") + " peuvent s'afficher ici : renseigne son code de connexion dans Compte, puis charge-les.</p>" + (cfg(S).cm ? '<button class="btn sec" data-act="calc">Charger mes séances de calcul mental</button>' : "")) + "</section>";
+  return h;
+}
+function calcHtml() {
+  if (calcHist.err) return '<p class="status err">' + esc(calcHist.err) + "</p>";
+  var l = calcHist.list; if (!l.length) return '<p class="sub">Aucune séance Cadets trouvée dans l\'historique récent.</p>';
+  return '<div class="scroll"><table class="t"><tr><th>Date</th><th>Séance</th><th class="n">Justes</th><th class="n">Durée</th></tr>' + l.map(function (s) { return "<tr><td>" + dShort(new Date(s.date)) + "</td><td>" + (s.cad === "A" ? "Séance 1" : "Séance 2") + '</td><td class="n">' + s.correct + " sur " + s.total + '</td><td class="n">' + hm(Math.round(s.ms / 60000)) + "</td></tr>"; }).join("") + "</table></div>";
+}
+function sPrio(t, latest) {
+  var obj = cfg(S).obj, tests = allTests(S, L).filter(function (x) { return counts(x) && x.fam !== "entr" || (x.fam === "entr" && x.status !== "ancien"); });
+  var rows = tests.map(function (x) { return { rt: x, r: latest[x.id] || null }; });
+  var seen = rows.filter(function (x) { return x.r; }).sort(function (a, b) { return a.r.st - b.r.st || ageDays(b.r, t) - ageDays(a.r, t); });
+  var never = rows.filter(function (x) { return !x.r; });
+  var stale = seen.filter(function (x) { return ageDays(x.r, t) > OLD_DAYS; });
+  var h = "";
+  if (stale.length) h += '<div class="alert"><b>' + stale.length + " résultat" + (stale.length > 1 ? "s" : "") + ' trop ancien' + (stale.length > 1 ? "s" : "") + " (plus de " + OLD_DAYS + " jours) :</b> " + stale.slice(0, 8).map(function (x) { return esc(x.rt.name); }).join(", ") + (stale.length > 8 ? "…" : "") + ". À refaire pour connaître ton niveau actuel.</div>";
+  h += '<section class="card"><h3>À travailler en premier</h3><p class="sub">Tests classés du plus faible au plus fort, d\'après le dernier stanine.</p><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Stanine</th><th class="n">Écart</th><th>Dernier passage</th></tr>' + seen.map(function (x) {
+    var a = ageDays(x.r, t);
+    return "<tr><td><b>" + esc(x.rt.name) + '</b></td><td class="n">' + x.r.st + '</td><td class="n">' + sgn(x.r.st - obj, 0) + "</td><td>" + (a > OLD_DAYS ? '<span class="pill warn">ancien résultat</span> ' : "") + "il y a " + a + " j</td></tr>";
+  }).join("") + "</table></div></section>";
+  if (never.length) h += '<section class="card"><h3>Jamais passés</h3><p>' + never.map(function (x) { return esc(x.rt.name); }).join(" · ") + "</p></section>";
+  if (!seen.length) h = '<section class="card">' + noData("Aucun résultat pour établir des priorités.") + "</section>" + h;
+  return h;
+}
+
+/* ---------- Duo ---------- */
+function vDuo() {
+  var t = today(), set = cfg(S), h = '<header><div class="eyebrow">Avec un ami</div><h1>Duo</h1></header>';
+  h += '<section class="card"><h3>Ce que je montre à mon ami</h3><p class="sub">Rien n\'est partagé par défaut. Tu peux changer ces choix quand tu veux.</p><ul class="chk">' +
+    [["h", "Mes heures d'entraînement par semaine"], ["r", "Ma régularité"], ["a", "Mon stanine moyen par aptitude"], ["p", "Ma progression depuis le départ"]].map(function (x) { return '<li><label><input type="checkbox" data-share="' + x[0] + '"' + (set.share[x[0]] ? " checked" : "") + "><span>" + x[1] + "</span></label></li>"; }).join("") + "</ul></section>";
+  if (pendingInvite) h += '<section class="card now"><h3>Invitation reçue</h3><p>' + esc(pendingInvite.inv.name || "Un ami") + " t'invite à comparer vos entraînements.</p><div class=\"row\"><button class=\"btn grow\" data-act=\"accept\">Accepter</button><button class=\"btn sec grow\" data-act=\"declineinv\">Ignorer</button></div></section>";
+  var code = LS("pc.inv." + user.uid), url = code ? location.href.split(/[?#]/)[0] + "#invite=" + code : "";
+  h += '<section class="card"><h3>Inviter un ami</h3><p class="sub">Ton ami crée son compte et a son propre compte Pilotest. Les comptes Pilotest sont personnels : ne les partagez jamais.</p>' + (url ? '<code class="k">' + link(url, url) + '</code><div class="row"><button class="btn sec grow" data-act="copyinv">Copier le lien</button><button class="btn bad grow" data-act="delinv">Désactiver le lien</button></div>' : '<button class="btn" data-act="mkinv">Créer un lien d\'invitation</button>') + "</section>";
+  if (!friends.length) return h + '<section class="card"><p class="sub">Aucun ami pour l\'instant. La comparaison apparaîtra ici dès qu\'une invitation sera acceptée.</p></section>';
+  var me = buildSummary(Object.assign({}, S, { set: Object.assign({}, S.set, { share: { h: 1, r: 1, a: 1, p: 1 } }) }), L, t, "Moi");
+  friends.forEach(function (f, fi) {
+    var d = friendData[f.id];
+    h += '<section class="card"><div class="row"><h2 class="grow">Moi et ' + esc((d && d.name) || f.name || "mon ami") + '</h2><button class="btn bad sm" data-act="rmfriend" data-id="' + esc(f.id) + '">Retirer</button></div>';
+    if (!d || (!d.weeks && !d.reg && !d.apt && !d.prog)) { h += '<p class="sub">Ton ami n\'a encore rien choisi de partager.</p></section>'; return; }
+    if (d.weeks) {
+      var w8 = d.weeks.slice(-8), mine = {}; me.weeks.forEach(function (x) { mine[x.w] = x.m; });
+      h += "<h3>Heures d'entraînement par semaine</h3>" + cvs("cDuo" + fi, "sm");
+      post.push(function () { mk("cDuo" + fi, { type: "bar", data: { labels: w8.map(function (x) { return dShort(pdate(x.w)); }), datasets: [{ label: "Moi (h)", data: w8.map(function (x) { return Math.round((mine[x.w] || 0) / 6) / 10; }), backgroundColor: cssv("--acc") }, { label: "Ami (h)", data: w8.map(function (x) { return Math.round(x.m / 6) / 10; }), backgroundColor: cssv("--cu") }] }, options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { position: "bottom" } } } }); });
+    }
+    h += '<div class="scroll"><table class="t"><tr><th></th><th class="n">Moi</th><th class="n">Ami</th></tr>';
+    if (d.reg) h += "<tr><td>Régularité</td><td class=\"n\">" + frac(me.reg.d, me.reg.p) + '</td><td class="n">' + frac(d.reg.d, d.reg.p) + "</td></tr>";
+    if (d.prog) h += "<tr><td>Progression depuis le départ (stanine)</td><td class=\"n\">" + (me.prog ? sgn(me.prog.v, 2) : "–") + '</td><td class="n">' + sgn(d.prog.v, 2) + "</td></tr>";
+    if (d.apt) APT_KEYS.forEach(function (a) { if (d.apt[a] != null || (me.apt && me.apt[a] != null)) h += "<tr><td>" + APT[a] + '</td><td class="n">' + (me.apt && me.apt[a] != null ? fmtN(me.apt[a]) : "–") + '</td><td class="n">' + (d.apt[a] != null ? fmtN(d.apt[a]) : "–") + "</td></tr>"; });
+    h += "</table></div></section>";
+  });
+  return h;
+}
+
+/* ---------- Compte ---------- */
+function vAcct() {
+  var set = cfg(S), th = LS("pc.theme") || "auto", t = today();
+  var h = '<header><div class="eyebrow">' + esc(user.email || "") + "</div><h1>Compte</h1></header>";
+  h += '<section class="card"><h3>Profil</h3><label class="f">Prénom affiché<input id="fName" value="' + esc(set.name || user.name || "") + '" autocomplete="given-name"></label><div class="seg" role="group" aria-label="Thème">' + [["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(function (x) { return '<button data-theme="' + x[0] + '" aria-pressed="' + (th === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>";
+  h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Part de ton temps de tests. Effet immédiat sur la semaine type.</p><input id="split" type="range" min="0" max="100" step="5" value="' + set.split + '" aria-label="Part Air France"><div class="row"><b class="grow" style="color:var(--af)">Air France : <span id="splitAF">' + set.split + '</span> %</b><b class="grow" style="color:var(--cu);text-align:right">CUT-E : <span id="splitCU">' + (100 - set.split) + "</span> %</b></div></section>";
+  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : 4 h (phase 0), 6 h, 7 h, 6 h. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p0", "p1", "p2", "p3"].map(function (p) {
+    var cur = set.vol[p] || natTotal(p);
+    return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
+  }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
+  h += '<section class="card"><h3>Objectif de stanine</h3><label class="f">Stanine visé (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label></section>';
+  h += '<section class="card"><h3>Importer mes résultats Pilotest</h3><p>Télécharge le CSV en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ", puis charge-le ici. Tu peux réimporter le fichier complet à chaque fois : un résultat déjà connu n'est jamais ajouté deux fois.</p><label class=\"btn\" style=\"cursor:pointer\">Choisir le fichier CSV<input id=\"csvFile\" type=\"file\" accept=\".csv,text/csv,text/plain\" hidden></label><details><summary>Ou coller le contenu du CSV</summary><textarea id=\"csvText\" placeholder=\"test,score,stanine,at\"></textarea><button class=\"btn sec\" data-act=\"csvpaste\">Importer le texte collé</button></details>" + repHtml() + "</section>";
+  var unk = pending();
+  if (unk.length) h += '<section class="card now"><h3>Tests à classer (' + unk.length + ")</h3><p class=\"sub\">Choisis la famille et l'aptitude : le choix est mémorisé.</p>" + unk.map(function (x) {
+    var opts = [["psy0|actuel", "Psy0 · actuel"], ["psy0|ancien", "Psy0 · plus posé"], ["entr|entr", "Entraînement"], ["psy1|actuel", "Psy1"], ["cute|actuel", "CUT-E (Ryanair)"]];
+    return '<div class="blk fx" data-cls="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><label class="f">Famille<select data-cf>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (x.fam === "cute" && o[0] === "cute|actuel" ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></label><div class="chips">' + APT_KEYS.map(function (a) { return '<button data-apt="' + a + '" aria-pressed="false">' + APT[a] + "</button>"; }).join("") + '</div><button class="btn sm" data-act="saveclass">Enregistrer</button></div>';
+  }).join("") + "</section>";
+  h += '<section class="card"><h3>Appli Calcul mental</h3><p class="sub">Pour voir tes séances Cadets dans les stats : colle le code de connexion de ' + link(CALC_URL, "ton appli Calcul mental") + " (carte Mon compte). Il reste dans ton compte et ne sert qu'à lire.</p><label class=\"f\">Code de connexion<input id=\"cm\" value=\"" + esc(set.cm) + '" autocomplete="off" spellcheck="false"></label></section>';
+  h += '<section class="card"><h3>Mot de passe et connexion</h3><div class="row"><button class="btn sec grow" data-act="pwreset">Recevoir un e-mail de changement de mot de passe</button><button class="btn bad grow" data-act="logout">Me déconnecter</button></div><p class="sync" id="syncmsg">' + esc(syncMsg) + '</p></section>';
+  h += '<section class="card"><details><summary>Tests connus et correspondance des noms</summary><div class="scroll"><table class="t"><tr><th>Test Pilotest</th><th>Nom anglais</th><th>Famille</th><th>Aptitude</th><th>Statut</th></tr>' + CAT.map(function (x) { return "<tr><td>" + esc(x.disp) + "</td><td>" + (x.f === "cute" && x.fr ? esc(x.n) : "") + "</td><td>" + FAM[x.f] + "</td><td>" + x.a.map(function (a) { return APT[a]; }).join(", ") + "</td><td>" + STATUS[x.s] + "</td></tr>"; }).join("") + '</table></div><p class="sub">Les noms CUT-E en français se complètent avec tes prochains exports.</p></details><details><summary>Informations techniques</summary><p class="sub">Identifiant de compte (pour la page admin) :</p><code class="k">' + esc(user.uid) + "</code></details></section>";
+  if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
+  return h;
+}
+var PH_START = { p0: "2026-12-07", p1: "2027-01-04", p2: "2027-03-29", p3: "2027-06-14" };
+function repHtml() {
+  if (!lastRep) return "";
+  var r = lastRep, h = '<div class="okbox"><b>Compte rendu d\'import</b><ul style="margin:6px 0 0;padding-left:18px"><li>Lignes lues : ' + r.lues + "</li><li>Nouvelles : " + r.nouvelles + "</li><li>Déjà connues : " + r.connues + "</li>" + (r.fusionnees ? "<li>Fusionnées avec une saisie manuelle : " + r.fusionnees + "</li>" : "") + "<li>Tests à classer : " + r.aclasser.length + (r.aclasser.length ? " (" + r.aclasser.map(esc).join(", ") + ")" : "") + "</li><li>Lignes illisibles : " + r.illisibles.length + "</li></ul>";
+  if (r.illisibles.length) h += '<ul style="margin:6px 0 0;padding-left:18px">' + r.illisibles.map(function (b) { return "<li>ligne " + b.line + " : " + esc(b.why) + "</li>"; }).join("") + "</ul>";
+  return h + '<p class="sub">Les résultats de plus de ' + OLD_DAYS + " jours reçoivent l'étiquette « ancien résultat ».</p></div>";
+}
+
+/* ---------- Administration ---------- */
+function vAdmin() {
+  var h = '<header><div class="eyebrow">Réservé à l\'administrateur</div><h1>Admin</h1></header>';
+  if (!isAdmin) return h + '<section class="card"><p>Accès refusé.</p></section>';
+  h += '<div class="row"><button class="btn sec sm" data-act="admload">Actualiser la liste</button><button class="btn sec sm" data-act="admbackup">Sauvegarde de tous les comptes</button></div>';
+  if (!adminUsers) return h + '<section class="card"><p class="sub">Chargement…</p></section>';
+  var now = Date.now();
+  h += '<section class="card"><h3>Comptes (' + adminUsers.length + ')</h3><p class="sub">Aucun mot de passe n\'est affiché : Firebase ne les expose pas.</p><div class="scroll"><table class="t"><tr><th>Compte</th><th>Dernière activité</th><th class="n">Heures (semaine)</th></tr>' + adminUsers.map(function (u) {
+    var ago = u.last ? Math.floor((now - u.last) / 864e5) : null;
+    return "<tr><td><b>" + esc(u.name || "(sans nom)") + "</b><br><span class=\"sub\">" + esc(u.email || u.id) + '</span><div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="admexp" data-id="' + esc(u.id) + '">Sauvegarde</button><button class="btn sec sm" data-act="admreset" data-id="' + esc(u.id) + '">Remise à zéro</button><button class="btn bad sm" data-act="admdel" data-id="' + esc(u.id) + '">Supprimer</button></div></td><td>' + (ago == null ? "–" : ago === 0 ? "aujourd'hui" : "il y a " + ago + " j") + '</td><td class="n">' + (u.wk != null ? hdec(u.wk) : "–") + "</td></tr>";
+  }).join("") + "</table></div></section>";
+  h += '<section class="card"><h3>Restaurer une sauvegarde</h3><p class="sub">Choisis le fichier JSON d\'un compte : ses données sont réécrites sur ce compte.</p><label class="btn sec" style="cursor:pointer">Choisir un fichier de sauvegarde<input id="admFile" type="file" accept="application/json,.json" hidden></label></section>';
+  return h;
+}
+
+/* ---------- Connexion ---------- */
+function authHtml() {
+  var m = authMode, h = '<div class="auth"><img class="logo" src="icon.svg" alt=""><div><div class="eyebrow">Air France Cadets · Ryanair</div><h1>Programme Cadets</h1></div>';
+  h += '<p class="sub">' + (m === "signup" ? "Crée ton compte pour retrouver ton entraînement sur tous tes appareils." : m === "reset" ? "Indique ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe." : "Connecte-toi pour retrouver ton programme.") + "</p>";
+  h += '<form id="authForm" class="card">' + (m === "signup" ? '<label class="f">Prénom<input id="aName" autocomplete="given-name" required></label>' : "") + '<label class="f">E-mail<input id="aMail" type="email" autocomplete="email" required></label>' + (m === "reset" ? "" : '<label class="f">Mot de passe' + (m === "signup" ? " (6 caractères minimum)" : "") + '<input id="aPw" type="password" autocomplete="' + (m === "signup" ? "new-password" : "current-password") + '" minlength="6" required></label>') +
+    (authErr ? '<p class="status err" role="alert">' + esc(authErr) + "</p>" : "") + '<button class="btn big" type="submit"' + (authBusy ? " disabled" : "") + ">" + (m === "signup" ? "Créer mon compte" : m === "reset" ? "Envoyer le lien" : "Me connecter") + "</button></form>";
+  h += '<div class="row">' + (m !== "login" ? '<button class="btn sec grow" data-auth="login">Se connecter</button>' : "") + (m !== "signup" ? '<button class="btn sec grow" data-auth="signup">Créer un compte</button>' : "") + (m === "login" ? '<button class="btn sec grow" data-auth="reset">Mot de passe oublié</button>' : "") + "</div>";
+  if (offline && !user) h += '<p class="status err">Connexion à Firebase impossible pour l\'instant.</p>';
+  return h + "</div>";
+}
+function authError(e) {
+  var c = (e && e.code) || "";
+  return ({ "auth/invalid-credential": "E-mail ou mot de passe incorrect.", "auth/wrong-password": "Mot de passe incorrect.", "auth/user-not-found": "Aucun compte avec cet e-mail.", "auth/email-already-in-use": "Cet e-mail a déjà un compte : connecte-toi.", "auth/weak-password": "Mot de passe trop court (6 caractères minimum).", "auth/invalid-email": "Adresse e-mail invalide.", "auth/too-many-requests": "Trop d'essais : réessaie dans quelques minutes.", "auth/network-request-failed": "Pas de connexion internet.", "auth/operation-not-allowed": "La connexion par e-mail n'est pas activée dans Firebase (voir FIREBASE.md)." })[c] || "Erreur : " + (c || (e && e.message) || "inconnue");
+}
+
+/* ---------- Feuille de saisie rapide ---------- */
+function openSheet() {
+  var t = today(), pl = planWeek(monday(t), S, L, t).days[(t.getDay() + 6) % 7];
+  var names = []; pl.blocks.forEach(function (b) { (b.tests || []).forEach(function (x) { if (!x.done) names.push(x.name); }); });
+  sheet = { test: names[0] || "", st: 0, sc: "", at: nowIso(), dur: String(pl.total || 45), tests: names, ok: "" };
+  render();
+}
+function sheetHtml() {
+  var all = allTests(S, L).filter(function (x) { return x.status !== "ancien"; }).map(function (x) { return x.name; });
+  var h = '<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Saisir un résultat"><div class="row"><h2 class="grow">J\'ai fini</h2><button class="btn sec sm" data-act="closesheet" aria-label="Fermer">Fermer</button></div>';
+  if (sheet.ok) h += '<div class="okbox">' + esc(sheet.ok) + "</div>";
+  if (sheet.tests.length) h += '<div class="chips" role="group" aria-label="Tests du jour">' + sheet.tests.map(function (n) { return '<button data-pick="' + esc(n) + '" aria-pressed="' + (sheet.test === n) + '">' + esc(n) + "</button>"; }).join("") + "</div>";
+  h += '<label class="f">Test<input id="shTest" list="shList" value="' + esc(sheet.test) + '" placeholder="Nom du test" autocomplete="off"><datalist id="shList">' + all.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist></label>";
+  h += '<div><div class="sub" style="margin-bottom:4px">Stanine</div><div class="stn">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-stn="' + n + '" aria-pressed="' + (sheet.st === n) + '">' + n + "</button>"; }).join("") + "</div></div>";
+  h += '<label class="f">Score (pourcentage)<input id="shSc" type="number" inputmode="numeric" min="0" max="100" value="' + esc(sheet.sc) + '" placeholder="Ex. 72"></label>';
+  h += '<details><summary>Date et durée de la séance</summary><div class="grid2"><label class="f">Date et heure<input id="shAt" type="datetime-local" value="' + esc(sheet.at) + '"></label><label class="f">Durée de la séance (minutes)<input id="shDur" type="number" inputmode="numeric" min="0" max="600" value="' + esc(sheet.dur) + '"></label></div></details>';
+  h += '<div class="row"><button class="btn grow" data-act="saveres">Enregistrer ce résultat</button><button class="btn sec grow" data-act="endsession">Terminer la séance</button></div></div></div>';
+  return h;
+}
+function readSheet() {
+  if (!sheet || !$("shTest")) return;
+  sheet.test = $("shTest").value; sheet.sc = $("shSc").value; if ($("shAt")) { sheet.at = $("shAt").value || sheet.at; sheet.dur = $("shDur").value; }
+}
+
+/* ---------- Rendu général et événements ---------- */
+function natTotal(p) { return TP[p].reduce(function (s, d) { return s + d.b.reduce(function (a, b) { return a + (b.opt ? 0 : b.min); }, 0); }, 0); }
+function dl(name, obj) {
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function render() {
+  killCharts(); post = [];
+  var app = $("app");
+  if (!user) { app.innerHTML = authHtml(); return; }
+  var V = { today: vToday, week: vWeek, stats: vStats, prog: vProg, duo: vDuo, acct: vAcct, admin: vAdmin };
+  var body = (V[view] || vToday)();
+  var nav = '<nav class="tabbar" aria-label="Navigation principale">' + NAV.filter(function (n) { return n[0] !== "admin" || isAdmin; }).map(function (n) {
+    return '<button data-go="' + n[0] + '"' + (n[0] === view ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + n[2] + "</svg>" + n[1] + "</button>";
+  }).join("") + "</nav>";
+  app.innerHTML = '<main class="wrap">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
+  post.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
+}
+function go(v) { view = v; sheet = null; render(); window.scrollTo(0, 0); if (v === "admin" && !adminUsers) loadAdmin(); }
+async function loadAdmin() { try { adminUsers = (await B.listUsers()).sort(function (a, b) { return (b.last || 0) - (a.last || 0); }); } catch (e) { adminUsers = []; toast("Lecture impossible : règles Firestore ?"); } render(); }
+function copy(text) { try { navigator.clipboard.writeText(text); toast("Copié"); } catch (e) { toast("Copie impossible"); } }
+function rnd(n) { var a = "abcdefghijklmnopqrstuvwxyz0123456789", s = "", b = new Uint8Array(n); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.random() * 256; }); for (var i = 0; i < n; i++) s += a[b[i] % a.length]; return s; }
+
+async function act(a, el) {
+  if (a === "finish") return openSheet();
+  if (a === "closesheet") { sheet = null; return render(); }
+  if (a === "undo") return unmarkDone(iso(today()));
+  if (a === "wprev") { weekOff--; return render(); }
+  if (a === "wnext") { weekOff++; return render(); }
+  if (a === "wnow") { weekOff = 0; return render(); }
+  if (a === "saveres") {
+    readSheet();
+    var raw = rawFor(sheet.test), sc = parseFloat(String(sheet.sc).replace(",", "."));
+    if (!raw) return toast("Choisis un test.");
+    if (!sheet.st) return toast("Choisis un stanine de 1 à 9.");
+    if (isNaN(sc) || sc < 0 || sc > 100) return toast("Score : un pourcentage de 0 à 100.");
+    var at = sheet.at.slice(0, 16), name = resolveTest(raw, S.k).name;
+    addResult(raw, sheet.st, sc, at);
+    var left = sheet.tests.filter(function (n) { return n !== sheet.test; });
+    sheet = Object.assign(sheet, { ok: "Enregistré : " + name + ", stanine " + sheet.st + ", " + fmtN(sc, 0) + " %.", tests: left, test: left[0] || "", st: 0, sc: "" });
+    render(); return;
+  }
+  if (a === "endsession") {
+    readSheet(); var min = parseInt(sheet.dur, 10); if (isNaN(min) || min < 0) return toast("Durée en minutes.");
+    markDone((sheet.at || nowIso()).slice(0, 10), min); sheet = null; render(); return toast("Séance enregistrée");
+  }
+  if (a === "delres") { var id = el.dataset.id; if (S.r[id] && confirm("Supprimer ce résultat ?")) { S.r[id] = Object.assign({}, S.r[id], { x: 1, u: Date.now() }); dirtyR[id] = 1; changed(); } return; }
+  if (a === "csvpaste") { var tx = $("csvText").value; if (!tx.trim()) return toast("Colle d'abord le contenu du CSV."); applyImport(tx); return; }
+  if (a === "saveclass") {
+    var box = el.closest("[data-cls]"), id2 = box.dataset.cls, v = box.querySelector("[data-cf]").value.split("|"), apts = [].slice.call(box.querySelectorAll("[data-apt][aria-pressed=true]")).map(function (b) { return b.dataset.apt; });
+    if (!apts.length) return toast("Choisis au moins une aptitude.");
+    S.k[id2] = Object.assign({}, S.k[id2], { f: v[0], s: v[1], a: apts, at: Date.now() }); return changed();
+  }
+  if (a === "volreset") { setSet({ vol: {} }); return; }
+  if (a === "calc") {
+    calcHist = { list: [], err: "" };
+    try { var p = await B.getCalc(cfg(S).cm); if (!p) calcHist.err = "Code introuvable."; else calcHist.list = (p.history || []).filter(function (x) { return x && x.cad; }).sort(function (x, y) { return y.date - x.date; }).slice(0, 30); }
+    catch (e) { calcHist.err = "Lecture impossible (règles Firebase ou connexion)."; }
+    return render();
+  }
+  if (a === "pwreset") { try { await B.reset(user.email); toast("E-mail envoyé"); } catch (e) { toast(authError(e)); } return; }
+  if (a === "logout") { try { await B.signOut(); } catch (e) {} user = null; LSset("pc.last", ""); S = emptyState(); L = []; return render(); }
+  if (a === "mkinv") { var c = rnd(20); try { await B.createInvite(user.uid, c, cfg(S).name || user.name); LSset("pc.inv." + user.uid, c); render(); } catch (e) { toast("Création impossible : règles Firebase ?"); } return; }
+  if (a === "copyinv") return copy(location.href.split(/[?#]/)[0] + "#invite=" + LS("pc.inv." + user.uid));
+  if (a === "delinv") { try { await B.removeInvite(LS("pc.inv." + user.uid)); } catch (e) {} LSset("pc.inv." + user.uid, ""); return render(); }
+  if (a === "accept") {
+    try { await B.acceptInvite(user.uid, cfg(S).name || user.name, pendingInvite.code, pendingInvite.inv); pendingInvite = null; LSset("pc.pinv", ""); await loadFriends(); toast("Invitation acceptée"); }
+    catch (e) { toast("Acceptation impossible."); } return render();
+  }
+  if (a === "declineinv") { pendingInvite = null; LSset("pc.pinv", ""); return render(); }
+  if (a === "rmfriend") { if (confirm("Retirer cet ami ? Vous ne verrez plus vos données.")) { try { await B.removeFriend(user.uid, el.dataset.id); } catch (e) {} await loadFriends(); render(); } return; }
+  if (a === "admload") { adminUsers = null; render(); return loadAdmin(); }
+  if (a === "admexp") { var o = await B.exportUser(el.dataset.id); return dl("sauvegarde-" + el.dataset.id.slice(0, 6) + "-" + iso(today()) + ".json", o); }
+  if (a === "admbackup") { var all = []; for (var i = 0; i < adminUsers.length; i++) all.push(await B.exportUser(adminUsers[i].id)); return dl("sauvegarde-tous-" + iso(today()) + ".json", { v: 1, users: all }); }
+  if (a === "admreset") { if (confirm("Remettre à zéro toutes les données de ce compte (résultats, cases, séances) ? Fais une sauvegarde avant.")) { await B.resetUser(el.dataset.id); toast("Données remises à zéro"); loadAdmin(); } return; }
+  if (a === "admdel") { if (confirm("Supprimer les données de ce compte ? L'identifiant de connexion reste à supprimer dans la console Firebase (Authentication).")) { await B.deleteUser(el.dataset.id); toast("Données supprimées"); loadAdmin(); } return; }
+}
+
+function bind() {
+  var app = $("app");
+  app.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act],[data-go],[data-stab],[data-theme],[data-pick],[data-stn],[data-auth],[data-test],[data-apt],#sheetBg");
+    if (!t) return;
+    if (t.id === "sheetBg") { if (e.target === t) { sheet = null; render(); } return; }
+    if (t.dataset.go) { e.preventDefault(); return go(t.dataset.go); }
+    if (t.dataset.act) return act(t.dataset.act, t);
+    if (t.dataset.stab) { statsTab = t.dataset.stab; return render(); }
+    if (t.dataset.test) { statTest = t.dataset.test; return render(); }
+    if (t.dataset.theme) { LSset("pc.theme", t.dataset.theme); applyTheme(); return render(); }
+    if (t.dataset.pick) { readSheet(); sheet.test = t.dataset.pick; return render(); }
+    if (t.dataset.stn) { readSheet(); sheet.st = +t.dataset.stn; return render(); }
+    if (t.dataset.apt) { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true"); return; }
+    if (t.dataset.auth) { authMode = t.dataset.auth; authErr = ""; return render(); }
+  });
+  app.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.dataset.chk) { S.c[t.dataset.chk] = { v: t.checked, at: Date.now() }; return changed(); }
+    if (t.dataset.share) { var sh = Object.assign({}, cfg(S).share); sh[t.dataset.share] = t.checked ? 1 : 0; return setSet({ share: sh }); }
+    if (t.dataset.vol) { var vol = Object.assign({}, cfg(S).vol), h = parseFloat(t.value); if (h > 0) vol[t.dataset.vol] = Math.round(h * 60); else delete vol[t.dataset.vol]; return setSet({ vol: vol }); }
+    if (t.id === "selTest") { statTest = t.value; return render(); }
+    if (t.id === "testUrl") { var rt = (byTest(L)[statTest] || [])[0]; if (rt) { S.k[statTest] = Object.assign({}, S.k[statTest], { url: t.value.trim(), at: Date.now() }); changed(); toast("Lien mémorisé"); } return; }
+    if (t.id === "split") return setSet({ split: +t.value });
+    if (t.id === "obj") { var o = clamp(parseInt(t.value, 10) || 7, 1, 9); return setSet({ obj: o }); }
+    if (t.id === "fName") return setSet({ name: t.value.trim() });
+    if (t.id === "cm") { calcHist = null; return setSet({ cm: t.value.trim() }); }
+    if (t.id === "csvFile" && t.files[0]) { t.files[0].text().then(function (tx) { applyImport(tx); }); t.value = ""; return; }
+    if (t.id === "admFile" && t.files[0]) {
+      t.files[0].text().then(async function (tx) {
+        try {
+          var o = JSON.parse(tx), list = o.users ? o.users : [o];
+          if (!confirm("Restaurer " + list.length + " compte(s) depuis ce fichier ? Les données actuelles de ces comptes seront remplacées pour les éléments présents dans la sauvegarde.")) return;
+          for (var i = 0; i < list.length; i++) if (list[i].uid) await B.restoreUser(list[i].uid, list[i]);
+          toast("Sauvegarde restaurée"); loadAdmin();
+        } catch (er) { toast("Fichier de sauvegarde illisible."); }
+      }); t.value = ""; return;
+    }
+  });
+  app.addEventListener("input", function (e) {
+    if (e.target.id === "split") { $("splitAF").textContent = e.target.value; $("splitCU").textContent = 100 - e.target.value; }
+  });
+  app.addEventListener("submit", async function (e) {
+    if (e.target.id !== "authForm") return; e.preventDefault();
+    var mail = $("aMail").value.trim(), pw = $("aPw") ? $("aPw").value : "", nm = $("aName") ? $("aName").value.trim() : "";
+    authErr = ""; authBusy = true;
+    try {
+      if (authMode === "signup") await B.signUp(mail, pw, nm);
+      else if (authMode === "reset") { await B.reset(mail); authMode = "login"; authErr = ""; toast("E-mail envoyé : vérifie ta boîte de réception."); }
+      else await B.signIn(mail, pw);
+      if (authMode === "signup" && nm) LSset("pc.newname", nm);
+    } catch (er) { authErr = authError(er); }
+    authBusy = false; if (!user) render();
+  });
+  window.addEventListener("hashchange", readInviteHash);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && user && B && !offline) pull(); });
+  window.addEventListener("online", function () { if (user && offline) { offline = false; boot2(); } });
+}
+function readInviteHash() {
+  var m = location.hash.match(/invite=([a-z0-9]{16,40})/);
+  if (m) { LSset("pc.pinv", m[1]); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+}
+async function checkInvite() {
+  var c = LS("pc.pinv"); if (!c || !user || !B || offline) return;
+  try { var inv = await B.getInvite(c); if (inv && inv.owner !== user.uid) { pendingInvite = { code: c, inv: inv }; view = "duo"; } else LSset("pc.pinv", ""); } catch (e) {}
+}
+async function startSession(u) {
+  user = u; LSset("pc.last", JSON.stringify(u));
+  var loc = null; try { loc = JSON.parse(LS("pc.s." + u.uid)); } catch (e) {}
+  S = normState(loc); refreshL();
+  var nn = LS("pc.newname"); if (nn && !cfg(S).name) { S.set = Object.assign({}, S.set, { name: nn, at: Date.now() }); LSset("pc.newname", ""); }
+  isAdmin = B && !offline ? await B.isAdmin(u.uid) : false;
+  render();
+  if (B && !offline) { await pull(); await checkInvite(); render(); }
+}
+async function boot2() {
+  if (user) { await startSession(user); }
+}
+async function boot() {
+  applyTheme(); readInviteHash(); bind();
+  var tries = 0;
+  try {
+    B = window.PC_BACKEND || await Promise.race([makeFirebase(), new Promise(function (_, no) { setTimeout(function () { no(new Error("délai")); }, 12000); })]);
+  } catch (e) {
+    var last = null; try { last = JSON.parse(LS("pc.last")); } catch (x) {}
+    offline = true;
+    if (last && last.uid) { await startSession(last); return; }
+    return render();
+  }
+  B.onAuth(function (u) { if (u) startSession(u); else { user = null; render(); } });
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.PC_BACKEND) navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+window.PC = { parseFrDate: parseFrDate, parseCsvText: parseCsvText, planImport: planImport, resolveTest: resolveTest, planWeekBase: planWeekBase, planWeek: planWeek, planDay: planDay, annotate: annotate, testStats: testStats, aptMeans: aptMeans, latestAsOf: latestAsOf, emptyState: emptyState, mergeState: mergeState, normName: normName, rid: rid, frac: frac, rich: rich, phaseOf: phaseOf, seriesBy: seriesBy, regularity: regularity, monday: monday, pdate: pdate, iso: iso, state: function () { return S; }, setState: function (s) { S = normState(s); refreshL(); }, getL: function () { return L; }, CAT: CAT };
+boot();
+})();
+</script>
+</body>
+</html>
