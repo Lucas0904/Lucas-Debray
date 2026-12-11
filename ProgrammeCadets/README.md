@@ -3,14 +3,14 @@
 Entraînement quotidien aux tests de sélection Air France Cadets (Psy0) et Ryanair (CUT-E) avec Pilotest, du 11 décembre 2026 au premier week-end de septembre 2027. Appli web installable (PWA), en français, pensée pour l'iPad.
 
 - Adresse : <https://lucas0904.github.io/Lucas-Debray/ProgrammeCadets/>
-- Configuration Firebase (connexion, règles, rôle admin) : voir [FIREBASE.md](FIREBASE.md)
+- Création du projet Firebase indépendant, mise en ligne et rôle admin : voir [FIREBASE.md](FIREBASE.md)
 
 ## Fichiers
 
 - `index.html` : toute l'appli (écrans, calculs, accès Firebase)
 - `vendor/chart.umd.min.js` : Chart.js 4.4.7, épinglé et hébergé avec l'appli (fonctionne hors ligne)
 - `sw.js`, `manifest.webmanifest`, icônes : installation sur l'écran d'accueil et hors ligne
-- `firestore.rules` : règles du projet Firebase (anciennes règles incluses)
+- `config.js` : configuration de ton projet Firebase (à remplir) ; `firestore.rules` : règles de ce projet
 - `tests/` : tests dans Chromium avec une fausse base (`node tests/run.js`, Playwright requis)
 
 ## Règles de lecture du CSV Pilotest

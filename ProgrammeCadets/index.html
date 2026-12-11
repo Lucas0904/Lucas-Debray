@@ -135,6 +135,7 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <body>
 <div id="app"></div>
 <div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
 <script src="vendor/chart.umd.min.js"></script>
 <script>
 (function () {
@@ -142,7 +143,7 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 /* =====================================================================
    Programme Cadets : entraînement Air France (Psy0) et Ryanair (CUT-E)
    ===================================================================== */
-var FB_CONFIG = { apiKey: "AIzaSyAhotRrKVnNX-2HDECwwgSey5KGA6Zt-7w", authDomain: "bastide-83490.firebaseapp.com", projectId: "bastide-83490", storageBucket: "bastide-83490.firebasestorage.app", messagingSenderId: "484222049869", appId: "1:484222049869:web:d05828eb09c74a3d6cc604" };
+var FB_CONFIG = window.PC_FIREBASE || {};
 var FB_VER = "10.12.2";
 var CALC_URL = "https://lucas0904.github.io/MathiasPuceau/";
 var LINKS = {
@@ -369,7 +370,7 @@ var TP = {
     D5("Raisonnement", [X("logic", 45), APP(2, 15)]), D5("Psychomoteur et anglais", [X("dex", 20), ANG(25)]), D5("Bilan de la semaine", [X("bilan", 75)]), REPOS],
   p2: [D5("Calcul mental au chrono", [APP(1, 20), X("num", 40)]), D5("Spatial, niveau difficile", [X("spatial", 60)]),
     D5("Attention, mémoire et culture", [X("attmem", 45), FXD("Culture aéronautique", 30, { desc: "Lire les deux PDF Pilotest, puis le test de culture aéronautique : [PDF mars 2018|c18] · [PDF janvier 2019|c19].", url: LINKS.psy0[1] })]),
-    D5("Point faible et psychomoteur", [X("weak", 40), X("dex", 15), APP(2, 20)]), D5("Tests variés et anglais", [X("any", 45), ANG(30)]), D5("Bilan de la semaine", [X("bilan", 75)]),
+    D5("Point faible et psychomoteur", [X("weak", 45), X("dex", 15), APP(2, 20)]), D5("Tests variés et anglais", [X("any", 45), ANG(30)]), D5("Bilan de la semaine", [X("bilan", 75)]),
     D5("Repos (ou anglais oral)", [FXD("Anglais oral", 20, { opt: 1, desc: "Écouter un texte, puis le résumer à voix haute." })])],
   p3: [D5("Calcul mental", [APP(1, 20), X("num", 30)]), D5("Spatial", [X("spatial", 50)]), D5("Attention et mémoire", [X("attmem", 50)]),
     D5("Point faible", [X("weak", 30), APP(2, 20)]), D5("Tests variés", [X("any", 50)]), D5("Bilan de la semaine", [X("bilan", 90)]), REPOS],
@@ -546,6 +547,7 @@ function buildSummary(S, L, t0, name) {
 
 /* ---------- Accès Firebase (Authentication + Firestore) ---------- */
 async function makeFirebase() {
+  if (!FB_CONFIG.apiKey || !FB_CONFIG.projectId) { var er = new Error("config"); er.notConfigured = true; throw er; }
   var U = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
   var mods = await Promise.all([import(U + "firebase-app.js"), import(U + "firebase-auth.js"), import(U + "firebase-firestore.js")]);
   var A = mods[0], Au = mods[1], F = mods[2];
@@ -611,15 +613,13 @@ async function makeFirebase() {
       if (o.profile) await B.saveProfile(uid, o.profile);
     },
     resetUser: async function (uid) { await delAll(c("users", uid, "results")); await F.deleteDoc(d("users", uid, "state", "main")); await F.deleteDoc(d("users", uid, "shared", "summary")); },
-    deleteUser: async function (uid) { for (var i = 0; i < SUBS.length; i++) await delAll(c("users", uid, SUBS[i])); await F.deleteDoc(d("users", uid)); },
-    /* appli Calcul mental */
-    getCalc: async function (code) { var s = await F.getDoc(d("profils", code)); return s.exists() ? JSON.parse(s.data().d) : null; }
+    deleteUser: async function (uid) { for (var i = 0; i < SUBS.length; i++) await delAll(c("users", uid, SUBS[i])); await F.deleteDoc(d("users", uid)); }
   };
   return B;
 }
 
 /* ---------- Application ---------- */
-var weakNow = "attention", B = null, user = null, isAdmin = false, S = emptyState(), L = [], offline = false;
+var notConfigured = false, weakNow = "attention", B = null, user = null, isAdmin = false, S = emptyState(), L = [], offline = false;
 var syncMsg = "", dirtyState = false, dirtyR = {}, pushTimer = null, pulling = false;
 var view = "today", statsTab = "tests", statTest = "", weekOff = 0, authMode = "login", authErr = "", authBusy = false;
 var friends = [], friendData = {}, adminUsers = null, calcHist = null, pendingInvite = null, lastRep = null, sheet = null, charts = [];
@@ -715,7 +715,7 @@ var PROG = [
     week: [["Lundi", "1 h : calcul mental sans calculatrice. Séance 1 de [mon appli Calcul mental|calc] (15 min), puis Pilotest : Calcul mental 1 à 4, Grilles de calculs, Pair ou impair."], ["Mardi", "1 h de spatial : Cubes 2D et 3D, Pièce 3D (rotations), Formes glissées II, Billes, Objets 3D, Patrons de cubes."], ["Mercredi", "1 h d'attention et de mémoire : Memory 2 Back couleurs, Matrice changeante, Mémoire de travail I et II, Formes et couleurs."], ["Jeudi", "1 h de raisonnement : Matrices de Raven, Suites numériques, Dominos, Airways, Boîtes à mots, puis séance 2 de l'appli (planches PSY0, 15 min)."], ["Vendredi", "20 min de psychomoteur, 25 min d'anglais."], ["Samedi", "1 h 15 de bilan : 8 à 10 tests enchaînés, stanines au journal."], ["Dimanche", "Repos."]],
     items: [["p1a", "Janvier : régularité tenue."], ["p1b", "Février : calcul mental sans erreur grossière."], ["p1c", "Mars : stanine 6 ou plus sur la moitié des catégories."], ["p1d", "Les trois points faibles ont progressé d'au moins un stanine."]] },
   { id: "p2", tag: "29 mars au 13 juin", intro: "Environ 7 h par semaine pendant onze semaines. Tenir la qualité sous chronomètre, 60 % du temps sur les faiblesses, ajouter anglais, culture aéronautique et CUT-E.",
-    week: [["Lundi", "1 h : séance 1 de l'appli Calcul mental (20 min), puis Pilotest au chrono."], ["Mardi", "1 h de spatial, niveau le plus difficile."], ["Mercredi", "1 h 15 : 45 min d'attention et de mémoire, 30 min de culture aéronautique."], ["Jeudi", "1 h 15 : 40 min sur la pire catégorie, 15 min de psychomoteur, séance 2 de l'appli (20 min)."], ["Vendredi", "1 h 15 : 45 min de tests variés (dont CUT-E selon ta répartition), 30 min d'anglais."], ["Samedi", "1 h 15 de bilan. Une fois par mois, une simulation PSY0 complète de 2 h 30 le remplace, de chez toi, sans pause."], ["Dimanche", "Repos ou 20 min d'anglais oral."]],
+    week: [["Lundi", "1 h : séance 1 de l'appli Calcul mental (20 min), puis Pilotest au chrono."], ["Mardi", "1 h de spatial, niveau le plus difficile."], ["Mercredi", "1 h 15 : 45 min d'attention et de mémoire, 30 min de culture aéronautique."], ["Jeudi", "1 h 20 : 45 min sur la pire catégorie, 15 min de psychomoteur, séance 2 de l'appli (20 min)."], ["Vendredi", "1 h 15 : 45 min de tests variés (dont CUT-E selon ta répartition), 30 min d'anglais."], ["Samedi", "1 h 15 de bilan. Une fois par mois, une simulation PSY0 complète de 2 h 30 le remplace, de chez toi, sans pause."], ["Dimanche", "Repos ou 20 min d'anglais oral."]],
     items: [["p2a", "Lire les deux PDF Pilotest de culture aéronautique ([PDF mars 2018|c18], [PDF janvier 2019|c19]), puis faire le test."], ["p2b", "Anglais : trois séances par semaine, dont une orale."], ["p2c", "Avril : simulation PSY0 complète."], ["p2d", "Mai : simulation PSY0 complète."], ["p2e", "Mi-juin : stanine 7 ou plus sur la majorité des catégories PSY0."]] },
   { id: "p3", tag: "14 juin au 29 août", intro: "Environ 6 h par semaine : cinq séances de 50 minutes et un bilan de 1 h 30 le samedi. Le volume est divisé par deux les deux dernières semaines.",
     items: [["p3a", "Webinaire de présentation, puis lecture complète des conditions."], ["p3b", "Dossier : CV et lettre de motivation en français, relus deux fois. 200 € de frais."], ["p3c", "Vérifier les critères : niveau d'études ou ATPL théorique, aucune licence CPL(A) à la clôture."], ["p3d", "Certificat médical classe 2 déposé avant la date limite."], ["p3e", "Deux simulations PSY0 complètes en juillet, avec le matériel du jour J."], ["p3f", "Août : mise à jour des chiffres de culture aéronautique (flotte Air France et Transavia, aéroports)."], ["p3g", "Fin août : plus aucun nouveau test."]] },
@@ -914,7 +914,7 @@ function sTrain(t) {
   post.push(function () { mk("cTrain", { type: "bar", data: { labels: weeks.map(function (m) { return dShort(m); }), datasets: [{ label: "Prévu (h)", data: plan.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--grey") }, { label: "Fait (h)", data: done.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--acc") }] }, options: { scales: { y: { beginAtZero: true, title: { display: true, text: "Heures" } } }, plugins: { legend: { position: "bottom" } } } }); });
   h += '<section class="card"><h3>Régularité</h3><div style="font-size:26px">' + frac(reg.d, reg.p) + ' <span class="sub">séances tenues sur séances prévues' + (reg.p ? " · " + Math.round(100 * reg.d / reg.p) + " %" : "") + "</span></div></section>";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Temps de tests réellement fait, contre le pourcentage que tu as choisi.</p><div class="scroll"><table class="t"><tr><th></th><th class="n">Choisi</th><th class="n">Réel</th></tr><tr><td>Air France</td><td class="n">' + set.split + ' %</td><td class="n">' + (rAF == null ? "–" : rAF + " %") + '</td></tr><tr><td>CUT-E</td><td class="n">' + (100 - set.split) + ' %</td><td class="n">' + (rAF == null ? "–" : 100 - rAF + " %") + "</td></tr></table></div></section>";
-  h += '<section class="card"><h3>Appli Calcul mental</h3>' + (calcHist ? calcHtml() : '<p class="sub">Les séances Cadets de ' + link(CALC_URL, "ton appli Calcul mental") + " peuvent s'afficher ici : renseigne son code de connexion dans Compte, puis charge-les.</p>" + (cfg(S).cm ? '<button class="btn sec" data-act="calc">Charger mes séances de calcul mental</button>' : "")) + "</section>";
+  h += '<section class="card"><h3>Appli Calcul mental</h3><p class="sub">Les séances de calcul mental se font dans ' + link(CALC_URL, "ton appli Calcul mental") + " (bouton sur l'écran Accueil). Cette appli reste indépendante : aucune donnée n'est échangée.</p></section>";
   return h;
 }
 function calcHtml() {
@@ -973,7 +973,7 @@ function vAcct() {
   var h = '<header><div class="eyebrow">' + esc(user.email || "") + "</div><h1>Compte</h1></header>";
   h += '<section class="card"><h3>Profil</h3><label class="f">Prénom affiché<input id="fName" value="' + esc(set.name || user.name || "") + '" autocomplete="given-name"></label><div class="seg" role="group" aria-label="Thème">' + [["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(function (x) { return '<button data-theme="' + x[0] + '" aria-pressed="' + (th === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Part de ton temps de tests. Effet immédiat sur la semaine type.</p><input id="split" type="range" min="0" max="100" step="5" value="' + set.split + '" aria-label="Part Air France"><div class="row"><b class="grow" style="color:var(--af)">Air France : <span id="splitAF">' + set.split + '</span> %</b><b class="grow" style="color:var(--cu);text-align:right">CUT-E : <span id="splitCU">' + (100 - set.split) + "</span> %</b></div></section>";
-  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : 4 h (phase 0), 6 h, 7 h, 6 h. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p0", "p1", "p2", "p3"].map(function (p) {
+  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : environ 4 h (phase 0), 6 h, 7 h, 5 h 40. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p0", "p1", "p2", "p3"].map(function (p) {
     var cur = set.vol[p] || natTotal(p);
     return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
   }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
@@ -984,7 +984,6 @@ function vAcct() {
     var opts = [["psy0|actuel", "Psy0 · actuel"], ["psy0|ancien", "Psy0 · plus posé"], ["entr|entr", "Entraînement"], ["psy1|actuel", "Psy1"], ["cute|actuel", "CUT-E (Ryanair)"]];
     return '<div class="blk fx" data-cls="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><label class="f">Famille<select data-cf>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (x.fam === "cute" && o[0] === "cute|actuel" ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></label><div class="chips">' + APT_KEYS.map(function (a) { return '<button data-apt="' + a + '" aria-pressed="false">' + APT[a] + "</button>"; }).join("") + '</div><button class="btn sm" data-act="saveclass">Enregistrer</button></div>';
   }).join("") + "</section>";
-  h += '<section class="card"><h3>Appli Calcul mental</h3><p class="sub">Pour voir tes séances Cadets dans les stats : colle le code de connexion de ' + link(CALC_URL, "ton appli Calcul mental") + " (carte Mon compte). Il reste dans ton compte et ne sert qu'à lire.</p><label class=\"f\">Code de connexion<input id=\"cm\" value=\"" + esc(set.cm) + '" autocomplete="off" spellcheck="false"></label></section>';
   h += '<section class="card"><h3>Mot de passe et connexion</h3><div class="row"><button class="btn sec grow" data-act="pwreset">Recevoir un e-mail de changement de mot de passe</button><button class="btn bad grow" data-act="logout">Me déconnecter</button></div><p class="sync" id="syncmsg">' + esc(syncMsg) + '</p></section>';
   h += '<section class="card"><details><summary>Tests connus et correspondance des noms</summary><div class="scroll"><table class="t"><tr><th>Test Pilotest</th><th>Nom anglais</th><th>Famille</th><th>Aptitude</th><th>Statut</th></tr>' + CAT.map(function (x) { return "<tr><td>" + esc(x.disp) + "</td><td>" + (x.f === "cute" && x.fr ? esc(x.n) : "") + "</td><td>" + FAM[x.f] + "</td><td>" + x.a.map(function (a) { return APT[a]; }).join(", ") + "</td><td>" + STATUS[x.s] + "</td></tr>"; }).join("") + '</table></div><p class="sub">Les noms CUT-E en français se complètent avec tes prochains exports.</p></details><details><summary>Informations techniques</summary><p class="sub">Identifiant de compte (pour la page admin) :</p><code class="k">' + esc(user.uid) + "</code></details></section>";
   if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
@@ -1020,6 +1019,7 @@ function authHtml() {
   h += '<form id="authForm" class="card">' + (m === "signup" ? '<label class="f">Prénom<input id="aName" autocomplete="given-name" required></label>' : "") + '<label class="f">E-mail<input id="aMail" type="email" autocomplete="email" required></label>' + (m === "reset" ? "" : '<label class="f">Mot de passe' + (m === "signup" ? " (6 caractères minimum)" : "") + '<input id="aPw" type="password" autocomplete="' + (m === "signup" ? "new-password" : "current-password") + '" minlength="6" required></label>') +
     (authErr ? '<p class="status err" role="alert">' + esc(authErr) + "</p>" : "") + '<button class="btn big" type="submit"' + (authBusy ? " disabled" : "") + ">" + (m === "signup" ? "Créer mon compte" : m === "reset" ? "Envoyer le lien" : "Me connecter") + "</button></form>";
   h += '<div class="row">' + (m !== "login" ? '<button class="btn sec grow" data-auth="login">Se connecter</button>' : "") + (m !== "signup" ? '<button class="btn sec grow" data-auth="signup">Créer un compte</button>' : "") + (m === "login" ? '<button class="btn sec grow" data-auth="reset">Mot de passe oublié</button>' : "") + "</div>";
+  if (notConfigured) h += '<div class="alert"><b>Firebase n\'est pas encore configuré.</b> Ouvre le fichier <code>config.js</code> et colle la configuration de ton projet Firebase (voir FIREBASE.md, étape 3).</div>';
   if (offline && !user) h += '<p class="status err">Connexion à Firebase impossible pour l\'instant.</p>';
   return h + "</div>";
 }
@@ -1105,12 +1105,6 @@ async function act(a, el) {
     S.k[id2] = Object.assign({}, S.k[id2], { f: v[0], s: v[1], a: apts, at: Date.now() }); return changed();
   }
   if (a === "volreset") { setSet({ vol: {} }); return; }
-  if (a === "calc") {
-    calcHist = { list: [], err: "" };
-    try { var p = await B.getCalc(cfg(S).cm); if (!p) calcHist.err = "Code introuvable."; else calcHist.list = (p.history || []).filter(function (x) { return x && x.cad; }).sort(function (x, y) { return y.date - x.date; }).slice(0, 30); }
-    catch (e) { calcHist.err = "Lecture impossible (règles Firebase ou connexion)."; }
-    return render();
-  }
   if (a === "pwreset") { try { await B.reset(user.email); toast("E-mail envoyé"); } catch (e) { toast(authError(e)); } return; }
   if (a === "logout") { try { await B.signOut(); } catch (e) {} user = null; LSset("pc.last", ""); S = emptyState(); L = []; return render(); }
   if (a === "mkinv") { var c = rnd(20); try { await B.createInvite(user.uid, c, cfg(S).name || user.name); LSset("pc.inv." + user.uid, c); render(); } catch (e) { toast("Création impossible : règles Firebase ?"); } return; }
@@ -1155,7 +1149,6 @@ function bind() {
     if (t.id === "split") return setSet({ split: +t.value });
     if (t.id === "obj") { var o = clamp(parseInt(t.value, 10) || 7, 1, 9); return setSet({ obj: o }); }
     if (t.id === "fName") return setSet({ name: t.value.trim() });
-    if (t.id === "cm") { calcHist = null; return setSet({ cm: t.value.trim() }); }
     if (t.id === "csvFile" && t.files[0]) { t.files[0].text().then(function (tx) { applyImport(tx); }); t.value = ""; return; }
     if (t.id === "admFile" && t.files[0]) {
       t.files[0].text().then(async function (tx) {
@@ -1213,6 +1206,7 @@ async function boot() {
   try {
     B = window.PC_BACKEND || await Promise.race([makeFirebase(), new Promise(function (_, no) { setTimeout(function () { no(new Error("délai")); }, 12000); })]);
   } catch (e) {
+    if (e && e.notConfigured) { notConfigured = true; return render(); }
     var last = null; try { last = JSON.parse(LS("pc.last")); } catch (x) {}
     offline = true;
     if (last && last.uid) { await startSession(last); return; }

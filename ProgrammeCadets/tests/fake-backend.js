@@ -20,7 +20,6 @@ window.PC_BACKEND = (function () {
     async listUsers() { return Object.keys(db.users).map(id => ({ id, ...db.users[id] })); },
     async exportUser(uid) { return { v: 1, uid, profile: db.users[uid], state: db.state[uid], results: Object.values(db.results[uid] || {}) }; },
     async restoreUser() {}, async resetUser() {}, async deleteUser() {},
-    async getCalc() { return { history: [{ date: Date.now() - 864e5, cad: "A", correct: 38, total: 40, ms: 900000, timer: 900 }] }; },
     _db: db
   };
   return B;

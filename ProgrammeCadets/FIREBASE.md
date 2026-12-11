@@ -1,41 +1,68 @@
-# Ce que tu dois activer dans la console Firebase (une seule fois, environ 10 minutes)
+# Publier Programme Cadets : pas à pas
 
-Projet : **bastide** (le même que ton appli Calcul mental). Console : <https://console.firebase.google.com>
+Programme Cadets est indépendant : **son propre projet Firebase**, sans lien avec le projet « bastide » ni avec l'appli Calcul mental MathiasPuceau. Rien de ce que tu fais ici ne touche aux autres applis.
 
-## 1. Activer la connexion par e-mail et mot de passe
+Compte à avoir : un compte Google (gratuit). Tout se fait dans le navigateur d'un PC, environ 20 minutes.
 
-1. Ouvre le projet **bastide**, menu de gauche **Créer** (ou **Build**), puis **Authentication**.
-2. Si on te le propose, clique **Commencer**.
-3. Onglet **Sign-in method** (Méthode de connexion), clique **E-mail/Mot de passe**.
-4. Active **E-mail/Mot de passe** (le premier interrupteur, pas « Lien par e-mail »), puis **Enregistrer**.
-5. Onglet **Settings** (Paramètres), section **Authorized domains** (Domaines autorisés) : vérifie que `lucas0904.github.io` est dans la liste, sinon **Ajouter un domaine**.
+## Étape 1 : créer le projet Firebase
 
-## 2. Publier les nouvelles règles Firestore
+1. Ouvre <https://console.firebase.google.com> et connecte-toi avec ton compte Google.
+2. Clique **Créer un projet** (ou **Ajouter un projet**).
+3. Nom du projet : `programme-cadets`. Clique **Continuer**.
+4. Si on te propose **Gemini** ou **Google Analytics** : désactive-les (inutiles), puis **Créer le projet**. Attends la fin, clique **Continuer**.
 
-Important : les règles sont communes à tout le projet. Le fichier `firestore.rules` de ce dossier contient les anciennes règles (check-list de la bastide, duels et comptes de l'appli Calcul mental, recopiées à l'identique) **et** les nouvelles. Tu remplaces donc tout par ce fichier, rien n'est perdu.
+## Étape 2 : activer les deux services
 
-1. **Firestore Database**, onglet **Règles**.
-2. Sélectionne tout le texte, supprime-le, colle le contenu de `firestore.rules`.
-3. Clique **Publier**.
+**a) Connexion par e-mail et mot de passe**
+1. Menu de gauche : **Créer** (ou **Build**), puis **Authentication**. Clique **Commencer** si le bouton apparaît.
+2. Onglet **Sign-in method** (Méthode de connexion), clique **E-mail/Mot de passe**.
+3. Active le premier interrupteur **E-mail/Mot de passe** (pas « Lien par e-mail »), puis **Enregistrer**.
+4. Onglet **Settings** (Paramètres), **Authorized domains** (Domaines autorisés) : clique **Ajouter un domaine**, écris `lucas0904.github.io`, valide.
 
-Sans cette étape, l'appli affiche « Règles Firebase à publier » et ne synchronise rien.
+**b) Base de données Firestore**
+1. Menu de gauche : **Créer**, puis **Firestore Database**, puis **Créer une base de données**.
+2. Édition **Standard** si on te le demande. Emplacement : **eur3 (Europe)** ou **europe-west9 (Paris)**. **Suivant**.
+3. Mode : **Démarrer en mode production**. **Créer**.
+4. Onglet **Règles** : sélectionne tout le texte, supprime-le, ouvre le fichier `firestore.rules` de ce dossier, copie tout son contenu, colle-le, puis clique **Publier**.
 
-## 3. Te donner le rôle d'administrateur
+## Étape 3 : relier l'appli à ton projet
 
-1. Ouvre l'appli : `https://lucas0904.github.io/Lucas-Debray/ProgrammeCadets/`, **Créer un compte** avec ton e-mail.
-2. Va dans **Compte**, déplie **Informations techniques**, copie ton **identifiant de compte** (une suite de lettres et de chiffres).
-3. Console Firebase, **Firestore Database**, onglet **Données** : **Démarrer une collection**.
+1. Dans la console : roue dentée en haut à gauche, **Paramètres du projet**.
+2. Descends à **Vos applications**, clique l'icône **Web** (`</>`).
+3. Surnom : `programme-cadets`. **Ne coche pas** Firebase Hosting. Clique **Enregistrer l'appli**.
+4. Un bloc de code s'affiche avec `const firebaseConfig = { apiKey: "…", authDomain: "…", projectId: "…", storageBucket: "…", messagingSenderId: "…", appId: "…" };`
+5. Ouvre le fichier `config.js` de ce dossier et recopie ces six valeurs entre les guillemets correspondants. Enregistre. (Ces valeurs ne sont pas secrètes : la protection vient des règles de l'étape 2.)
+
+## Étape 4 : mettre l'appli en ligne (GitHub Pages)
+
+L'appli est dans le dossier `ProgrammeCadets/` du dépôt `Lucas0904/Lucas-Debray`, branche `claude/zen-bell-rkn0bx`.
+
+1. Sur GitHub, dépôt **Lucas-Debray**, bandeau jaune de la branche **Compare & pull request**, puis **Create pull request**, puis **Merge pull request**. Le code arrive sur la branche principale.
+2. Dépôt, **Settings**, **Pages** : **Source** = **Deploy from a branch**, branche **main**, dossier **/ (root)**, **Save**. (Si Pages est déjà actif pour le dépôt, rien à changer.)
+3. Après une minute, l'appli est à : **https://lucas0904.github.io/Lucas-Debray/ProgrammeCadets/**
+4. Quand tu modifies `config.js`, refais l'étape 1 (merge) pour que la version en ligne ait ta configuration.
+
+## Étape 5 : créer ton compte et devenir administrateur
+
+1. Ouvre l'adresse ci-dessus, **Créer un compte** (prénom, e-mail, mot de passe de 6 caractères minimum).
+2. Onglet **Compte**, tout en bas, déplie **Informations techniques** et copie ton **identifiant de compte**.
+3. Console Firebase, **Firestore Database**, onglet **Données**, **Démarrer une collection** :
    - ID de la collection : `admins`
    - ID du document : colle ton identifiant de compte
-   - Ajoute un champ quelconque, par exemple `ok` de type booléen à `true`, puis **Enregistrer**.
+   - Ajoute un champ : nom `ok`, type `boolean`, valeur `true`. **Enregistrer**.
 4. Recharge l'appli : l'onglet **Admin** apparaît. Personne d'autre ne peut créer ce document depuis l'appli.
 
-## 4. Ajouter ton ami
+## Étape 6 : installer sur l'iPad
 
-Dans l'appli, onglet **Duo**, **Créer un lien d'invitation**, envoie le lien à ton ami. Il crée son compte, ouvre le lien et accepte. Chacun choisit ensuite ce qu'il montre (heures, régularité, stanines, progression). Par défaut, rien n'est partagé.
+Safari, ouvre l'adresse, touche **Partager**, **Sur l'écran d'accueil**.
 
-## Limites à connaître
+## Étape 7 : ton ami
 
-- Un compte supprimé depuis la page Admin perd ses données, mais son identifiant de connexion reste à supprimer à la main dans **Authentication > Users** (le navigateur ne peut pas le faire).
-- Les mots de passe ne sont jamais visibles, ni pour l'admin ni dans la console.
-- Un lien d'invitation reste valable jusqu'à ce que tu cliques **Désactiver le lien**.
+Onglet **Duo**, **Créer un lien d'invitation**, envoie le lien. Ton ami crée son compte, ouvre le lien, accepte. Chacun choisit ce qu'il montre (heures, régularité, stanines, progression). Par défaut, rien n'est partagé.
+
+## Si ça ne marche pas
+
+- « Firebase n'est pas encore configuré » : `config.js` est vide ou n'a pas été mis en ligne (étape 3, puis étape 4.1).
+- « Règles Firebase à publier » : étape 2b, point 4.
+- « La connexion par e-mail n'est pas activée » : étape 2a.
+- Un compte supprimé depuis la page Admin perd ses données, mais son identifiant de connexion reste à supprimer à la main dans **Authentication > Users**.

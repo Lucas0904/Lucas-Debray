@@ -3,46 +3,6 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // =====================================================================
-    // Règles du projet Firebase « bastide » : TOUT ce fichier remplace les règles actuelles.
-    // Les trois premiers blocs sont ceux des applis existantes, recopiés tels quels.
-    // =====================================================================
-
-    // --- Check-list de la bastide (projet existant) ---
-    match /listes/{liste}/taches/{tache} {
-      allow read, delete: if liste.size() >= 16;
-      allow create, update: if liste.size() >= 16
-        && request.resource.data.keys().hasOnly(['t', 'when', 'done', 'n'])
-        && request.resource.data.t is string
-        && request.resource.data.t.size() > 0
-        && request.resource.data.t.size() <= 140
-        && request.resource.data.when in ['', 'soir', 'matin', 'geraldine', 'depart']
-        && request.resource.data.done is bool
-        && request.resource.data.n is number;
-    }
-
-    // --- Appli Calcul mental : duels ---
-    match /duels/{room}/results/{res} {
-      allow read: if room.size() >= 16;
-      allow create: if room.size() >= 16
-        && request.resource.data.keys().hasOnly(['day', 'pid', 'name', 'correct', 'total', 'ms', 'at'])
-        && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.pid is string && request.resource.data.pid.size() >= 6 && request.resource.data.pid.size() <= 20
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
-        && request.resource.data.correct is number && request.resource.data.total is number
-        && request.resource.data.ms is number && request.resource.data.at is number
-        && res == request.resource.data.day + '_' + request.resource.data.pid;
-    }
-
-    // --- Appli Calcul mental : comptes de synchronisation par code secret ---
-    match /profils/{code} {
-      allow get: if code.size() >= 16;
-      allow create, update: if code.size() >= 16
-        && request.resource.data.keys().hasOnly(['d', 'at'])
-        && request.resource.data.d is string && request.resource.data.d.size() < 900000
-        && request.resource.data.at is number;
-    }
-
-    // =====================================================================
     // Programme Cadets : comptes avec e-mail et mot de passe (Firebase Authentication)
     // =====================================================================
     function signedIn() { return request.auth != null; }
