@@ -9,4 +9,6 @@ Chaque projet vit dans son propre dossier, avec son README.
 
 À la racine : `index.html` redirige l'ancien lien de la bastide vers `bastide/` (le code `#l=...` est conservé).
 
+Ces projets sont publics (GitHub Pages) : aucune donnée personnelle ici. Les autres projets et l'arbre généalogique sont dans des dépôts privés.
+
 Règle : un nouveau projet = un nouveau dossier + un README + une ligne dans ce tableau.

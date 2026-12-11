@@ -3,7 +3,7 @@
 Petite appli web pour se répartir les tâches de remise en état de la bastide.
 Elle s'ouvre par un simple lien sur n'importe quel téléphone, sans compte, et se synchronise en direct.
 
-- **Hébergement** : GitHub Pages (gratuit), à l'adresse `https://lucas0904.github.io/Lucas-Debray/`
+- **Hébergement** : GitHub Pages (gratuit), à l'adresse `https://lucas0904.github.io/Lucas-Debray/bastide/` (l'ancienne adresse sans `/bastide/` redirige vers celle-ci)
 - **Stockage partagé** : Firebase Firestore (gratuit pour cet usage), compte Google requis pour Lucas seulement
 
 ## Installation (une seule fois, depuis le PC Windows, environ 15 minutes)
