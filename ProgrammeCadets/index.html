@@ -571,7 +571,7 @@ async function makeFirebase() {
     signUp: async function (e, p, name) { var r = await Au.createUserWithEmailAndPassword(auth, e, p); if (name) { try { await Au.updateProfile(r.user, { displayName: name }); } catch (x) {} } },
     reset: function (e) { return Au.sendPasswordResetEmail(auth, e); },
     signOut: function () { return Au.signOut(auth); },
-    isAdmin: async function (uid) { try { return (await F.getDoc(d("admins", uid))).exists(); } catch (e) { return false; } },
+    isAdmin: async function (uid) { try { return (await F.getDoc(d("Admins", uid))).exists(); } catch (e) { return false; } },
     loadAll: async function (uid) {
       var r = await Promise.all([F.getDoc(d("users", uid, "state", "main")), F.getDocs(c("users", uid, "results"))]);
       return { state: r[0].exists() ? JSON.parse(r[0].data().d) : null, results: r[1].docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }) };
