@@ -52,7 +52,7 @@ L'appli est dans le dossier `ProgrammeCadets/` du dépôt `Lucas0904/Lucas-Debra
 1. Ouvre l'adresse ci-dessus, **Créer un compte** (prénom, e-mail, mot de passe de 6 caractères minimum).
 2. Onglet **Compte**, tout en bas, déplie **Informations techniques** et copie ton **identifiant de compte**.
 3. Console Firebase, **Firestore Database**, onglet **Données**, **Démarrer une collection** :
-   - ID de la collection : `admins`
+   - ID de la collection : `Admins` (avec un A majuscule)
    - ID du document : colle ton identifiant de compte
    - Ajoute un champ : nom `ok`, type `boolean`, valeur `true`. **Enregistrer**.
 4. Recharge l'appli : l'onglet **Admin** apparaît. Personne d'autre ne peut créer ce document depuis l'appli.

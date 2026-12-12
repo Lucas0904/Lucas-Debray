@@ -7,11 +7,11 @@ service cloud.firestore {
     // =====================================================================
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/Admins/$(request.auth.uid)); }
     function isViewer(uid) { return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/viewers/$(request.auth.uid)); }
 
-    // Le compte administrateur est un document admins/<identifiant>, créé à la main dans la console. Personne ne peut l'écrire depuis l'appli.
-    match /admins/{uid} {
+    // Le compte administrateur est un document Admins/<identifiant> (A majuscule), créé à la main dans la console. Personne ne peut l'écrire depuis l'appli.
+    match /Admins/{uid} {
       allow get: if isOwner(uid);
     }
 
