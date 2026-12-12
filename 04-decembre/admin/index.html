@@ -85,6 +85,13 @@
     </div>
   </section>
 
+  <section>
+    <h2>Prévenir Margaux</h2>
+    <p id="mStatus">Elle reçoit la notification seulement si elle les a activées.</p>
+    <textarea id="msg">Ta carte du jour est prête ♥</textarea>
+    <button id="send" type="button">Prévenir Margaux</button>
+  </section>
+
   <section id="install" hidden>
     <h2>D'abord, installe cette page</h2>
     <ol>
@@ -105,13 +112,6 @@
     <p>Active-les une fois sur cet appareil, puis envoie-toi un test.</p>
     <button id="enable" type="button">Activer les notifications</button>
     <button class="ghost" id="test" type="button">M'envoyer un test</button>
-  </section>
-
-  <section>
-    <h2>Écrire à Margaux</h2>
-    <p id="mStatus">Elle reçoit la notification seulement si elle les a activées.</p>
-    <textarea id="msg">Ta carte du jour est prête ♥</textarea>
-    <button id="send" type="button">Envoyer à Margaux</button>
   </section>
 
   <p id="status" role="status"></p>
@@ -174,6 +174,8 @@ $("test").addEventListener("click", async () => {
 $("send").addEventListener("click", async () => {
   const body = $("msg").value.trim();
   if (!body) return status("Écris un message d'abord.");
+  if (!cards.some(c => c.date === todayP) && !confirm("Aucune carte n'est enregistrée pour aujourd'hui. Prévenir Margaux quand même ?")) return;
+  if (!confirm("Envoyer cette notification à Margaux ?\n\n" + body)) return;
   try {
     const j = await api("/send", { role: "margaux", title: "Gratte-moi", body: body });
     status(j.sent ? "Message envoyé à Margaux." : "Margaux n'a pas activé les notifications (aucun appareil abonné).");
@@ -319,7 +321,7 @@ $("cSave").addEventListener("click", async () => {
   try {
     status("Enregistrement…");
     await api("/card", body);
-    status("Carte du " + frLong(date) + " enregistrée.");
+    status("Carte du " + frLong(date) + " enregistrée. Touche « Prévenir Margaux » quand tu veux qu'elle le sache.");
     resetForm();
     await load();
   } catch (e) { status("Échec : " + (e.message === "empty" ? "écris un message ou ajoute une photo." : e.message)); }
@@ -335,7 +337,7 @@ async function mStatus(){
   try {
     const j = await (await get("/status")).json();
     $("mStatus").textContent = j.margaux > 0
-      ? "Margaux a activé les notifications ✓ Elle est prévenue chaque matin à 8 h quand sa carte est prête."
+      ? "Margaux a activé les notifications ✓ Elle est prévenue quand tu touches le bouton ci-dessous."
       : "Margaux n'a pas encore activé les notifications. Elle doit ouvrir l'appli depuis l'icône et toucher « Oui, me prévenir ».";
   } catch (e) {}
 }
