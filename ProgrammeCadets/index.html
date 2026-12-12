@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Cadets">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-v2.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>
 :root{--bg:#f2f5f8;--card:#fff;--ink:#12202f;--mute:#53647a;--line:#d5dde6;--acc:#0b6f8f;--acc-fg:#fff;--soft:#dff1f6;--warn:#9a4d00;--warn-soft:#fdeed9;--ok:#1b7a43;--ok-soft:#dff3e6;--bad:#b3261e;--af:#0b6f8f;--cu:#8a4fc4;--grey:#9aa7b6;--fd:system-ui,-apple-system,"Segoe UI",sans-serif;--fm:ui-monospace,Menlo,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#16212d;--ink:#e6edf4;--mute:#9fb0c3;--line:#2a3a4b;--acc:#5cc3df;--acc-fg:#0e1620;--soft:#14323d;--warn:#f0b36a;--warn-soft:#3a2a14;--ok:#6fd49a;--ok-soft:#14301f;--bad:#ff8a80;--af:#5cc3df;--cu:#c79bf2;--grey:#66768a;color-scheme:dark}}
@@ -1019,7 +1019,7 @@ function vAdmin() {
 
 /* ---------- Connexion ---------- */
 function authHtml() {
-  var m = authMode, h = '<div class="auth"><img class="logo" src="icon.svg" alt=""><div><div class="eyebrow">Air France Cadets · Ryanair</div><h1>Programme Cadets</h1></div>';
+  var m = authMode, h = '<div class="auth"><img class="logo" src="icon-v2.svg" alt=""><div><div class="eyebrow">Air France Cadets · Ryanair</div><h1>Programme Cadets</h1></div>';
   h += '<p class="sub">' + (m === "signup" ? "Crée ton compte pour retrouver ton entraînement sur tous tes appareils." : m === "reset" ? "Indique ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe." : "Connecte-toi pour retrouver ton programme.") + "</p>";
   h += '<form id="authForm" class="card">' + (m === "signup" ? '<label class="f">Prénom<input id="aName" autocomplete="given-name" required></label>' : "") + '<label class="f">E-mail<input id="aMail" type="email" autocomplete="email" required></label>' + (m === "reset" ? "" : '<label class="f">Mot de passe' + (m === "signup" ? " (6 caractères minimum)" : "") + '<input id="aPw" type="password" autocomplete="' + (m === "signup" ? "new-password" : "current-password") + '" minlength="6" required></label>') +
     (authErr ? '<p class="status err" role="alert">' + esc(authErr) + "</p>" : "") + '<button class="btn big" type="submit"' + (authBusy ? " disabled" : "") + ">" + (m === "signup" ? "Créer mon compte" : m === "reset" ? "Envoyer le lien" : "Me connecter") + "</button></form>";
