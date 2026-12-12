@@ -164,6 +164,13 @@ export default {
         return json({ ok: true });
       }
 
+      if (url.pathname === "/status") {
+        if (!admin) return json({ error: "admin" }, 403);
+        const m = await env.SUBS.list({ prefix: "sub:margaux:" });
+        const l = await env.SUBS.list({ prefix: "sub:lucas:" });
+        return json({ margaux: m.keys.length, lucas: l.keys.length });
+      }
+
       if (url.pathname === "/last") {
         const role = url.searchParams.get("role") === "lucas" ? "lucas" : "margaux";
         const raw = await env.SUBS.get("last:" + role);
@@ -204,5 +211,14 @@ export default {
     } catch (e) {
       return json({ error: "server" }, 500);
     }
+  },
+
+  async scheduled(event, env){
+    const today = parisToday();
+    if (!(await env.SUBS.get("card:" + today))) return;
+    if (await env.SUBS.get("notified:" + today)) return;
+    await env.SUBS.put("notified:" + today, "1");
+    await env.SUBS.put("last:margaux", JSON.stringify({ title: "Gratte-moi", body: "Ta carte du jour est prête ♥" }));
+    await pushAll(env, "margaux");
   }
 };

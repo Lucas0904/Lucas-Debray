@@ -109,7 +109,7 @@
 
   <section>
     <h2>Écrire à Margaux</h2>
-    <p>Elle reçoit la notification seulement si elle les a activées.</p>
+    <p id="mStatus">Elle reçoit la notification seulement si elle les a activées.</p>
     <textarea id="msg">Ta carte du jour est prête ♥</textarea>
     <button id="send" type="button">Envoyer à Margaux</button>
   </section>
@@ -331,8 +331,17 @@ async function remove(c){
   catch (e) { status("Échec : " + e.message); }
 }
 
-$("saveKey").addEventListener("click", () => setTimeout(load, 50));
+async function mStatus(){
+  try {
+    const j = await (await get("/status")).json();
+    $("mStatus").textContent = j.margaux > 0
+      ? "Margaux a activé les notifications ✓ Elle est prévenue chaque matin à 8 h quand sa carte est prête."
+      : "Margaux n'a pas encore activé les notifications. Elle doit ouvrir l'appli depuis l'icône et toucher « Oui, me prévenir ».";
+  } catch (e) {}
+}
+$("saveKey").addEventListener("click", () => setTimeout(() => { load(); mStatus(); }, 50));
 load();
+mStatus();
 </script>
 </body>
 </html>
