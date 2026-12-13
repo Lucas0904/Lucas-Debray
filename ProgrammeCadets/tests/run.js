@@ -51,6 +51,21 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
     const sim = PC.planWeekBase(PC.pdate("2027-04-19"), S).days[5];
     return { tot, res, simTitle: sim.title, simTot: sim.total };
   });
+  const wk = await pg.evaluate(() => {
+    const mon = PC.pdate("2027-01-11"), S0 = PC.emptyState(), tot = w => w.days.map(d => d.total);
+    const base = PC.planWeekBase(mon, S0);
+    const S1 = PC.emptyState(); S1.set = { at: 1, wk: { rest: [0, 0, 1, 0, 0, 0, 0], cap: [] } };
+    const rest = PC.planWeekBase(mon, S1);
+    const S2 = PC.emptyState(); S2.set = { at: 1, wk: { rest: [], cap: [0, 0, 0, 0, 0, 0, 0] } }; S2.set.wk.cap[1] = 30;
+    const cap = PC.planWeekBase(mon, S2);
+    const S3 = PC.emptyState(); S3.set = { at: 1, mv: { "2027-01-11": "2027-01-16" } };
+    const mv = PC.planWeekBase(mon, S3);
+    return { base: tot(base), rest: tot(rest), cap: tot(cap), mv: tot(mv), bt: base.total, rt: rest.total, ct: cap.total, cl: cap.lost, rl: rest.lost, ml: mv.days[0].title, mt: mv.days[5].title };
+  });
+  console.log("  Ma semaine :", JSON.stringify(wk));
+  ok(wk.rest[2] === 0 && wk.rt >= wk.bt - 5, "jour de repos choisi : le temps est redistribué");
+  ok(wk.cap[1] <= 30 && wk.cap[1] > 0, "temps maximal par jour respecté");
+  ok(wk.mv[0] === wk.base[5] && wk.mv[5] === wk.base[0] && wk.mt !== wk.ml, "échange de deux jours");
   console.log("  volumes :", JSON.stringify(r3.tot), "répartition :", JSON.stringify(r3.res));
   ok(r3.tot["2027-01-04"] === 360 && r3.tot["2027-03-29"] === 425 && r3.tot["2027-06-14"] === 340 && r3.tot["2026-12-07"] === 45, "volumes : phase 1 = 6 h, phase 2 = 7 h 05, phase 3 = 5 h 40, 1er jour phase 0 = 45 min");
   ok(r3.res[100][1] === 0 && r3.res[0][0] === 0 && r3.res[70][1] > 0 && Math.abs(r3.res[70][1] / (r3.res[70][0] + r3.res[70][1]) - 0.3) < 0.06, "répartition 70/30 : CUT-E ≈ 30 % du temps de tests, 100 % = aucun CUT-E, 0 % = tout CUT-E");
