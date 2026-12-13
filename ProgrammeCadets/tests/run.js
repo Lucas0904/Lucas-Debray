@@ -78,8 +78,8 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
     return [1, 2, 3].map(n => PC.testStats(Array.from({ length: n }, (_, i) => mk("2026-0" + (i + 1) + "-01T10:00", i + 2)), 7)).map(s => [s.n, s.roll, s.slope, s.gap]);
   });
   ok(r4[0][1] === null && r4[1][1] === null && r4[2][1] === 3 && r4[2][2] === 1, "moyenne glissante et pente seulement à partir de 3 points");
-  const html = await pg.evaluate(() => PC.frac(3, 5) + PC.rich("voir https://www.pilotest.com/en/results et [PDF|c18]"));
-  ok(html.includes("frac") && html.includes('href="https://www.pilotest.com/en/results"') && html.includes("target=\"_blank\"") && html.includes("c18") === false || html.includes("mars_2018"), "fraction à trait et liens cliquables");
+  const html = await pg.evaluate(() => PC.frac(3, 5) + PC.rich("voir https://www.pilotest.com/fr/results et [PDF|c18]"));
+  ok(html.includes("frac") && html.includes('href="https://www.pilotest.com/fr/results"') && html.includes("target=\"_blank\"") && html.includes("c18") === false || html.includes("mars_2018"), "fraction à trait et liens cliquables");
   /* --- écrans --- */
   async function slash(pg, name) {
     const txt = await pg.evaluate(() => document.body.innerText);
