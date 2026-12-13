@@ -1142,6 +1142,8 @@ function platformInfo(ua) {
 function gateWanted() {
   if (window.PC_BACKEND && !window.PC_GATE) return false;
   if (isInstalled()) return false;
+  var PP = window.PC_UA ? platformInfo(window.PC_UA) : platformInfo();
+  if (!PP.ios && !PP.android) { try { if (sessionStorage.getItem("pc.skipinst") === "1") return false; } catch (e) {} }
   return true;
 }
 function gateHtml() {
@@ -1179,7 +1181,7 @@ function gateHtml() {
   var where = P.ios ? "Sur iPhone ou iPad" : P.android ? "Sur Android" : "Sur ordinateur";
   return '<main class="wrap"><header><div class="eyebrow">Avant de commencer</div><h1>Installe l\'appli</h1><p class="sub">Programme Cadets s\'utilise comme une vraie appli : plein écran, sans barre d\'adresse, avec son icône. Ça prend une minute.</p></header>' + intro + direct +
     '<section class="card"><h3>' + where + " : " + steps.length + ' étapes</h3><ol class="steps">' + steps.map(function (x) { return "<li><span>" + x + "</span></li>"; }).join("") + "</ol>" + extra + "</section>" +
-    invCard + '<div class="row"><button class="btn sec grow" data-act="copylink">Copier le lien de l\'appli</button></div></main>';
+    invCard + '<div class="row"><button class="btn sec grow" data-act="copylink">Copier le lien de l\'appli</button>' + (P.ios || P.android ? "" : '<button class="btn sec grow" data-act="skipinst">Continuer dans le navigateur</button>') + "</div>" + (P.ios || P.android ? "" : '<p class="sub">Sur ordinateur, l\'installation est <b>vivement conseillée</b> mais pas obligatoire : fenêtre à part, icône dans la barre des tâches, ouverture en un clic. Tu peux continuer dans le navigateur, cette page reviendra à ta prochaine visite.</p>') + '</main>';
 }
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; if (gateWanted()) render(); });
 window.addEventListener("appinstalled", function () { justInstalled = true; deferredInstall = null; render(); });
@@ -1234,6 +1236,7 @@ async function act(a, el) {
   }
   if (a === "copyinv2") { var iu = location.href.split(/[?#]/)[0] + "#invite=" + LS("pc.pinv"); try { await navigator.clipboard.writeText(iu); toast("Lien d'invitation copié"); } catch (e) { prompt("Copie ce lien :", iu); } return; }
   if (a === "joininv") { var jv = (document.getElementById("joinIn") || {}).value || "", jm = jv.match(/invite=([a-z0-9]{16,40})/) || jv.trim().match(/^([a-z0-9]{16,40})$/); if (!jm) return toast("Lien non reconnu"); LSset("pc.pinv", jm[1]); await checkInvite(); if (!pendingInvite) toast("Invitation introuvable ou déjà utilisée"); return render(); }
+  if (a === "skipinst") { try { sessionStorage.setItem("pc.skipinst", "1"); } catch (e) {} return render(); }
   if (a === "copylink") { var u = location.href.split(/[?#]/)[0]; try { await navigator.clipboard.writeText(u); toast("Lien copié"); } catch (e) { prompt("Copie ce lien :", u); } return; }
   if (a === "doinst") { try { deferredInstall.prompt(); var ch = await deferredInstall.userChoice; if (ch && ch.outcome === "accepted") justInstalled = true; deferredInstall = null; } catch (e) {} return render(); }
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
