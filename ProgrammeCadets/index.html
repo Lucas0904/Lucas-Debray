@@ -106,6 +106,7 @@ a.test.done .ck{border-color:var(--ok)}
 .bb i.m{background:var(--acc)}.bb i.f{background:var(--cu)}
 @keyframes grow{from{width:0}}@keyframes pop{from{transform:scale(.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.score,.tug .tm,.bb i{animation:none}}
+.bil{margin:6px 0 10px;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .chk input:checked+span{color:var(--mute);text-decoration:line-through}
 .chk.nostrike input:checked+span{color:inherit;text-decoration:none}
 .week{display:flex;flex-direction:column;gap:8px}
@@ -848,6 +849,7 @@ function vToday() {
   var minD = weekMinutes(S, monday(t));
   h += '<section class="card"><h3>Cette semaine</h3><div class="row"><div class="grow"><span class="sub">Séances faites sur prévues</span><div style="font-size:22px">' + frac(done7, plan7) + '</div></div><div class="grow"><span class="sub">Heures faites sur prévues</span><div style="font-size:22px">' + hdec(minD) + " sur " + hdec(pl.total) + '</div></div></div><div class="bar"><i style="width:' + clamp(pl.total ? 100 * minD / pl.total : 0, 0, 100) + '%"></i></div>' +
     '<p class="sub">Répartition choisie : Air France ' + set.split + " %, CUT-E " + (100 - set.split) + " %.</p></section>";
+  if (t.getDay() === 0 && !before) h += reviewHtml(monday(t), t);
   var nx = pl.days[di + 1]; if (nx) h += '<p class="sub">Demain : ' + esc(nx.title) + (nx.total ? " · " + hm(nx.total) : "") + "</p>";
   return h;
 }
@@ -870,6 +872,7 @@ function vWeek() {
     '<p class="sub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests (répartition choisie : " + cfg(S).split + " % / " + (100 - cfg(S).split) + " %)</p></section>";
   if (pl.lost >= 5) h += '<div class="alert">' + hm(pl.lost) + " de tests n'ont pas pu être placés avec tes jours de repos et tes temps maximaux. Augmente un temps maximal dans Compte, Ma semaine, si tu veux les récupérer.</div>";
   if (Object.keys(cfg(S).mv).length) h += '<div class="row"><button class="btn sec sm" data-act="mvreset">Annuler mes échanges de jours</button></div>';
+  if (mon <= monday(t) && addD(mon, 6) >= START) h += reviewHtml(mon, t);
   h += '<div class="week">' + pl.days.map(function (d) {
     var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t);
     var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + "</li>"; }).join("");
@@ -901,15 +904,76 @@ function checks(items) {
 var PAL = ["#0b6f8f", "#8a4fc4", "#d9822b", "#2e9e5b", "#c4453b", "#7a8794", "#b8a100", "#3b6fd9"];
 var post = [];
 function dayLabel(s) { return dShort(pdate(s)); }
+/* ---------- Prévision : à quelle date l'objectif sera atteint, au rythme actuel ---------- */
+function forecast(pts, obj, t) {
+  var p = pts.filter(function (x) { return x.v != null; });
+  if (p.length < 3) return { st: "data", n: p.length };
+  var d0 = pdate(p[0].day), xs = p.map(function (x) { return dayDiff(d0, pdate(x.day)); }), ys = p.map(function (x) { return x.v; });
+  var span = xs[xs.length - 1] - xs[0]; if (span < 14) return { st: "data", n: p.length, span: span };
+  var n = xs.length, mx = avg(xs), my = avg(ys), num = 0, den = 0;
+  xs.forEach(function (x, i) { num += (x - mx) * (ys[i] - my); den += (x - mx) * (x - mx); });
+  var sl = den ? num / den : 0, cur = ys[n - 1], fit = my + sl * (xs[n - 1] - mx);
+  if (cur >= obj) return { st: "done", cur: cur, sl: sl };
+  if (sl < 0.004) return { st: "flat", cur: cur, sl: sl };
+  var days = Math.ceil((obj - fit) / sl); if (days < 1) days = 1;
+  if (days > 730) return { st: "far", cur: cur, sl: sl };
+  var date = addD(t, days), late = dayDiff(PSY0, date);
+  return { st: late <= 0 ? "ok" : "late", cur: cur, sl: sl, date: date, late: late };
+}
+function fcLine(f) {
+  if (f.st === "data") return '<span class="sub">Pas encore assez de mesures (il faut 3 dates de passage sur au moins deux semaines).</span>';
+  if (f.st === "done") return "<b>Objectif atteint.</b> Il reste à le garder jusqu'au PSY0.";
+  if (f.st === "flat") return "Pas de progression à ce rythme. Reprends les points faibles pour relancer la courbe.";
+  if (f.st === "far") return "Au rythme actuel, l'objectif est à plus de deux ans. Il faut accélérer.";
+  return "Objectif vers le <b>" + dLong(f.date) + "</b> · " + (f.st === "ok" ? '<span style="color:var(--ok)">dans les temps</span>' : '<span style="color:var(--warn)">environ ' + Math.ceil(f.late / 7) + " sem. après le PSY0</span>");
+}
+function sPrev(t, obj) {
+  var from = iso(START), mk0 = function (fn) { return forecast(seriesBy(L, fn, from), obj, t); };
+  var g = mk0(function (lt) { var x = setMean(lt); return x ? x.mean : null; });
+  var h = '<section class="card now"><h3>Objectif global : stanine ' + obj + '</h3><p>' + fcLine(g) + "</p>" + (g.cur != null ? '<p class="sub">Moyenne actuelle ' + fmtN(g.cur) + (g.sl ? " · " + sgn(g.sl * 30, 2) + " stanine par mois" : "") + "</p>" : "") +
+    '<p class="sub">Estimation indicative : elle suppose que tu gardes le même rythme et le même type d\'entraînement. Elle se précise à chaque import.</p></section>';
+  var rows = APT_KEYS.map(function (a) { return [a, mk0(function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; })]; }).filter(function (r) { return r[1].st !== "data" || r[1].n > 0; });
+  if (rows.length) h += '<section class="card"><h3>Par aptitude</h3><div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th>Prévision</th></tr>' + rows.map(function (r) { return "<tr><td>" + APT[r[0]] + '</td><td class="n">' + (r[1].cur != null ? fmtN(r[1].cur) : "–") + "</td><td>" + fcLine(r[1]) + "</td></tr>"; }).join("") + "</table></div></section>";
+  return h;
+}
+/* ---------- Bilan de la semaine ---------- */
+function weekReview(mon, t) {
+  var pl = planWeek(mon, S, L, t), m0 = iso(mon), m1 = iso(addD(mon, 7)), sun = addD(mon, 6);
+  var minD = weekMinutes(S, mon), sd = 0, sp = 0;
+  pl.days.forEach(function (x) { if (x.planned) { sp++; var q = S.d[x.date]; if (q && !q.x) sd++; } });
+  var tests = L.filter(function (r) { return r.at.slice(0, 10) >= m0 && r.at.slice(0, 10) < m1; });
+  var best = tests.reduce(function (b, r) { return !b || r.st > b.st ? r : b; }, null);
+  var a0 = aptMeans(latestAsOf(L, m0 + "T00:00")), a1 = aptMeans(latestAsOf(L, m1 + "T00:00")), top = null;
+  APT_KEYS.forEach(function (k) { if (a0[k] && a1[k]) { var dl = a1[k].mean - a0[k].mean; if (dl >= 0.05 && (!top || dl > top.d)) top = { k: k, d: dl }; } });
+  var nx = planWeek(addD(mon, 7), S, L, t), focus = {};
+  nx.days.forEach(function (x) { x.blocks.forEach(function (b) { if (b.k === "t" && b.th !== "bilan") { var key = THEME_NAME[b.th] || "Tests"; focus[key] = (focus[key] || 0) + b.min; } }); });
+  var fo = Object.keys(focus).sort(function (a, b) { return focus[b] - focus[a]; }).slice(0, 2);
+  var sim = nx.days.filter(function (x) { return x.blocks.length && x.blocks[0].k === "s"; })[0];
+  return { mon: mon, pl: pl, min: minD, sd: sd, sp: sp, n: tests.length, best: best, top: top, st: streak(S, sun < t ? sun : t), nx: nx, fo: fo, sim: sim, weak: weakApt(latestAsOf(L, m1 + "T00:00")) };
+}
+function reviewHtml(mon, t) {
+  var r = weekReview(mon, t), ratio = r.pl.total ? r.min / r.pl.total : 0;
+  var msg = r.pl.total === 0 ? "Semaine sans séance prévue." : ratio >= 0.9 ? "Semaine pleine. Bravo." : ratio >= 0.6 ? "Bonne semaine. Tu peux faire encore mieux." : "Semaine allégée. Pas grave : la régularité reprend dès lundi.";
+  var h = '<section class="card"><h3>Bilan de la semaine du ' + dShort(mon) + '</h3><p><b>' + msg + "</b></p><ul class=\"bil\">" +
+    "<li>Temps : <b>" + hm(r.min) + "</b> sur " + hm(r.pl.total) + " prévues</li>" +
+    "<li>Séances : <b>" + r.sd + "</b> sur " + r.sp + "</li>" +
+    "<li>Tests passés : <b>" + r.n + "</b>" + (r.best ? " · meilleur stanine " + r.best.st + " (" + esc(r.best.rt.name || r.best.t) + ")" : "") + "</li>" +
+    (r.top ? "<li>Plus forte progression : <b>" + APT[r.top.k] + "</b> (" + sgn(r.top.d, 2) + " stanine)</li>" : "") +
+    "<li>Série en cours : <b>" + r.st + " jour" + (r.st > 1 ? "s" : "") + "</b></li></ul>";
+  h += '<h3>Semaine suivante</h3><p class="sub">' + PH_NAME[r.nx.ph] + " · " + hm(r.nx.total) + " prévues" + (r.fo.length ? " · accent sur " + r.fo.join(" et ").toLowerCase() : "") + ". Point faible à surveiller : " + APT[r.weak].toLowerCase() + ".</p>";
+  if (r.sim) h += '<div class="alert"><b>Simulation PSY0 le ' + dLong(pdate(r.sim.date)) + ".</b> Prépare le matériel et dors bien la veille.</div>";
+  return h + "</section>";
+}
 function vStats() {
   var t = today(), obj = cfg(S).obj, h = '<header><div class="eyebrow">' + L.length + " résultat" + (L.length > 1 ? "s" : "") + '</div><h1>Statistiques</h1></header>';
-  var tabs = [["tests", "Par test"], ["apt", "Aptitudes"], ["ens", "Ensembles"], ["train", "Entraînement"], ["prio", "Priorités"]];
+  var tabs = [["tests", "Par test"], ["apt", "Aptitudes"], ["ens", "Ensembles"], ["train", "Entraînement"], ["prio", "Priorités"], ["prev", "Prévision"]];
   h += '<div class="seg" role="group" aria-label="Type de statistiques">' + tabs.map(function (x) { return '<button data-stab="' + x[0] + '" aria-pressed="' + (statsTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
   var latest = latestAsOf(L, "9999");
   if (statsTab === "tests") return h + sTests(t, obj);
   if (statsTab === "apt") return h + sApt(latest, obj);
   if (statsTab === "ens") return h + sEns(latest, obj);
   if (statsTab === "train") return h + sTrain(t);
+  if (statsTab === "prev") return h + sPrev(t, obj);
   return h + sPrio(t, latest);
 }
 function sTests(t, obj) {
