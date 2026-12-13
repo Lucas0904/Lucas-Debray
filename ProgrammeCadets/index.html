@@ -623,6 +623,7 @@ async function makeFirebase() {
         await b.commit();
       }
     },
+    logLogin: async function (uid, e) { var r = await F.getDoc(d("users", uid)), o = r.exists() ? r.data() : {}, cx = (o.cx || []).concat([e]).slice(-50); return F.setDoc(d("users", uid), { cx: cx, n: (o.n || 0) + 1, first: o.first || e.t }, { merge: true }); },
     saveProfile: function (uid, o) { return F.setDoc(d("users", uid), o, { merge: true }); },
     getProfile: async function (uid) { var s = await F.getDoc(d("users", uid)); return s.exists() ? s.data() : null; },
     /* duo */
@@ -1053,15 +1054,16 @@ function repHtml() {
 }
 
 /* ---------- Administration ---------- */
+function fdt(t) { return new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
 function vAdmin() {
   var h = '<header><div class="eyebrow">Réservé à l\'administrateur</div><h1>Admin</h1></header>';
   if (!isAdmin) return h + '<section class="card"><p>Accès refusé.</p></section>';
   h += '<div class="row"><button class="btn sec sm" data-act="admload">Actualiser la liste</button><button class="btn sec sm" data-act="admbackup">Sauvegarde de tous les comptes</button></div>';
   if (!adminUsers) return h + '<section class="card"><p class="sub">Chargement…</p></section>';
   var now = Date.now();
-  h += '<section class="card"><h3>Comptes (' + adminUsers.length + ')</h3><p class="sub">Aucun mot de passe n\'est affiché : Firebase ne les expose pas.</p><div class="scroll"><table class="t"><tr><th>Compte</th><th>Dernière activité</th><th class="n">Heures (semaine)</th></tr>' + adminUsers.map(function (u) {
+  h += '<section class="card"><h3>Comptes (' + adminUsers.length + ')</h3><p class="sub">Actifs ces 7 jours : ' + adminUsers.filter(function (u) { return u.last && now - u.last < 6048e5; }).length + " · connexions enregistrées : " + adminUsers.reduce(function (s, u) { return s + (u.n || 0); }, 0) + ' (les 50 dernières de chaque compte sont détaillées).</p><p class="sub">Aucun mot de passe n\'est affiché : Firebase ne les expose pas.</p><div class="scroll"><table class="t"><tr><th>Compte</th><th>Dernière activité</th><th class="n">Connexions</th><th class="n">Heures (semaine)</th></tr>' + adminUsers.map(function (u) {
     var ago = u.last ? Math.floor((now - u.last) / 864e5) : null;
-    return "<tr><td><b>" + esc(u.name || "(sans nom)") + "</b><br><span class=\"sub\">" + esc(u.email || u.id) + '</span><div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="admexp" data-id="' + esc(u.id) + '">Sauvegarde</button><button class="btn sec sm" data-act="admreset" data-id="' + esc(u.id) + '">Remise à zéro</button><button class="btn bad sm" data-act="admdel" data-id="' + esc(u.id) + '">Supprimer</button></div></td><td>' + (ago == null ? "–" : ago === 0 ? "aujourd'hui" : "il y a " + ago + " j") + '</td><td class="n">' + (u.wk != null ? hdec(u.wk) : "–") + "</td></tr>";
+    return "<tr><td><b>" + esc(u.name || "(sans nom)") + "</b><br><span class=\"sub\">" + esc(u.email || u.id) + '</span><div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="admexp" data-id="' + esc(u.id) + '">Sauvegarde</button><button class="btn sec sm" data-act="admreset" data-id="' + esc(u.id) + '">Remise à zéro</button><button class="btn bad sm" data-act="admdel" data-id="' + esc(u.id) + '">Supprimer</button></div></td><td>' + (ago == null ? "–" : ago === 0 ? "aujourd'hui" : "il y a " + ago + " j") + (u.last ? '<br><span class="sub">' + fdt(u.last) + "</span>" : "") + '</td><td class="n">' + (u.n || 0) + (u.cx && u.cx.length ? '<details><summary class="sub">Détail</summary><ul class="sub" style="margin:4px 0 0;padding-left:16px;text-align:left">' + u.cx.slice().reverse().map(function (c) { return "<li>" + fdt(c.t) + " · " + esc(c.d || "") + "</li>"; }).join("") + "</ul></details>" : "") + '</td><td class="n">' + (u.wk != null ? hdec(u.wk) : "–") + "</td></tr>";
   }).join("") + "</table></div></section>";
   h += '<section class="card"><h3>Restaurer une sauvegarde</h3><p class="sub">Choisis le fichier JSON d\'un compte : ses données sont réécrites sur ce compte.</p><label class="btn sec" style="cursor:pointer">Choisir un fichier de sauvegarde<input id="admFile" type="file" accept="application/json,.json" hidden></label></section>';
   return h;
@@ -1331,7 +1333,12 @@ async function startSession(u) {
   var nn = LS("pc.newname"); if (nn && !cfg(S).name) { S.set = Object.assign({}, S.set, { name: nn, at: Date.now() }); LSset("pc.newname", ""); }
   isAdmin = B && !offline ? await B.isAdmin(u.uid) : false;
   render();
-  if (B && !offline) { await pull(); await checkInvite(); render(); }
+  if (B && !offline) { try { await B.logLogin(u.uid, loginEntry()); } catch (e) {} await pull(); await checkInvite(); render(); }
+}
+function loginEntry() {
+  var P = platformInfo(), ua = navigator.userAgent || "", os = P.ipad ? "iPad" : P.ios ? "iPhone" : P.android ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Autre";
+  var nav = P.edge ? "Edge" : /OPR\//.test(ua) ? "Opera" : P.brave ? "Brave" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Navigateur";
+  return { t: Date.now(), d: os + " · " + nav + (isInstalled() ? " · appli" : " · web") };
 }
 async function boot2() {
   if (user) { await startSession(user); }
