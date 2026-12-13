@@ -351,7 +351,7 @@ function mergeState(a, b) {
   return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp) };
 }
 var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0 }, cm: "", name: "" };
-function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "" }; }
+function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
 function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp }; }
 
 /* ---------- Phases et séances types ---------- */
@@ -384,6 +384,38 @@ var PREF = { psy1: 0, any: 1, dex: 2, attmem: 3, spatial: 4, bilan: 5, weak: 6, 
 var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
 var r5 = function (x) { return Math.round(x / 5) * 5; };
 
+/* Ma semaine : échanges de jours, jours de repos choisis, temps maximal par jour. Les simulations PSY0 et les jours d'avant le programme ne bougent jamais. */
+function adaptWeek(days, set) {
+  var locked = function (d) { return d.pre || (d.blocks.length && d.blocks[0].k === "s"); };
+  Object.keys(set.mv).sort().forEach(function (a) {
+    var b = set.mv[a], da = days.filter(function (d) { return d.date === a; })[0], db = days.filter(function (d) { return d.date === b; })[0];
+    if (!da || !db || da === db || locked(da) || locked(db)) return;
+    var tb = da.blocks, tt = da.title; da.blocks = db.blocks; da.title = db.title; db.blocks = tb; db.title = tt; da.moved = db.moved = 1;
+  });
+  var rest = set.wk.rest, cap = set.wk.cap, pool = 0, open = days.filter(function (d) { return !locked(d) && !rest[d.idx] && d.blocks.length; });
+  days.forEach(function (d) {
+    if (locked(d) || !rest[d.idx] || !d.blocks.length) return;
+    var tgt = open.filter(function (o) { return o.idx > d.idx; })[0] || open[open.length - 1];
+    d.blocks.forEach(function (b) { if (b.k === "x") pool += b.min; else if (tgt) tgt.blocks.push(b); });
+    d.blocks = []; d.title = "Repos choisi"; d.chosenRest = 1;
+  });
+  var xs = function (d) { return d.blocks.filter(function (b) { return b.k === "x"; }); };
+  var tot = function (d) { return d.blocks.reduce(function (s, b) { return s + (b.opt ? 0 : b.min); }, 0); };
+  var room = function (d) { return cap[d.idx] > 0 ? cap[d.idx] - tot(d) : 1e9; };
+  /* plafond : on rogne le temps libre des jours trop chargés */
+  open.forEach(function (d) {
+    var over = -room(d), l = xs(d);
+    for (var i = 0; over > 0 && i < l.length * 40; i++) { var b = l[i % l.length]; if (b.min > 10) { b.min -= 5; over -= 5; pool += 5; } }
+  });
+  /* redistribution du temps libéré, par pas de 5 minutes, vers les jours qui ont un test et de la place */
+  var rcv = open.filter(function (d) { return xs(d).length; }), guard = 0;
+  while (pool >= 5 && rcv.length && guard++ < 2000) {
+    var moved = false;
+    rcv.forEach(function (d) { if (pool >= 5 && room(d) >= 5) { var l = xs(d); l.sort(function (a, b) { return b.min - a.min; })[0].min += 5; pool -= 5; moved = true; } });
+    if (!moved) break;
+  }
+  days.lost = pool;
+}
 /* Plan d'une semaine (du lundi au dimanche), sans le choix des tests */
 function planWeekBase(mon, S) {
   var ph = phaseOf(mon), set = cfg(S), tpl = TP[ph], m0 = iso(mon);
@@ -398,6 +430,7 @@ function planWeekBase(mon, S) {
     if (SIMS.indexOf(d.date) >= 0) { d.blocks = [{ k: "s", label: "Simulation PSY0 complète", min: 150, desc: "Tous les tests de la liste Psy0 à la suite, de chez toi, sans pause, avec le matériel du jour J.", url: LINKS.psy0[1] }]; d.title = "Simulation PSY0 complète"; d.sim = 1; }
     if (d.date < iso(START)) { d.blocks = []; d.pre = 1; d.title = "Avant le programme"; }
   });
+  adaptWeek(days, set);
   /* répartition Air France / CUT-E : une part du temps libre des tests passe en CUT-E, dans l'ordre de préférence */
   var fl = [];
   days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") fl.push({ d: d, b: b }); }); });
@@ -423,7 +456,7 @@ function planWeekBase(mon, S) {
     d.af = out.filter(function (b) { return b.fam === "af"; }).reduce(function (s, b) { return s + b.min; }, 0);
     d.cu = out.filter(function (b) { return b.fam === "cu"; }).reduce(function (s, b) { return s + b.min; }, 0);
   });
-  return { ph: ph, mon: m0, days: days, total: days.reduce(function (s, d) { return s + d.total; }, 0), af: afM, cu: cuM };
+  return { ph: ph, mon: m0, days: days, lost: days.lost || 0, total: days.reduce(function (s, d) { return s + d.total; }, 0), af: afM, cu: cuM };
 }
 function planDay(date, S) { var w = planWeekBase(monday(date), S); return w.days[(date.getDay() + 6) % 7]; }
 
@@ -796,6 +829,11 @@ function pending() {
   var o = {}; L.forEach(function (r) { if (!r.rt.known) o[r.rt.id] = r.rt; });
   return Object.keys(o).map(function (k) { return o[k]; });
 }
+function swapSel(pl, d) {
+  var lk = function (x) { return x.pre || (x.blocks.length && x.blocks[0].k === "s"); };
+  if (lk(d)) return "";
+  return '<label class="sub" style="display:block;margin-top:6px">Échanger avec <select data-mv="' + d.date + '" aria-label="Échanger ' + cap(DAYS[d.idx]) + '"><option value="">…</option>' + pl.days.filter(function (o) { return o !== d && !lk(o); }).map(function (o) { return '<option value="' + o.date + '">' + cap(DAYS[o.idx]) + "</option>"; }).join("") + "</select></label>";
+}
 function vWeek() {
   var t = today(), mon = addD(monday(t), weekOff * 7), pl = planWeek(mon, S, L, t); weakNow = pl.weak;
   var done = weekMinutes(S, mon), nS = 0, nD = 0;
@@ -804,10 +842,12 @@ function vWeek() {
   pl.days.forEach(function (d) { if (d.planned) { nS++; var q = S.d[d.date]; if (q && !q.x) nD++; } });
   h += '<section class="card"><div class="row"><div class="grow"><span class="sub">Heures prévues</span><div style="font-size:24px;font-weight:700">' + hdec(pl.total) + '</div></div><div class="grow"><span class="sub">Heures faites</span><div style="font-size:24px;font-weight:700">' + hdec(done) + '</div></div><div class="grow"><span class="sub">Séances</span><div style="font-size:24px">' + frac(nD, nS) + "</div></div></div>" +
     '<p class="sub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests (répartition choisie : " + cfg(S).split + " % / " + (100 - cfg(S).split) + " %)</p></section>";
+  if (pl.lost >= 5) h += '<div class="alert">' + hm(pl.lost) + " de tests n'ont pas pu être placés avec tes jours de repos et tes temps maximaux. Augmente un temps maximal dans Compte, Ma semaine, si tu veux les récupérer.</div>";
+  if (Object.keys(cfg(S).mv).length) h += '<div class="row"><button class="btn sec sm" data-act="mvreset">Annuler mes échanges de jours</button></div>';
   h += '<div class="week">' + pl.days.map(function (d) {
     var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t);
     var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + "</li>"; }).join("");
-    return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + '</div></div><div><b>' + esc(d.title) + "</b>" + (items ? "<ul>" + items + "</ul>" : "") + '</div><div class="hm">' + (d.total ? hm(d.total) : "") + (dn ? '<br><span class="pill ok">' + hm(q.min) + " ✓</span>" : "") + "</div></div>";
+    return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + '</div></div><div><b>' + esc(d.title) + "</b>" + (d.moved ? ' <span class="sub">(échangé)</span>' : "") + (items ? "<ul>" + items + "</ul>" : "") + swapSel(pl, d) + '</div><div class="hm">' + (d.total ? hm(d.total) : "") + (dn ? '<br><span class="pill ok">' + hm(q.min) + " ✓</span>" : "") + "</div></div>";
   }).join("") + "</div>";
   return h;
 }
@@ -983,6 +1023,9 @@ function vAcct() {
     var cur = set.vol[p] || natTotal(p);
     return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
   }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
+  h += '<section class="card"><h3>Ma semaine</h3><p class="sub">Coche tes jours de repos et fixe, si tu veux, un temps maximal par jour. Le temps libre des tests est redistribué sur les autres jours. Les simulations PSY0 ne bougent pas.</p>' +
+    DAYS.map(function (n, i) { return '<div class="row" style="align-items:center"><label class="grow"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> " + cap(n) + ' : repos</label><label class="f" style="width:150px;margin:0">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="sans limite" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") +
+    '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
   h += '<section class="card"><h3>Objectif de stanine</h3><label class="f">Stanine visé (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label></section>';
   h += '<section class="card"><h3>Importer mes résultats Pilotest</h3><p>Télécharge le CSV en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ", puis charge-le ici. Tu peux réimporter le fichier complet à chaque fois : un résultat déjà connu n'est jamais ajouté deux fois.</p><label class=\"btn\" style=\"cursor:pointer\">Choisir le fichier CSV<input id=\"csvFile\" type=\"file\" accept=\".csv,text/csv,text/plain\" hidden></label><details><summary>Ou coller le contenu du CSV</summary><textarea id=\"csvText\" placeholder=\"test,score,stanine,at\"></textarea><button class=\"btn sec\" data-act=\"csvpaste\">Importer le texte collé</button></details>" + repHtml() + "</section>";
   var unk = pending();
@@ -1111,6 +1154,8 @@ async function act(a, el) {
     if (!apts.length) return toast("Choisis au moins une aptitude.");
     S.k[id2] = Object.assign({}, S.k[id2], { f: v[0], s: v[1], a: apts, at: Date.now() }); return changed();
   }
+  if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
+  if (a === "mvreset") { setSet({ mv: {} }); return; }
   if (a === "volreset") { setSet({ vol: {} }); return; }
   if (a === "pwreset") { try { await B.reset(user.email); toast("E-mail envoyé"); } catch (e) { toast(authError(e)); } return; }
   if (a === "logout") { try { await B.signOut(); } catch (e) {} user = null; LSset("pc.last", ""); S = emptyState(); L = []; return render(); }
@@ -1151,6 +1196,9 @@ function bind() {
     var t = e.target;
     if (t.dataset.chk) { S.c[t.dataset.chk] = { v: t.checked, at: Date.now() }; return changed(); }
     if (t.dataset.share) { var sh = Object.assign({}, cfg(S).share); sh[t.dataset.share] = t.checked ? 1 : 0; return setSet({ share: sh }); }
+    if (t.dataset.rest != null && t.dataset.rest !== "") { var wr = cfg(S).wk, rs = wr.rest.slice(); rs[+t.dataset.rest] = t.checked ? 1 : 0; return setSet({ wk: { rest: rs, cap: wr.cap } }); }
+    if (t.dataset.cap != null && t.dataset.cap !== "") { var wc = cfg(S).wk, cp = wc.cap.slice(), v = parseInt(t.value, 10); cp[+t.dataset.cap] = v > 0 ? v : 0; return setSet({ wk: { rest: wc.rest, cap: cp } }); }
+    if (t.dataset.mv) { if (!t.value) return; var mv = Object.assign({}, cfg(S).mv); Object.keys(mv).forEach(function (k) { if (k === t.dataset.mv || mv[k] === t.dataset.mv || k === t.value || mv[k] === t.value) delete mv[k]; }); mv[t.dataset.mv] = t.value; return setSet({ mv: mv }); }
     if (t.dataset.vol) { var vol = Object.assign({}, cfg(S).vol), h = parseFloat(t.value); if (h > 0) vol[t.dataset.vol] = Math.round(h * 60); else delete vol[t.dataset.vol]; return setSet({ vol: vol }); }
     if (t.id === "selTest") { statTest = t.value; return render(); }
     if (t.id === "testUrl") { var rt = (byTest(L)[statTest] || [])[0]; if (rt) { S.k[statTest] = Object.assign({}, S.k[statTest], { url: t.value.trim(), at: Date.now() }); changed(); toast("Lien mémorisé"); } return; }
