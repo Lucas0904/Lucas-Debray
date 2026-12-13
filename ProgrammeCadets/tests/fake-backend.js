@@ -12,6 +12,7 @@ window.PC_BACKEND = (function () {
     async loadAll(uid) { return { state: db.state[uid] || null, results: Object.values(db.results[uid] || {}) }; },
     async saveState(uid, s) { db.state[uid] = JSON.parse(JSON.stringify(s)); },
     async saveResults(uid, l) { db.results[uid] = db.results[uid] || {}; l.forEach(r => db.results[uid][r.id] = { ...r }); },
+    async logLogin(uid, e) { const o = db.users[uid] || {}; db.users[uid] = { ...o, cx: [...(o.cx || []), e].slice(-50), n: (o.n || 0) + 1, first: o.first || e.t }; },
     async saveProfile(uid, o) { db.users[uid] = { ...(db.users[uid] || {}), ...o }; },
     async getProfile(uid) { return db.users[uid] || null; },
     async createInvite() {}, async getInvite() { return null; }, async removeInvite() {}, async acceptInvite() {},
