@@ -997,6 +997,7 @@ function vDuo() {
     [["h", "Mes heures d'entraînement par semaine"], ["r", "Ma régularité"], ["a", "Mon stanine moyen par aptitude"], ["p", "Ma progression depuis le départ"]].map(function (x) { return '<li><label><input type="checkbox" data-share="' + x[0] + '"' + (set.share[x[0]] ? " checked" : "") + "><span>" + x[1] + "</span></label></li>"; }).join("") + "</ul></section>";
   if (pendingInvite) h += '<section class="card now"><h3>Invitation reçue</h3><p>' + esc(pendingInvite.inv.name || "Un ami") + " t'invite à comparer vos entraînements.</p><div class=\"row\"><button class=\"btn grow\" data-act=\"accept\">Accepter</button><button class=\"btn sec grow\" data-act=\"declineinv\">Ignorer</button></div></section>";
   var code = LS("pc.inv." + user.uid), url = code ? location.href.split(/[?#]/)[0] + "#invite=" + code : "";
+  h += '<section class="card"><h3>J\'ai un lien d\'invitation</h3><label class="f">Colle ici le lien reçu<input id="joinIn" placeholder="https://…#invite=…" autocapitalize="off"></label><button class="btn sec" data-act="joininv">Rejoindre</button></section>';
   h += '<section class="card"><h3>Inviter un ami</h3><p class="sub">Ton ami crée son compte et a son propre compte Pilotest. Les comptes Pilotest sont personnels : ne les partagez jamais.</p>' + (url ? '<code class="k">' + link(url, url) + '</code><div class="row"><button class="btn sec grow" data-act="copyinv">Copier le lien</button><button class="btn bad grow" data-act="delinv">Désactiver le lien</button></div>' : '<button class="btn" data-act="mkinv">Créer un lien d\'invitation</button>') + "</section>";
   if (!friends.length) return h + '<section class="card"><p class="sub">Aucun ami pour l\'instant. La comparaison apparaîtra ici dès qu\'une invitation sera acceptée.</p></section>';
   var me = buildSummary(Object.assign({}, S, { set: Object.assign({}, S.set, { share: { h: 1, r: 1, a: 1, p: 1 } }) }), L, t, "Moi");
@@ -1139,7 +1140,6 @@ function platformInfo(ua) {
 function gateWanted() {
   if (window.PC_BACKEND && !window.PC_GATE) return false;
   if (isInstalled()) return false;
-  try { if (sessionStorage.getItem("pc.skipinst") === "1") return false; } catch (e) {}
   return true;
 }
 function gateHtml() {
@@ -1172,11 +1172,12 @@ function gateHtml() {
     steps.push("Ouvre <b>Programme Cadets</b> depuis la fenêtre qui s'ouvre, le menu Démarrer ou le bureau.");
     extra = "<p class=\"sub\">Pas d'option « Installer » ? Menu <b>Caster, enregistrer et partager</b>, puis <b>Créer un raccourci…</b>, et <b>coche « Ouvrir dans une fenêtre »</b> avant de valider. Si une autre appli du même site est déjà installée, Chrome peut cacher « Installer » : utilise alors ce raccourci, ou Edge.</p>";
   }
+  var pinv = LS("pc.pinv"), invCard = pinv ? '<section class="card now"><h3>Ton invitation Duo</h3><p>Garde-la : <b>après l\'installation</b>, ouvre l\'appli installée, onglet <b>Duo</b>, et colle ce lien dans « J\'ai un lien d\'invitation ».</p><button class="btn sec" data-act="copyinv2">Copier le lien d\'invitation</button></section>' : "";
   var direct = deferredInstall ? '<button class="btn big" data-act="doinst">Installer l\'application</button>' : "";
   var where = P.ios ? "Sur iPhone ou iPad" : P.android ? "Sur Android" : "Sur ordinateur";
   return '<main class="wrap"><header><div class="eyebrow">Avant de commencer</div><h1>Installe l\'appli</h1><p class="sub">Programme Cadets s\'utilise comme une vraie appli : plein écran, sans barre d\'adresse, avec son icône. Ça prend une minute.</p></header>' + intro + direct +
     '<section class="card"><h3>' + where + " : " + steps.length + ' étapes</h3><ol class="steps">' + steps.map(function (x) { return "<li><span>" + x + "</span></li>"; }).join("") + "</ol>" + extra + "</section>" +
-    '<div class="row"><button class="btn sec grow" data-act="copylink">Copier le lien de l\'appli</button><button class="btn sec grow" data-act="skipinst">Continuer dans le navigateur</button></div></main>';
+    invCard + '<div class="row"><button class="btn sec grow" data-act="copylink">Copier le lien de l\'appli</button></div></main>';
 }
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; if (gateWanted()) render(); });
 window.addEventListener("appinstalled", function () { justInstalled = true; deferredInstall = null; render(); });
@@ -1229,7 +1230,8 @@ async function act(a, el) {
     if (!apts.length) return toast("Choisis au moins une aptitude.");
     S.k[id2] = Object.assign({}, S.k[id2], { f: v[0], s: v[1], a: apts, at: Date.now() }); return changed();
   }
-  if (a === "skipinst") { try { sessionStorage.setItem("pc.skipinst", "1"); } catch (e) {} return render(); }
+  if (a === "copyinv2") { var iu = location.href.split(/[?#]/)[0] + "#invite=" + LS("pc.pinv"); try { await navigator.clipboard.writeText(iu); toast("Lien d'invitation copié"); } catch (e) { prompt("Copie ce lien :", iu); } return; }
+  if (a === "joininv") { var jv = (document.getElementById("joinIn") || {}).value || "", jm = jv.match(/invite=([a-z0-9]{16,40})/) || jv.trim().match(/^([a-z0-9]{16,40})$/); if (!jm) return toast("Lien non reconnu"); LSset("pc.pinv", jm[1]); await checkInvite(); if (!pendingInvite) toast("Invitation introuvable ou déjà utilisée"); return render(); }
   if (a === "copylink") { var u = location.href.split(/[?#]/)[0]; try { await navigator.clipboard.writeText(u); toast("Lien copié"); } catch (e) { prompt("Copie ce lien :", u); } return; }
   if (a === "doinst") { try { deferredInstall.prompt(); var ch = await deferredInstall.userChoice; if (ch && ch.outcome === "accepted") justInstalled = true; deferredInstall = null; } catch (e) {} return render(); }
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
