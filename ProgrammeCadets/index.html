@@ -374,8 +374,8 @@ function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? 
 function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp }; }
 
 /* ---------- Phases et séances types ---------- */
-var PH = [{ id: "p0", to: "2027-01-04" }, { id: "p1", to: "2027-03-29" }, { id: "p2", to: "2027-06-14" }, { id: "p3", to: "2027-08-30" }, { id: "p4", to: "2027-09-06" }, { id: "p5", to: "2100-01-01" }];
-var PH_NAME = { p0: "Phase 0 : découverte", p1: "Phase 1 : fondations", p2: "Phase 2 : vitesse et volume", p3: "Phase 3 : candidature et affûtage", p4: "Semaine du PSY0", p5: "Après le PSY0" };
+var PH = [{ id: "p1", to: "2027-03-29" }, { id: "p2", to: "2027-06-14" }, { id: "p3", to: "2027-08-30" }, { id: "p4", to: "2027-09-06" }, { id: "p5", to: "2100-01-01" }];
+var PH_NAME = { p1: "Phase 1 : fondations", p2: "Phase 2 : vitesse et volume", p3: "Phase 3 : candidature et affûtage", p4: "Semaine du PSY0", p5: "Après le PSY0" };
 function phaseOf(d) { var s = iso(d); for (var i = 0; i < PH.length; i++) if (s < PH[i].to) return PH[i].id; return "p5"; }
 var SIMS = ["2027-04-24", "2027-05-29", "2027-07-10", "2027-07-24"];
 var X = function (th, min, label) { return { k: "x", th: th, min: min, label: label || "" }; };
@@ -385,7 +385,6 @@ var ANG = function (min, note) { return FXD("Anglais", min, { desc: note || "Tex
 var REPOS = { t: "Repos", b: [] };
 var D5 = function (t, b) { return { t: t, b: b }; };
 var TP = {
-  p0: [D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), D5("Découverte", [X("any", 45)]), REPOS, REPOS],
   p1: [D5("Calcul mental", [APP(1, 15), X("num", 45)]), D5("Spatial", [X("spatial", 60)]), D5("Attention et mémoire", [X("attmem", 60)]),
     D5("Raisonnement", [X("logic", 45), APP(2, 15)]), D5("Psychomoteur et anglais", [X("dex", 20), ANG(25)]), D5("Bilan de la semaine", [X("bilan", 75)]), REPOS],
   p2: [D5("Calcul mental au chrono", [APP(1, 20), X("num", 40)]), D5("Spatial, niveau difficile", [X("spatial", 60)]),
@@ -556,8 +555,6 @@ function pickTests(b, ph, ctx, used, noNew) {
     var nW = Math.ceil(0.6 * n), weak = cand.slice().sort(byWeak).slice(0, nW);
     var rest = cand.filter(function (t) { return weak.indexOf(t) < 0; }).sort(byAge).slice(0, n - nW);
     out = weak.concat(rest);
-  } else if (ph === "p0") {
-    out = cand.slice().sort(function (a, c) { return (ctx.latest[a.id] ? 1 : 0) - (ctx.latest[c.id] ? 1 : 0) || age(c) - age(a); }).slice(0, n);
   } else out = cand.slice().sort(byAge).slice(0, n);
   out.forEach(function (t) { used[t.id] = 1; });
   return out.map(function (t) { return { id: t.id, name: t.name, en: t.en, fam: t.fam, min: Math.max(5, Math.round(b.min / n)), url: testUrl(t, ctx.k) }; });
@@ -779,11 +776,9 @@ function applyImport(text) {
 
 /* ---------- Contenu du programme (cases à cocher) ---------- */
 var PROG = [
-  { id: "p0", tag: "11 déc. au 3 janv.", intro: "Objectif : tout essayer une fois, mesurer le point de départ, repérer les trois aptitudes les plus faibles. 45 minutes par jour, cinq jours sur sept (environ 4 h), sans pression.",
-    items: [["p0a", "Créer le compte Pilotest et vérifier l'abonnement avant de payer."], ["p0b", "Faire une fois chaque test Psy0 cadets, Psy1 cadets et CUT-E."], ["p0c", "Noter les stanines de départ et écrire trois points faibles."], ["p0d", "Créer la job alerte Pilote Cadet dans l'espace candidat Air France."], ["p0e", "Vérifier la validité du certificat médical classe 2."]] },
-  { id: "p1", tag: "4 janv. au 28 mars", intro: "Environ 6 h par semaine pendant douze semaines. Automatiser le calcul mental, le raisonnement et le spatial, sans chercher la vitesse maximale.",
+  { id: "p1", tag: "11 déc. au 28 mars", intro: "Environ 6 h par semaine pendant quinze semaines. Dès le départ : tout essayer une fois pour mesurer ton point de départ. Automatiser le calcul mental, le raisonnement et le spatial, sans chercher la vitesse maximale.",
     week: [["Lundi", "1 h : calcul mental sans calculatrice. Séance 1 de [mon appli Calcul mental|calc] (15 min), puis Pilotest : Calcul mental 1 à 4, Grilles de calculs, Pair ou impair."], ["Mardi", "1 h de spatial : Cubes 2D et 3D, Pièce 3D (rotations), Formes glissées II, Billes, Objets 3D, Patrons de cubes."], ["Mercredi", "1 h d'attention et de mémoire : Memory 2 Back couleurs, Matrice changeante, Mémoire de travail I et II, Formes et couleurs."], ["Jeudi", "1 h de raisonnement : Matrices de Raven, Suites numériques, Dominos, Airways, Boîtes à mots, puis séance 2 de l'appli (planches PSY0, 15 min)."], ["Vendredi", "20 min de psychomoteur, 25 min d'anglais."], ["Samedi", "1 h 15 de bilan : 8 à 10 tests enchaînés, stanines au journal."], ["Dimanche", "Repos."]],
-    items: [["p1a", "Janvier : régularité tenue."], ["p1b", "Février : calcul mental sans erreur grossière."], ["p1c", "Mars : stanine 6 ou plus sur la moitié des catégories."], ["p1d", "Les trois points faibles ont progressé d'au moins un stanine."]] },
+    items: [["p0a", "Créer le compte Pilotest et vérifier l'abonnement avant de payer."], ["p0b", "Faire une fois chaque test Psy0 cadets, Psy1 cadets et CUT-E."], ["p0c", "Noter les stanines de départ et écrire trois points faibles."], ["p0d", "Créer la job alerte Pilote Cadet dans l'espace candidat Air France."], ["p0e", "Vérifier la validité du certificat médical classe 2."], ["p1a", "Janvier : régularité tenue."], ["p1b", "Février : calcul mental sans erreur grossière."], ["p1c", "Mars : stanine 6 ou plus sur la moitié des catégories."], ["p1d", "Les trois points faibles ont progressé d'au moins un stanine."]] },
   { id: "p2", tag: "29 mars au 13 juin", intro: "Environ 7 h par semaine pendant onze semaines. Tenir la qualité sous chronomètre, 60 % du temps sur les faiblesses, ajouter anglais, culture aéronautique et CUT-E.",
     week: [["Lundi", "1 h : séance 1 de l'appli Calcul mental (20 min), puis Pilotest au chrono."], ["Mardi", "1 h de spatial, niveau le plus difficile."], ["Mercredi", "1 h 15 : 45 min d'attention et de mémoire, 30 min de culture aéronautique."], ["Jeudi", "1 h 20 : 45 min sur la pire catégorie, 15 min de psychomoteur, séance 2 de l'appli (20 min)."], ["Vendredi", "1 h 15 : 45 min de tests variés (dont CUT-E selon ta répartition), 30 min d'anglais."], ["Samedi", "1 h 15 de bilan. Une fois par mois, une simulation PSY0 complète de 2 h 30 le remplace, de chez toi, sans pause."], ["Dimanche", "Repos ou 20 min d'anglais oral."]],
     items: [["p2a", "Lire les deux PDF Pilotest de culture aéronautique ([PDF mars 2018|c18], [PDF janvier 2019|c19]), puis faire le test."], ["p2b", "Anglais : trois séances par semaine, dont une orale."], ["p2c", "Avril : simulation PSY0 complète."], ["p2d", "Mai : simulation PSY0 complète."], ["p2e", "Mi-juin : stanine 7 ou plus sur la majorité des catégories PSY0."]] },
@@ -1079,7 +1074,7 @@ function vAcct() {
   var h = '<header><div class="eyebrow">' + esc(user.email || "") + "</div><h1>Compte</h1></header>";
   h += '<section class="card"><h3>Profil</h3><label class="f">Prénom affiché<input id="fName" value="' + esc(set.name || user.name || "") + '" autocomplete="given-name"></label><div class="seg" role="group" aria-label="Thème">' + [["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(function (x) { return '<button data-theme="' + x[0] + '" aria-pressed="' + (th === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Part de ton temps de tests. Effet immédiat sur la semaine type.</p><input id="split" type="range" min="0" max="100" step="5" value="' + set.split + '" aria-label="Part Air France"><div class="row"><b class="grow" style="color:var(--af)">Air France : <span id="splitAF">' + set.split + '</span> %</b><b class="grow" style="color:var(--cu);text-align:right">CUT-E : <span id="splitCU">' + (100 - set.split) + "</span> %</b></div></section>";
-  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : environ 4 h (phase 0), 6 h, 7 h, 5 h 40. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p0", "p1", "p2", "p3"].map(function (p) {
+  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : environ 6 h (phase 1), 7 h, 5 h 40. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p1", "p2", "p3"].map(function (p) {
     var cur = set.vol[p] || natTotal(p);
     return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
   }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
@@ -1098,7 +1093,7 @@ function vAcct() {
   if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
   return h;
 }
-var PH_START = { p0: "2026-12-07", p1: "2027-01-04", p2: "2027-03-29", p3: "2027-06-14" };
+var PH_START = { p1: "2026-12-07", p2: "2027-03-29", p3: "2027-06-14" };
 function repHtml() {
   if (!lastRep) return "";
   var r = lastRep, h = '<div class="okbox"><b>Compte rendu d\'import</b><ul style="margin:6px 0 0;padding-left:18px"><li>Lignes lues : ' + r.lues + "</li><li>Nouvelles : " + r.nouvelles + "</li><li>Déjà connues : " + r.connues + "</li>" + (r.fusionnees ? "<li>Fusionnées avec une saisie manuelle : " + r.fusionnees + "</li>" : "") + "<li>Tests à classer : " + r.aclasser.length + (r.aclasser.length ? " (" + r.aclasser.map(esc).join(", ") + ")" : "") + "</li><li>Lignes illisibles : " + r.illisibles.length + "</li></ul>";
