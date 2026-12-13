@@ -1,6 +1,6 @@
 # Publier Programme Cadets : pas à pas
 
-Programme Cadets est indépendant : **son propre projet Firebase**, sans lien avec le projet « bastide » ni avec l'appli Calcul mental MathiasPuceau. Rien de ce que tu fais ici ne touche aux autres applis.
+Programme Cadets est indépendant : **son propre projet Firebase**, Seul lien avec l'appli Calcul mental : un petit espace protégé par un code (règles `calclinks`), qui sert de passage pour les séances et leurs résultats. Rien de ce que tu fais ici ne touche aux autres applis.
 
 Compte à avoir : un compte Google (gratuit). Tout se fait dans le navigateur d'un PC, environ 20 minutes.
 

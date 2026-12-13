@@ -1,92 +1,31 @@
-# La bastide : check-list partagée
+# Mes applis
 
-Petite appli web pour se répartir les tâches de remise en état de la bastide.
-Elle s'ouvre par un simple lien sur n'importe quel téléphone, sans compte, et se synchronise en direct.
+Trois petites applis web, toutes au même rang. Chacune s'ouvre par son lien et s'installe sur l'écran d'accueil.
 
-- **Hébergement** : GitHub Pages (gratuit), à l'adresse `https://lucas0904.github.io/Lucas-Debray/`
-- **Stockage partagé** : Firebase Firestore (gratuit pour cet usage), compte Google requis pour Lucas seulement
+| Appli | À quoi elle sert | Lien | Code |
+|---|---|---|---|
+| **Programme Cadets** | Entraînement quotidien aux tests Pilotest pour Air France Cadets (Psy0) et Ryanair (CUT-E), de décembre 2026 à septembre 2027 : programme par phases, planning de la semaine, statistiques, Duo avec un ami, import du CSV Pilotest. | [Ouvrir](https://lucas0904.github.io/Lucas-Debray/ProgrammeCadets/) | dossier `ProgrammeCadets/` de ce dépôt |
+| **Calcul mental** | Entraînement au calcul mental : choix des opérations et du niveau, défi du jour, duels entre amis, statistiques, séances du programme Cadets. | [Ouvrir](https://lucas0904.github.io/MathiasPuceau/) | dépôt [MathiasPuceau](https://github.com/Lucas0904/MathiasPuceau) |
+| **Gratte-moi** | Appli-cadeau personnelle : une carte à gratter par jour. | [Ouvrir](https://lucas0904.github.io/Lucas-Debray/04-decembre/) | dossier `04-decembre/` de ce dépôt (avec `admin/` et `push-worker/`) |
 
-## Installation (une seule fois, depuis le PC Windows, environ 15 minutes)
+## Liens entre applis
 
-Tout se fait dans le navigateur (Edge ou Chrome). Rien à installer.
+**Calcul mental et Programme Cadets** sont reliés par un code de liaison, et seulement par lui.
 
-### Étape 1 : créer la base de données Firebase
+1. Dans Programme Cadets, **Compte**, carte « Calcul mental » : tu choisis combien de séances de calcul mental sont prévues chaque semaine, puis tu crées un code de liaison.
+2. Dans Calcul mental, carte « Programme Cadets » : tu colles ce code. Les séances de la semaine apparaissent, avec le bon type, le bon niveau et la bonne durée.
+3. À la fin d'une séance, le résultat est envoyé tout seul à Programme Cadets (réussite, rythme, durée), où il apparaît dans la séance du jour, la semaine et les statistiques.
 
-1. Ouvre <https://console.firebase.google.com> et connecte-toi avec ton compte Google.
-2. Clique sur **Créer un projet** (ou **Commencer avec un projet Firebase**).
-3. Nom du projet : `bastide`. Coche l'acceptation des conditions, puis **Continuer**.
-4. Si on te propose Gemini ou Google Analytics : **désactive-les** (inutiles ici), puis **Créer le projet**. Attends, puis **Continuer**.
-5. Dans le menu de gauche, ouvre **Créer** (ou **Build**) puis **Firestore Database**.
-6. Clique sur **Créer une base de données**.
-   - Édition : **Standard** si on te le demande.
-   - Emplacement : **eur3 (Europe)** ou **europe-west9 (Paris)**. Clique **Suivant**.
-   - Mode : **Démarrer en mode production**. Clique **Créer**.
-7. Une fois la base créée, ouvre l'onglet **Règles** (en haut de la page Firestore).
-8. Efface tout le texte et colle à la place le contenu du fichier [`firestore.rules`](firestore.rules) de ce dépôt
-   (ouvre-le sur GitHub, clique sur l'icône **Copier** en haut à droite du fichier).
-9. Clique sur **Publier**.
+Chaque appli garde son propre compte et sa propre base : seul un petit espace protégé par ce code, dans la base de Programme Cadets (règles `calclinks` de `ProgrammeCadets/firestore.rules`), sert de passage. Délier se fait des deux côtés depuis la même carte.
 
-### Étape 2 : récupérer la configuration
+**Gratte-moi** n'est liée à aucune autre appli.
 
-1. Toujours dans Firebase, clique sur la **roue dentée** à côté de « Vue d'ensemble du projet » (en haut à gauche), puis **Paramètres du projet**.
-2. En bas de l'onglet **Général**, section « Vos applications », clique sur l'icône **`</>`** (Web).
-3. Surnom de l'application : `bastide`. **Ne coche pas** « Firebase Hosting ». Clique **Enregistrer l'application**.
-4. Firebase affiche un bloc de code. Repère la partie `const firebaseConfig = { ... };` : six lignes `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`. Garde cette page ouverte.
+## Bases de données Firebase
 
-> Ces valeurs ne sont pas des mots de passe : elles sont faites pour être visibles dans une page web. La protection vient des règles de l'étape 1 et du code secret contenu dans le lien de la liste.
+- **Programme Cadets** : projet Firebase `programme-cadets` (comptes avec e-mail et Google, Firestore). Guide : `ProgrammeCadets/FIREBASE.md`.
+- **Calcul mental** : sa propre base Firebase (comptes par code, stats synchronisées, duels, notifications). Guides : `COMPTE.md` et `NOTIFICATIONS.md` dans son dépôt.
+- **Gratte-moi** : aucune base, appli statique avec un petit service de notifications.
 
-### Étape 3 : coller la configuration dans l'appli
+## Autres dépôts du compte
 
-Deux possibilités :
-
-- **La plus simple** : copie le bloc `firebaseConfig` et envoie-le à Claude, qui l'ajoutera.
-- **Toi-même sur GitHub** :
-  1. Ouvre <https://github.com/Lucas0904/Lucas-Debray>.
-  2. En haut à gauche de la liste des fichiers, clique sur le menu des branches et choisis **`claude/epic-hypatia-aj7ik7`**.
-  3. Clique sur le fichier **`config.js`**, puis sur l'icône **crayon** (Modifier) en haut à droite.
-  4. Remplis les six valeurs entre les guillemets, en recopiant celles de Firebase. Exemple : `apiKey: "AIzaSy...",`
-  5. Clique sur le bouton vert **Commit changes...**, puis à nouveau **Commit changes**.
-
-### Étape 4 : mettre l'appli en ligne avec GitHub Pages
-
-1. Sur <https://github.com/Lucas0904/Lucas-Debray>, clique sur l'onglet **Settings** (tout à droite, sous le nom du dépôt).
-2. Dans le menu de gauche, clique sur **Pages**.
-3. Sous « Build and deployment » :
-   - **Source** : `Deploy from a branch`
-   - **Branch** : choisis `claude/epic-hypatia-aj7ik7`, dossier `/ (root)`, puis **Save**.
-4. Attends 1 à 2 minutes et recharge la page : GitHub affiche « Your site is live at `https://lucas0904.github.io/Lucas-Debray/` ».
-
-Si GitHub refuse la branche (règle de protection), dis-le à Claude : il proposera de fusionner dans `master`.
-
-### Étape 5 : créer la liste et l'envoyer à ton père
-
-1. Sur ton téléphone, ouvre `https://lucas0904.github.io/Lucas-Debray/`.
-2. Touche **Créer la liste**. L'adresse se complète avec un code (`#l=...`) : c'est votre liste.
-3. Touche le bouton **Partager** (flèche vers le haut, en haut à droite) et envoie le lien à ton père par SMS ou WhatsApp.
-4. Ton père ouvre ce lien : il voit la même liste, sans compte.
-
-**Important** : envoyez-vous toujours le lien complet avec son code. L'adresse sans code ouvre un écran d'accueil ; si quelqu'un y touche « Créer la liste », il obtient une nouvelle liste vide, distincte de la vôtre.
-Une fois le lien ouvert une fois, le téléphone retient la liste.
-
-### Astuce : l'ajouter à l'écran d'accueil
-
-- **iPhone (Safari)** : bouton Partager, puis **Sur l'écran d'accueil**.
-- **Android (Chrome)** : menu **⋮**, puis **Ajouter à l'écran d'accueil**.
-
-## Utilisation
-
-- **Onglets** : Tout, Ce soir, Demain matin, Géraldine, Au départ, À répartir. Le chiffre indique les tâches restantes.
-- **Ajouter** : la tâche prend le moment de l'onglet ouvert (dans « Tout » ou « À répartir », elle va dans « À répartir »).
-- **Cocher ou décocher** : touche la case. Les tâches faites descendent en bas, barrées.
-- **Changer le moment ou supprimer** : touche l'étiquette colorée à droite de la tâche. La suppression demande confirmation.
-- **Thème** : bouton rond en haut à droite (automatique, clair, sombre).
-- **Hors réseau** : l'appli continue de fonctionner ; les changements partent dès le retour du réseau.
-
-## Fichiers
-
-| Fichier | Rôle |
-| --- | --- |
-| `index.html` | L'appli (interface et synchronisation) |
-| `config.js` | Configuration Firebase à remplir |
-| `firestore.rules` | Règles de sécurité à coller dans Firebase |
-| `manifest.webmanifest`, `icon.svg` | Icône pour l'écran d'accueil |
+Description à compléter : `notre-carte-3`, `Rami`, `panier`, `RevisionDroit`, `PrevolDR400`, `PrepaVFR`.
