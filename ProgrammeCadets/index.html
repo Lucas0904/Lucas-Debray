@@ -363,16 +363,16 @@ function planImport(text, S, nowMs) {
 
 /* ---------- État de l'utilisateur, fusion entre appareils ---------- */
 function emptyState() { return { c: {}, d: {}, k: {}, set: { at: 0 }, r: {}, imp: 0 }; }
-function normState(s) { s = s || {}; return { c: s.c || {}, d: s.d || {}, k: s.k || {}, set: s.set || { at: 0 }, r: s.r || {}, imp: s.imp || 0 }; }
+function normState(s) { s = s || {}; return { c: s.c || {}, d: s.d || {}, k: s.k || {}, set: s.set || { at: 0 }, r: s.r || {}, imp: s.imp || 0, m: s.m || {} }; }
 function newer(a, b, f) { return !a ? b : !b ? a : ((a[f] || 0) >= (b[f] || 0) ? a : b); }
 function mergeMap(a, b, f) { var o = {}; Object.keys(Object.assign({}, a, b)).forEach(function (k) { o[k] = newer(a[k], b[k], f); }); return o; }
 function mergeState(a, b) {
   a = normState(a); b = normState(b);
-  return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp) };
+  return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp), m: mergeMap(a.m, b.m, "u") };
 }
-var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0, s: 0 }, cm: "", name: "" };
-function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
-function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp }; }
+var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0, s: 0 }, cm: "", name: "", cmn: 2 };
+function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", cmn: s.cmn == null ? 2 : s.cmn, cml: s.cml || "", wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
+function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp, m: S.m || {} }; }
 
 /* ---------- Phases et séances types ---------- */
 var PH = [{ id: "p1", to: "2027-03-29" }, { id: "p2", to: "2027-06-14" }, { id: "p3", to: "2027-08-30" }, { id: "p4", to: "2027-09-06" }, { id: "p5", to: "2100-01-01" }];
@@ -403,6 +403,28 @@ var PREF = { psy1: 0, any: 1, dex: 2, attmem: 3, spatial: 4, bilan: 5, weak: 6, 
 var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
 var r5 = function (x) { return Math.round(x / 5) * 5; };
 
+/* Séances de calcul mental faites dans l'appli Calcul mental : le nombre par semaine est choisi par l'utilisateur */
+var CM_OPS = { base: ["add", "sub", "mul", "div"], mixte: ["add", "sub", "mul", "div", "pct", "frac", "dec"], psy0: ["eq", "add", "sub", "mul", "div", "pct", "frac", "dec"] };
+var CM_MIN = { p1: 15, p2: 20, p3: 20, p4: 5, p5: 15 };
+var CM_DAYS = [0, 3, 1, 4, 2, 5];
+function cmSession(ph, n) {
+  var psy = n % 2 === 0;
+  if (psy) return { title: "Planches PSY0 (égalités fausses)", psy0: 1, ops: [], lv: 1 };
+  var A = { p1: ["Calcul de base", "base", 1], p2: ["Calcul mixte", "mixte", 2], p3: ["Conditions PSY0", "psy0", 2], p4: ["Rappel léger", "base", 1], p5: ["Calcul mixte", "mixte", 2] }[ph] || ["Calcul de base", "base", 1];
+  return { title: A[0], psy0: 0, ops: CM_OPS[A[1]], lv: A[2] };
+}
+function applyCm(days, set, ph, mon) {
+  var ok = days.filter(function (d) { return d.blocks.some(function (b) { return !b.opt; }) || d.blocks.some(function (b) { return b.k === "a"; }); });
+  days.forEach(function (d) { d.blocks = d.blocks.filter(function (b) { return b.k !== "a"; }); });
+  var idx = CM_DAYS.filter(function (i) { return days[i] && ok.indexOf(days[i]) >= 0; });
+  ok.forEach(function (d) { if (idx.indexOf(d.idx) < 0) idx.push(d.idx); });
+  var m0 = iso(mon), min = CM_MIN[ph] || 15;
+  for (var n = 1; n <= Math.min(set.cmn, idx.length); n++) {
+    var cs = cmSession(ph, n), d = days[idx[n - 1]];
+    d.blocks.unshift({ k: "a", n: n, id: m0 + "-" + n, min: min, label: "Calcul mental, séance " + n + " : " + cs.title, title: cs.title, psy0: cs.psy0, ops: cs.ops, lv: cs.lv });
+  }
+}
+function cmBest(sid) { var b = null; Object.keys(S.m || {}).forEach(function (k) { var x = S.m[k]; if (x.sid === sid && (!b || x.c > b.c)) b = x; }); return b; }
 /* Ma semaine : échanges de jours, jours de repos choisis, temps maximal par jour. Les simulations PSY0 et les jours d'avant le programme ne bougent jamais. */
 function adaptWeek(days, set) {
   var locked = function (d) { return d.pre || (d.blocks.length && d.blocks[0].k === "s"); };
@@ -439,6 +461,7 @@ function adaptWeek(days, set) {
 function planWeekBase(mon, S) {
   var ph = phaseOf(mon), set = cfg(S), tpl = TP[ph], m0 = iso(mon);
   var days = tpl.map(function (d, i) { return { date: iso(addD(mon, i)), idx: i, ph: ph, title: d.t, blocks: d.b.map(function (b) { return Object.assign({}, b); }) }; });
+  applyCm(days, set, ph, mon);
   var fixed = 0, flex = 0;
   days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") flex += b.min; else if (!b.opt) fixed += b.min; }); });
   var f = 1, tgt = set.vol[ph];
@@ -647,6 +670,10 @@ async function makeFirebase() {
       }
     },
     logLogin: async function (uid, e) { var r = await F.getDoc(d("users", uid)), o = r.exists() ? r.data() : {}, cx = (o.cx || []).concat([e]).slice(-50); return F.setDoc(d("users", uid), { cx: cx, n: (o.n || 0) + 1, first: o.first || e.t }, { merge: true }); },
+    cmPublish: function (code, uid, o) { return F.setDoc(d("calclinks", code), Object.assign({ uid: uid }, o)); },
+    cmItems: async function (code) { var r = await F.getDocs(c("calclinks", code, "items")); return r.docs.map(function (x) { return Object.assign({ id: x.id }, x.data()); }); },
+    cmDelItem: function (code, id) { return F.deleteDoc(d("calclinks", code, "items", id)); },
+    cmUnlink: function (code) { return F.deleteDoc(d("calclinks", code)); },
     saveProfile: function (uid, o) { return F.setDoc(d("users", uid), o, { merge: true }); },
     getProfile: async function (uid) { var s = await F.getDoc(d("users", uid)); return s.exists() ? s.data() : null; },
     /* duo */
@@ -717,12 +744,28 @@ async function push() {
     var wk = weekMinutes(S, monday(t0));
     await B.saveProfile(user.uid, { name: cfg(S).name || user.name || "", email: user.email || "", last: Date.now(), wk: wk });
     await B.saveShared(user.uid, buildSummary(S, L, t0, cfg(S).name || user.name));
+    try { await publishCm(); } catch (e) {}
     syncMsg = "Synchronisé";
   } catch (e) { syncMsg = e && e.code === "permission-denied" ? "Règles Firebase à publier (voir FIREBASE.md)" : "Hors connexion : envoi plus tard"; }
   var el = $("syncmsg"); if (el) el.textContent = syncMsg;
 }
+function calcLast() { var m = 0; Object.keys(S.m || {}).forEach(function (k) { if (S.m[k].at > m) m = S.m[k].at; }); return m; }
+async function publishCm() {
+  var code = cfg(S).cml; if (!code || !B || !B.cmPublish || !user || offline) return;
+  var t = today(), sessions = [], done = [];
+  [0, 1].forEach(function (k) { planWeekBase(addD(monday(t), 7 * k), S).days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k !== "a") return; sessions.push({ id: b.id, day: d.date, n: b.n, title: b.title, psy0: b.psy0, ops: b.ops, level: b.lv, timer: b.min * 60 }); if (cmBest(b.id)) done.push(b.id); }); }); });
+  await B.cmPublish(code, user.uid, { sessions: sessions, done: done, at: Date.now() });
+}
+async function importCm() {
+  var code = cfg(S).cml; if (!code || !B || !B.cmItems || offline) return;
+  var items = await B.cmItems(code); if (!items.length) return;
+  S.m = Object.assign({}, S.m || {});
+  items.forEach(function (x) { S.m[x.id] = { sid: x.sid, at: x.at, c: x.c, t: x.t, ms: x.ms, tm: x.tm, u: Date.now() }; });
+  for (var i = 0; i < items.length; i++) { try { await B.cmDelItem(code, items[i].id); } catch (e) {} }
+  dirtyState = true; persist();
+}
 async function pull() {
-  if (!B || !user || pulling) return; pulling = true;
+  if (!B || !user || pulling) return; pulling = true; lastPull = Date.now();
   try {
     var rem = await B.loadAll(user.uid), RS = {};
     rem.results.forEach(function (x) { RS[x.id] = { id: x.id, t: x.t, sc: x.sc, st: x.st, at: x.at, s: x.s, u: x.u || 0, x: x.x ? 1 : 0 }; });
@@ -730,7 +773,9 @@ async function pull() {
     var merged = mergeState(S, remote);
     Object.keys(merged.r).forEach(function (k) { if (!RS[k] || RS[k].u < merged.r[k].u) dirtyR[k] = 1; });
     if (canon(stateDoc(merged)) !== canon(stateDoc(Object.assign(normState(rem.state))))) dirtyState = true;
-    S = merged; persist(); refreshL(); syncMsg = "Synchronisé";
+    S = merged; persist();
+    try { await importCm(); } catch (e) {}
+    refreshL(); syncMsg = "Synchronisé";
     if (dirtyState || Object.keys(dirtyR).length) schedulePush(); else push();
     await loadFriends();
   } catch (e) { syncMsg = e && e.code === "permission-denied" ? "Règles Firebase à publier (voir FIREBASE.md)" : "Hors connexion"; }
@@ -827,7 +872,13 @@ function blockHtml(b, date) {
     }).join("") + "</div></section>";
     return h;
   }
-  if (b.k === "a") return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + '</span></h3><a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir la séance ' + b.n + "</a></section>";
+  if (b.k === "a") {
+    var best = cmBest(b.id), lk = !!cfg(S).cml;
+    return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + "</span></h3>" +
+      (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " · " + hm(Math.round(best.ms / 60000)) + "</div>" :
+        '<p class="sub">À faire dans l\'appli Calcul mental (carte « Programme Cadets »). ' + (lk ? "Le résultat revient ici tout seul." : 'Lien non activé : <a href="#acct" data-go="acct">l\'activer dans Compte</a>.') + "</p>") +
+      '<a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir Calcul mental</a></section>';
+  }
   return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + (b.min ? hm(b.min) : "") + (b.opt ? " · facultatif" : "") + "</span></h3>" + (b.desc ? "<p>" + rich(b.desc) + "</p>" : "") + (b.url ? '<a class="btn sec sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Ouvrir Pilotest</a>' : "") + "</section>";
 }
 function vToday() {
@@ -875,7 +926,7 @@ function vWeek() {
   if (mon <= monday(t) && addD(mon, 6) >= START) h += reviewHtml(mon, t);
   h += '<div class="week">' + pl.days.map(function (d) {
     var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t);
-    var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + "</li>"; }).join("");
+    var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + (b.k === "a" && cmBest(b.id) ? " ✓" : "") + "</li>"; }).join("");
     return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + '</div></div><div><b>' + esc(d.title) + "</b>" + (d.moved ? ' <span class="sub">(échangé)</span>' : "") + (items ? "<ul>" + items + "</ul>" : "") + swapSel(pl, d) + '</div><div class="hm">' + (d.total ? hm(d.total) : "") + (dn ? '<br><span class="pill ok">' + hm(q.min) + " ✓</span>" : "") + "</div></div>";
   }).join("") + "</div>";
   return h;
@@ -964,6 +1015,15 @@ function reviewHtml(mon, t) {
   if (r.sim) h += '<div class="alert"><b>Simulation PSY0 le ' + dLong(pdate(r.sim.date)) + ".</b> Prépare le matériel et dors bien la veille.</div>";
   return h + "</section>";
 }
+function cmStatsHtml() {
+  var ks = Object.keys(S.m || {}).map(function (k) { return S.m[k]; }).sort(function (a, b) { return a.at - b.at; });
+  var h = '<section class="card"><h3>Calcul mental (appli Calcul mental)</h3>';
+  if (!ks.length) return h + '<p class="sub">' + (cfg(S).cml ? "Aucune séance reçue pour l'instant. Lance une séance dans Calcul mental : le résultat arrive ici." : "Lien non activé : active-le dans Compte, carte « Calcul mental ».") + "</p></section>";
+  var c = ks.reduce(function (s, x) { return s + x.c; }, 0), t = ks.reduce(function (s, x) { return s + x.t; }, 0), ms = ks.reduce(function (s, x) { return s + x.ms; }, 0);
+  h += '<div class="row"><div class="grow"><span class="sub">Séances</span><div style="font-size:22px">' + ks.length + '</div></div><div class="grow"><span class="sub">Réussite</span><div style="font-size:22px">' + (t ? Math.round(100 * c / t) : 0) + ' %</div></div><div class="grow"><span class="sub">Rythme</span><div style="font-size:22px">' + (ms ? fmtN(c / (ms / 60000), 1) : "–") + ' <span class="sub">justes par min</span></div></div></div>';
+  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Justes</th><th class="n">Réussite</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n">' + x.c + " / " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
+  return h;
+}
 function vStats() {
   var t = today(), obj = cfg(S).obj, h = '<header><div class="eyebrow">' + L.length + " résultat" + (L.length > 1 ? "s" : "") + '</div><h1>Statistiques</h1></header>';
   var tabs = [["tests", "Par test"], ["apt", "Aptitudes"], ["ens", "Ensembles"], ["train", "Entraînement"], ["prio", "Priorités"], ["prev", "Prévision"]];
@@ -972,7 +1032,7 @@ function vStats() {
   if (statsTab === "tests") return h + sTests(t, obj);
   if (statsTab === "apt") return h + sApt(latest, obj);
   if (statsTab === "ens") return h + sEns(latest, obj);
-  if (statsTab === "train") return h + sTrain(t);
+  if (statsTab === "train") return h + sTrain(t) + cmStatsHtml();
   if (statsTab === "prev") return h + sPrev(t, obj);
   return h + sPrio(t, latest);
 }
@@ -1050,7 +1110,6 @@ function sTrain(t) {
   post.push(function () { mk("cTrain", { type: "bar", data: { labels: weeks.map(function (m) { return dShort(m); }), datasets: [{ label: "Prévu (h)", data: plan.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--grey") }, { label: "Fait (h)", data: done.map(function (x) { return Math.round(x / 6) / 10; }), backgroundColor: cssv("--acc") }] }, options: { scales: { y: { beginAtZero: true, title: { display: true, text: "Heures" } } }, plugins: { legend: { position: "bottom" } } } }); });
   h += '<section class="card"><h3>Régularité</h3><div style="font-size:26px">' + frac(reg.d, reg.p) + ' <span class="sub">séances tenues sur séances prévues' + (reg.p ? " · " + Math.round(100 * reg.d / reg.p) + " %" : "") + "</span></div></section>";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Temps de tests réellement fait, contre le pourcentage que tu as choisi.</p><div class="scroll"><table class="t"><tr><th></th><th class="n">Choisi</th><th class="n">Réel</th></tr><tr><td>Air France</td><td class="n">' + set.split + ' %</td><td class="n">' + (rAF == null ? "–" : rAF + " %") + '</td></tr><tr><td>CUT-E</td><td class="n">' + (100 - set.split) + ' %</td><td class="n">' + (rAF == null ? "–" : 100 - rAF + " %") + "</td></tr></table></div></section>";
-  h += '<section class="card"><h3>Appli Calcul mental</h3><p class="sub">Les séances de calcul mental se font dans ' + link(CALC_URL, "ton appli Calcul mental") + " (bouton sur l'écran Accueil). Cette appli reste indépendante : aucune donnée n'est échangée.</p></section>";
   return h;
 }
 function calcHtml() {
@@ -1145,6 +1204,11 @@ function vAcct() {
   h += '<section class="card"><h3>Ma semaine</h3><p class="sub">Coche tes jours de repos et fixe, si tu veux, un temps maximal par jour. Le temps libre des tests est redistribué sur les autres jours. Les simulations PSY0 ne bougent pas.</p>' +
     DAYS.map(function (n, i) { return '<div class="row" style="align-items:center"><label class="grow"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> " + cap(n) + ' : repos</label><label class="f" style="width:150px;margin:0">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="sans limite" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") +
     '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
+  var cml = set.cml;
+  h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3><p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>" +
+    '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
+    (cml ? '<p>Lien actif. Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><div class="row"><button class="btn sec grow" data-act="cmcopy">Copier le code</button><button class="btn bad grow" data-act="cmunlink">Délier</button></div>' + (calcLast() ? '<p class="sub">Dernier résultat reçu : ' + fdt(calcLast()) + "</p>" : '<p class="sub">Aucun résultat reçu pour l\'instant.</p>') :
+      '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
   h += '<section class="card"><h3>Objectif de stanine</h3><label class="f">Stanine visé (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label></section>';
   h += '<section class="card"><h3>Importer mes résultats Pilotest</h3><p>Télécharge le CSV en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ", puis charge-le ici. Tu peux réimporter le fichier complet à chaque fois : un résultat déjà connu n'est jamais ajouté deux fois.</p><label class=\"btn\" style=\"cursor:pointer\">Choisir le fichier CSV<input id=\"csvFile\" type=\"file\" accept=\".csv,text/csv,text/plain\" hidden></label><details><summary>Ou coller le contenu du CSV</summary><textarea id=\"csvText\" placeholder=\"test,score,stanine,at\"></textarea><button class=\"btn sec\" data-act=\"csvpaste\">Importer le texte collé</button></details>" + repHtml() + "</section>";
   var unk = pending();
@@ -1351,6 +1415,9 @@ async function act(a, el) {
   if (a === "skipinst") { try { sessionStorage.setItem("pc.skipinst", "1"); } catch (e) {} return render(); }
   if (a === "copylink") { var u = location.href.split(/[?#]/)[0]; try { await navigator.clipboard.writeText(u); toast("Lien copié"); } catch (e) { prompt("Copie ce lien :", u); } return; }
   if (a === "doinst") { try { deferredInstall.prompt(); var ch = await deferredInstall.userChoice; if (ch && ch.outcome === "accepted") justInstalled = true; deferredInstall = null; } catch (e) {} return render(); }
+  if (a === "cmlink") { var cc = ""; try { var ar = new Uint8Array(24); crypto.getRandomValues(ar); for (var ci = 0; ci < 24; ci++) cc += (ar[ci] % 36).toString(36); } catch (e) { cc = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + "abcdefghijklmnop").slice(0, 24); } setSet({ cml: cc }); try { await publishCm(); } catch (e) {} return render(); }
+  if (a === "cmcopy") { try { await navigator.clipboard.writeText(cfg(S).cml); toast("Code copié"); } catch (e) { prompt("Copie ce code :", cfg(S).cml); } return; }
+  if (a === "cmunlink") { if (!confirm("Délier Calcul mental ? Les séances ne reviendront plus ici.")) return; var old = cfg(S).cml; setSet({ cml: "" }); try { if (B && B.cmUnlink) await B.cmUnlink(old); } catch (e) {} return render(); }
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
   if (a === "mvreset") { setSet({ mv: {} }); return; }
   if (a === "volreset") { setSet({ vol: {} }); return; }
@@ -1372,8 +1439,10 @@ async function act(a, el) {
   if (a === "admdel") { if (confirm("Supprimer les données de ce compte ? L'identifiant de connexion reste à supprimer dans la console Firebase (Authentication).")) { await B.deleteUser(el.dataset.id); toast("Données supprimées"); loadAdmin(); } return; }
 }
 
+var lastPull = 0;
 function bind() {
   var app = $("app");
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && user && Date.now() - lastPull > 20000) { lastPull = Date.now(); pull(); } });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("[data-act],[data-go],[data-stab],[data-theme],[data-pick],[data-stn],[data-auth],[data-test],[data-apt],#sheetBg");
     if (!t) return;
@@ -1393,6 +1462,7 @@ function bind() {
     var t = e.target;
     if (t.dataset.chk) { S.c[t.dataset.chk] = { v: t.checked, at: Date.now() }; return changed(); }
     if (t.dataset.share) { var sh = Object.assign({}, cfg(S).share); sh[t.dataset.share] = t.checked ? 1 : 0; return setSet({ share: sh }); }
+    if (t.hasAttribute && t.hasAttribute("data-cmn")) { setSet({ cmn: parseInt(t.value, 10) || 0 }); publishCm().catch(function () {}); return; }
     if (t.dataset.rest != null && t.dataset.rest !== "") { var wr = cfg(S).wk, rs = wr.rest.slice(); rs[+t.dataset.rest] = t.checked ? 1 : 0; return setSet({ wk: { rest: rs, cap: wr.cap } }); }
     if (t.dataset.cap != null && t.dataset.cap !== "") { var wc = cfg(S).wk, cp = wc.cap.slice(), v = parseInt(t.value, 10); cp[+t.dataset.cap] = v > 0 ? v : 0; return setSet({ wk: { rest: wc.rest, cap: cp } }); }
     if (t.dataset.mv) { if (!t.value) return; var mv = Object.assign({}, cfg(S).mv); Object.keys(mv).forEach(function (k) { if (k === t.dataset.mv || mv[k] === t.dataset.mv || k === t.value || mv[k] === t.value) delete mv[k]; }); mv[t.dataset.mv] = t.value; return setSet({ mv: mv }); }
@@ -1473,7 +1543,7 @@ async function boot() {
   B.onAuth(function (u) { if (u) startSession(u); else { user = null; render(); } });
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.PC_BACKEND) navigator.serviceWorker.register("sw.js").catch(function () {});
 }
-window.PC = { parseFrDate: parseFrDate, parseCsvText: parseCsvText, planImport: planImport, resolveTest: resolveTest, planWeekBase: planWeekBase, planWeek: planWeek, planDay: planDay, annotate: annotate, testStats: testStats, aptMeans: aptMeans, latestAsOf: latestAsOf, emptyState: emptyState, mergeState: mergeState, normName: normName, rid: rid, frac: frac, rich: rich, phaseOf: phaseOf, seriesBy: seriesBy, regularity: regularity, monday: monday, pdate: pdate, iso: iso, state: function () { return S; }, setState: function (s) { S = normState(s); refreshL(); }, getL: function () { return L; }, CAT: CAT };
+window.PC = { pull: pull, parseFrDate: parseFrDate, parseCsvText: parseCsvText, planImport: planImport, resolveTest: resolveTest, planWeekBase: planWeekBase, planWeek: planWeek, planDay: planDay, annotate: annotate, testStats: testStats, aptMeans: aptMeans, latestAsOf: latestAsOf, emptyState: emptyState, mergeState: mergeState, normName: normName, rid: rid, frac: frac, rich: rich, phaseOf: phaseOf, seriesBy: seriesBy, regularity: regularity, monday: monday, pdate: pdate, iso: iso, state: function () { return S; }, setState: function (s) { S = normState(s); refreshL(); }, getL: function () { return L; }, CAT: CAT };
 boot();
 })();
 </script>

@@ -15,6 +15,26 @@ service cloud.firestore {
       allow get: if isOwner(uid);
     }
 
+    // Lien avec l'appli Calcul mental : un document par compte, nommé par un code secret de 24 caractères.
+    // Calcul mental lit le plan avec ce code (sans pouvoir lister) et dépose ses résultats dans "items". Seul le propriétaire les lit et les supprime.
+    match /calclinks/{code} {
+      allow get: if code.size() >= 20;
+      allow create: if signedIn() && code.size() >= 20 && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      match /items/{id} {
+        allow create: if code.size() >= 20 && exists(/databases/$(database)/documents/calclinks/$(code))
+          && request.resource.data.keys().hasOnly(['sid', 'at', 'c', 't', 'ms', 'tm'])
+          && request.resource.data.sid is string && request.resource.data.sid.size() < 40
+          && request.resource.data.c is int && request.resource.data.t is int && request.resource.data.ms is int && request.resource.data.tm is int
+          && request.resource.data.at is int
+          && request.resource.data.c >= 0 && request.resource.data.t >= request.resource.data.c && request.resource.data.t <= 2000
+          && request.resource.data.ms >= 0 && request.resource.data.ms <= 7200000;
+        allow read, delete: if signedIn() && get(/databases/$(database)/documents/calclinks/$(code)).data.uid == request.auth.uid;
+      }
+    }
+
     // Une invitation : lisible par toute personne connectée qui a le code (20 caractères), créée et supprimée par son auteur.
     match /invites/{code} {
       allow get: if signedIn() && code.size() >= 16;
