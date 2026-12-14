@@ -1,12 +1,13 @@
 # Mes applis
 
-Trois petites applis web, toutes au même rang. Chacune s'ouvre par son lien et s'installe sur l'écran d'accueil.
+Quatre petites applis web, toutes au même rang. Chacune s'ouvre par son lien et s'installe sur l'écran d'accueil.
 
 | Appli | À quoi elle sert | Lien | Code |
 |---|---|---|---|
 | **Programme Cadets** | Entraînement quotidien aux tests Pilotest pour Air France Cadets (Psy0) et Ryanair (CUT-E), de décembre 2026 à septembre 2027 : programme par phases, planning de la semaine, statistiques, Duo avec un ami, import du CSV Pilotest. | [Ouvrir](https://lucas0904.github.io/Lucas-Debray/ProgrammeCadets/) | dossier `ProgrammeCadets/` de ce dépôt |
 | **Calcul mental** | Entraînement au calcul mental : choix des opérations et du niveau, défi du jour, duels entre amis, statistiques, séances du programme Cadets. | [Ouvrir](https://lucas0904.github.io/MathiasPuceau/) | dépôt [MathiasPuceau](https://github.com/Lucas0904/MathiasPuceau) |
 | **Gratte-moi** | Appli-cadeau personnelle : une carte à gratter par jour. | [Ouvrir](https://lucas0904.github.io/Lucas-Debray/04-decembre/) | dossier `04-decembre/` de ce dépôt (avec `admin/` et `push-worker/`) |
+| **Calculatrice DGAC** | Simulateur de calculatrice scientifique (trigonométrie en degrés, radians ou grades). | [Ouvrir](https://lucas0904.github.io/Lucas-Debray/calculatrice-dgac/) | dossier `calculatrice-dgac/` de ce dépôt |
 
 ## Liens entre applis
 
