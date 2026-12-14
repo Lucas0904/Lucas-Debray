@@ -965,7 +965,7 @@ function blockHtml(b, date) {
     var h = '<section class="blk ' + fam + '"><h3><span><span class="tag ' + fam + '">' + (fam === "cu" ? "CUT-E · Ryanair" : "Air France") + "</span> " + esc(THEME_NAME[b.th] + (b.th === "weak" ? " : " + APT[weakNow] : "")) + '</span><span class="sub">' + hm(b.min) + "</span></h3>";
     if (!b.tests || !b.tests.length) return h + '<p class="sub">Aucun test disponible pour ce thème.</p></section>';
     h += '<div class="tl">' + b.tests.map(function (t) {
-      return '<a class="test' + (t.done ? " done" : "") + '" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span class="ck">' + (t.done ? "✓" : "") + "</span><span>" + esc(t.name) + (t.en ? ' <span class="sub">(' + esc(t.en) + ")</span>" : "") + '</span><span class="m">~' + t.min + " min</span></a>";
+      return '<a class="test' + (t.done ? " done" : "") + '" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span class="ck">' + (t.done ? "✓" : "") + "</span><span>" + esc(t.name) + (t.en ? ' <span class="sub">(' + esc(t.en) + ")</span>" : "") + (t.fam === "entr" ? ' <span class="sub">· liste Entraînement de Pilotest</span>' : "") + '</span><span class="m">~' + t.min + " min</span></a>";
     }).join("") + "</div></section>";
     return h;
   }
