@@ -442,8 +442,8 @@ function mergeState(a, b) {
   a = normState(a); b = normState(b);
   return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp), m: mergeMap(a.m, b.m, "u") };
 }
-var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0, s: 0 }, cm: "", name: "", cmn: 2 };
-function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", cmn: s.cmn == null ? 2 : s.cmn, cml: s.cml || "", rm: Object.assign({ on: 0, h: "19:00", stag: 1, nd: 1 }, s.rm || {}), ao: s.ao || {}, wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
+var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0, s: 0 }, cm: "", name: "", cmn: 6 };
+function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", cmn: s.cmn == null ? DEF.cmn : s.cmn, cml: s.cml || "", rm: Object.assign({ on: 0, h: "19:00", stag: 1, nd: 1 }, s.rm || {}), ao: s.ao || {}, wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
 function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp, m: S.m || {} }; }
 
 /* ---------- Phases et séances types ---------- */
@@ -476,24 +476,60 @@ var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
 var r5 = function (x) { return Math.round(x / 5) * 5; };
 
 /* Séances de calcul mental faites dans l'appli Calcul mental : le nombre par semaine est choisi par l'utilisateur */
-var CM_OPS = { base: ["add", "sub", "mul", "div"], mixte: ["add", "sub", "mul", "div", "pct", "frac", "dec"], psy0: ["eq", "add", "sub", "mul", "div", "pct", "frac", "dec"] };
-var CM_MIN = { p1: 15, p2: 20, p3: 20, p4: 5, p5: 15 };
+/* Calcul mental : beaucoup de séances courtes (5 min), chacune sur une seule catégorie, en rotation. */
+var CATS = {
+  addsub: { name: "Additions et soustractions", ops: ["add", "sub"], par: 3 },
+  mul: { name: "Multiplications", ops: ["mul"], par: 5 },
+  div: { name: "Divisions", ops: ["div"], par: 6 },
+  frpct: { name: "Fractions et pourcentages", ops: ["frac", "pct"], par: 6 },
+  dec: { name: "Décimaux", ops: ["dec"], par: 6 },
+  sqconv: { name: "Carrés et grandeurs aviation", ops: ["sq", "conv"], par: 6 },
+  chain: { name: "Opérations longues", ops: ["chain"], par: 10 },
+  eq: { name: "Égalités à trou (PSY0)", ops: ["eq"], par: 8 },
+  intrus: { name: "Planches PSY0 (égalités fausses)", ops: [], psy0: 1, par: 12 }
+};
+var CAT_KEYS = Object.keys(CATS);
+var CM_ROT = ["addsub", "mul", "intrus", "div", "frpct", "eq", "dec", "chain", "intrus", "sqconv"];
+var CM_ROT_LIGHT = ["addsub", "mul", "intrus", "eq"];
+var CM_BUD = { p1: 30, p2: 40, p3: 40, p4: 10, p5: 30 }; /* minutes de calcul mental par semaine, réparties entre les séances */
+var CM_LV = { p1: 1, p2: 1, p3: 2, p4: 1, p5: 1 };
 var CM_DAYS = [0, 3, 1, 4, 2, 5];
-function cmSession(ph, n) {
-  var psy = n % 2 === 0;
-  if (psy) return { title: "Planches PSY0 (égalités fausses)", psy0: 1, ops: [], lv: 1 };
-  var A = { p1: ["Calcul de base", "base", 1], p2: ["Calcul mixte", "mixte", 2], p3: ["Conditions PSY0", "psy0", 2], p4: ["Rappel léger", "base", 1], p5: ["Calcul mixte", "mixte", 2] }[ph] || ["Calcul de base", "base", 1];
-  return { title: A[0], psy0: 0, ops: CM_OPS[A[1]], lv: A[2] };
+function cmWeekIdx(mon) { return Math.floor(dayDiff(START, mon) / 7); }
+function cmCat(ph, n, mon) {
+  var rot = ph === "p4" ? CM_ROT_LIGHT : CM_ROT, i = cmWeekIdx(mon) * 6 + (n - 1);
+  return rot[((i % rot.length) + rot.length) % rot.length];
 }
-function applyCm(days, set, ph, mon) {
+/* niveau d'une catégorie : niveau de la phase, +1 si les deux dernières séances sont réussies à 90 % ou plus, -1 si elles sont sous 70 % */
+function catStats(Sx) {
+  var o = {}; Object.keys((Sx && Sx.m) || {}).forEach(function (k) {
+    var x = Sx.m[k], c = catOfSid(x.sid); if (!c || !x.t) return; (o[c] = o[c] || []).push(x);
+  });
+  Object.keys(o).forEach(function (c) { o[c].sort(function (a, b) { return a.at - b.at; }); });
+  return o;
+}
+function catOfSid(sid) {
+  var m = /^(\d{4}-\d{2}-\d{2})-(\d+)$/.exec(String(sid || "")); if (!m) return null;
+  var mon = pdate(m[1]); return cmCat(phaseOf(mon), +m[2], mon);
+}
+function catLevel(Sx, cat, base) {
+  var l = (catStats(Sx)[cat] || []).slice(-2); if (l.length < 2) return base;
+  var acc = l.map(function (x) { return x.c / x.t; }), lv = base;
+  if (acc[0] >= .9 && acc[1] >= .9) lv = base + 1; else if (acc[0] < .7 && acc[1] < .7) lv = base - 1;
+  return clamp(lv, 0, 3);
+}
+function cmSession(ph, n, mon, Sx) {
+  var c = cmCat(ph, n, mon), k = CATS[c], lv = catLevel(Sx, c, CM_LV[ph] || 1);
+  return { cat: c, title: k.name, psy0: k.psy0 ? 1 : 0, ops: k.ops, lv: k.psy0 ? 1 : lv };
+}
+function applyCm(days, set, ph, mon, Sx) {
   var ok = days.filter(function (d) { return d.blocks.some(function (b) { return !b.opt; }) || d.blocks.some(function (b) { return b.k === "a"; }); });
   days.forEach(function (d) { d.blocks = d.blocks.filter(function (b) { return b.k !== "a"; }); });
   var idx = CM_DAYS.filter(function (i) { return days[i] && ok.indexOf(days[i]) >= 0; });
   ok.forEach(function (d) { if (idx.indexOf(d.idx) < 0) idx.push(d.idx); });
-  var m0 = iso(mon), min = CM_MIN[ph] || 15;
-  for (var n = 1; n <= Math.min(set.cmn, idx.length); n++) {
-    var cs = cmSession(ph, n), d = days[idx[n - 1]];
-    d.blocks.unshift({ k: "a", n: n, id: m0 + "-" + n, min: min, label: "Calcul mental, séance " + n + " : " + cs.title, title: cs.title, psy0: cs.psy0, ops: cs.ops, lv: cs.lv });
+  var m0 = iso(mon), cnt = Math.min(set.cmn, idx.length, ph === "p4" ? 2 : 6), bud = CM_BUD[ph] || 30, base = cnt ? Math.floor(bud / cnt) : 0, extra = cnt ? bud - base * cnt : 0;
+  for (var n = 1; n <= cnt; n++) {
+    var min = base + (n <= extra ? 1 : 0), cs = cmSession(ph, n, mon, Sx), d = days[idx[n - 1]];
+    d.blocks.unshift({ k: "a", n: n, id: m0 + "-" + n, min: min, label: "Calcul mental, séance " + n + " : " + cs.title, title: cs.title, cat: cs.cat, psy0: cs.psy0, ops: cs.ops, lv: cs.lv });
   }
 }
 function cmBest(sid) { var b = null; Object.keys(S.m || {}).forEach(function (k) { var x = S.m[k]; if (x.sid === sid && (!b || x.c > b.c)) b = x; }); return b; }
@@ -533,7 +569,7 @@ function adaptWeek(days, set) {
 function planWeekBase(mon, S) {
   var ph = phaseOf(mon), set = cfg(S), tpl = TP[ph], m0 = iso(mon);
   var days = tpl.map(function (d, i) { return { date: iso(addD(mon, i)), idx: i, ph: ph, title: d.t, blocks: d.b.map(function (b) { return Object.assign({}, b); }) }; });
-  applyCm(days, set, ph, mon);
+  applyCm(days, set, ph, mon, S);
   var fixed = 0, flex = 0;
   days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") flex += b.min; else if (!b.opt) fixed += b.min; }); });
   var f = 1, tgt = set.vol[ph];
@@ -1001,7 +1037,7 @@ function progSettings() {
     '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
   var cml = set.cml;
   h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3><p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>" +
-    '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
+    '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
     (cml ? '<p>Lien actif. Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><div class="row"><button class="btn sec grow" data-act="cmcopy">Copier le code</button><button class="btn bad grow" data-act="cmunlink">Délier</button></div>' + (calcLast() ? '<p class="sub">Dernier résultat reçu : ' + fdt(calcLast()) + "</p>" : '<p class="sub">Aucun résultat reçu pour l\'instant.</p>') :
       '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
   h += '<section class="card"><h3>Objectifs de stanine</h3><label class="f">Objectif global (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label><p class="sub">Un objectif par aptitude, si tu veux. Vide : l\'objectif global.</p><div class="grid2">' + APT_KEYS.map(function (a) { return '<label class="f">' + APT[a] + '<input type="number" min="1" max="9" data-ao="' + a + '" placeholder="' + set.obj + '" value="' + (set.ao[a] || "") + '"></label>'; }).join("") + "</div></section>";
@@ -1124,6 +1160,14 @@ function cmStatsHtml() {
   if (!ks.length) return h + '<p class="sub">' + (cfg(S).cml ? "Aucune séance reçue pour l'instant. Lance une séance dans Calcul mental : le résultat arrive ici." : "Lien non activé : active-le dans Semaine, Régler mon programme, carte « Calcul mental ».") + "</p></section>";
   var c = ks.reduce(function (s, x) { return s + x.c; }, 0), t = ks.reduce(function (s, x) { return s + x.t; }, 0), ms = ks.reduce(function (s, x) { return s + x.ms; }, 0);
   h += '<div class="row"><div class="grow"><span class="sub">Séances</span><div style="font-size:22px">' + ks.length + '</div></div><div class="grow"><span class="sub">Réussite</span><div style="font-size:22px">' + (t ? Math.round(100 * c / t) : 0) + ' %</div></div><div class="grow"><span class="sub">Rythme</span><div style="font-size:22px">' + (ms ? fmtN(c / (ms / 60000), 1) : "–") + ' <span class="sub">justes par min</span></div></div></div>';
+  var cs = catStats(S), crow = CAT_KEYS.filter(function (c) { return cs[c]; }).map(function (c) {
+    var l = cs[c], cc = l.reduce(function (z, x) { return z + x.c; }, 0), tt = l.reduce(function (z, x) { return z + x.t; }, 0), mm = l.reduce(function (z, x) { return z + x.ms; }, 0);
+    var acc = tt ? Math.round(100 * cc / tt) : 0, pace = cc ? mm / cc / 1000 : 0, par = CATS[c].par;
+    var tr = ""; if (l.length >= 4) { var h2 = Math.floor(l.length / 2), a1 = avg(l.slice(0, h2).map(function (x) { return x.c / x.t; })), a2 = avg(l.slice(h2).map(function (x) { return x.c / x.t; })); tr = a2 - a1 > .03 ? " ↑" : a2 - a1 < -.03 ? " ↓" : " →"; }
+    var lab = acc >= 90 && pace <= par ? ["Maîtrisé", "ok"] : acc >= 75 ? ["Solide", "ok"] : ["À travailler", "warn"];
+    return "<tr><td>" + CATS[c].name + '</td><td class="n">' + l.length + '</td><td class="n">' + acc + " %" + tr + '</td><td class="n">' + (pace ? pace.toFixed(1).replace(".", ",") + " s" : "–") + '</td><td><span class="pill ' + lab[1] + '">' + lab[0] + "</span></td></tr>";
+  });
+  if (crow.length) h += '<h3>Évaluation par catégorie</h3><div class="scroll"><table class="t"><tr><th>Catégorie</th><th class="n">Séances</th><th class="n">Réussite</th><th class="n">Par calcul</th><th>Niveau</th></tr>' + crow.join("") + '</table></div><p class="sub">« Maîtrisé » : au moins 90 % de réussite avec un rythme sous la cible de la catégorie. Après deux séances à 90 % ou plus, la catégorie passe au niveau au-dessus ; sous 70 % deux fois de suite, elle redescend.</p>';
   h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Justes</th><th class="n">Réussite</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n">' + x.c + " / " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
   return h;
 }
