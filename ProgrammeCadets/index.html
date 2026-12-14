@@ -443,7 +443,7 @@ function mergeState(a, b) {
   return { c: mergeMap(a.c, b.c, "at"), d: mergeMap(a.d, b.d, "at"), k: mergeMap(a.k, b.k, "at"), set: newer(a.set, b.set, "at"), r: mergeMap(a.r, b.r, "u"), imp: Math.max(a.imp, b.imp), m: mergeMap(a.m, b.m, "u") };
 }
 var DEF = { split: 70, vol: {}, obj: 7, share: { h: 0, r: 0, a: 0, p: 0, s: 0 }, cm: "", name: "", cmn: 2 };
-function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", cmn: s.cmn == null ? 2 : s.cmn, cml: s.cml || "", wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
+function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? DEF.split : s.split, vol: s.vol || {}, obj: s.obj || DEF.obj, share: Object.assign({}, DEF.share, s.share || {}), cm: s.cm || "", name: s.name || "", cmn: s.cmn == null ? 2 : s.cmn, cml: s.cml || "", rm: Object.assign({ on: 0, h: "19:00", stag: 1, nd: 1 }, s.rm || {}), ao: s.ao || {}, wk: { rest: (s.wk && s.wk.rest) || [], cap: (s.wk && s.wk.cap) || [] }, mv: s.mv || {} }; }
 function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp, m: S.m || {} }; }
 
 /* ---------- Phases et séances types ---------- */
@@ -965,6 +965,8 @@ function vToday() {
   if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Compte</a>.</div>';
   var unk = pending();
   if (unk.length) h += '<div class="alert"><b>' + unk.length + " test" + (unk.length > 1 ? "s" : "") + ' à classer.</b> <a href="#acct" data-go="acct">Choisir la famille et l\'aptitude</a>.</div>';
+  if (rmDue()) h += '<div class="alert"><b>Rappel :</b> ta séance du jour n\'est pas encore faite.</div>';
+  var sg = stagApts(); if (sg.length) h += '<div class="alert"><b>Stagnation :</b> ' + sg.map(function (a) { return APT[a]; }).join(", ") + ' ne progresse plus. <a href="#stats" data-go="stats">Voir les prévisions</a>.</div>';
   h += '<section class="card now"><span class="tag cur">Séance du jour</span><h2>' + esc(d.title) + (d.total ? ' · ' + hm(d.total) : "") + "</h2>";
   if (!d.blocks.length) h += '<p>' + (d.pre ? "Le programme n'a pas encore commencé." : "Jour de repos. Dors bien, la progression se fait aussi pendant les pauses.") + "</p>";
   else h += d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("");
@@ -1002,7 +1004,15 @@ function progSettings() {
     '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
     (cml ? '<p>Lien actif. Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><div class="row"><button class="btn sec grow" data-act="cmcopy">Copier le code</button><button class="btn bad grow" data-act="cmunlink">Délier</button></div>' + (calcLast() ? '<p class="sub">Dernier résultat reçu : ' + fdt(calcLast()) + "</p>" : '<p class="sub">Aucun résultat reçu pour l\'instant.</p>') :
       '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
-  h += '<section class="card"><h3>Objectif de stanine</h3><label class="f">Stanine visé (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label></section>';
+  h += '<section class="card"><h3>Objectifs de stanine</h3><label class="f">Objectif global (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label><p class="sub">Un objectif par aptitude, si tu veux. Vide : l\'objectif global.</p><div class="grid2">' + APT_KEYS.map(function (a) { return '<label class="f">' + APT[a] + '<input type="number" min="1" max="9" data-ao="' + a + '" placeholder="' + set.obj + '" value="' + (set.ao[a] || "") + '"></label>'; }).join("") + "</div></section>";
+  var rm = set.rm, np = typeof Notification !== "undefined" ? Notification.permission : "denied";
+  h += '<section class="card"><h3>Rappels</h3><p class="sub">Un rappel quotidien pour ta séance. Il s\'affiche en haut de l\'écran Accueil dès l\'heure choisie, et en notification du téléphone ou de l\'ordinateur quand l\'appli est ouverte ou en arrière-plan.</p>' +
+    '<label class="chk"><input type="checkbox" data-rm="on"' + (rm.on ? " checked" : "") + "> <span>Activer le rappel quotidien</span></label>" +
+    '<label class="f">Heure du rappel<input type="time" data-rm="h" value="' + esc(rm.h) + '"></label>' +
+    '<label class="chk"><input type="checkbox" data-rm="nd"' + (rm.nd ? " checked" : "") + "> <span>Seulement si la séance du jour n'est pas faite</span></label>" +
+    '<label class="chk"><input type="checkbox" data-rm="stag"' + (rm.stag ? " checked" : "") + "> <span>M'alerter quand une aptitude stagne</span></label>" +
+    (rm.on && np !== "granted" ? '<button class="btn sec sm" data-act="notifperm">' + (np === "denied" ? "Notifications bloquées : autorise-les dans les réglages du navigateur" : "Autoriser les notifications") + "</button>" : "") + "</section>";
+
   return h;
 }
 function vWeek() {
@@ -1072,12 +1082,12 @@ function fcLine(f) {
   return "Objectif vers le <b>" + dLong(f.date) + "</b> · " + (f.st === "ok" ? '<span style="color:var(--ok)">dans les temps</span>' : '<span style="color:var(--warn)">environ ' + Math.ceil(f.late / 7) + " sem. après le PSY0</span>");
 }
 function sPrev(t, obj) {
-  var from = iso(START), mk0 = function (fn) { return forecast(seriesBy(L, fn, from), obj, t); };
+  var from = iso(START), ao = cfg(S).ao, mk0 = function (fn, o) { return forecast(seriesBy(L, fn, from), o || obj, t); };
   var g = mk0(function (lt) { var x = setMean(lt); return x ? x.mean : null; });
   var h = '<section class="card now"><h3>Objectif global : stanine ' + obj + '</h3><p>' + fcLine(g) + "</p>" + (g.cur != null ? '<p class="sub">Moyenne actuelle ' + fmtN(g.cur) + (g.sl ? " · " + sgn(g.sl * 30, 2) + " stanine par mois" : "") + "</p>" : "") +
     '<p class="sub">Estimation indicative : elle suppose que tu gardes le même rythme et le même type d\'entraînement. Elle se précise à chaque import.</p></section>';
-  var rows = APT_KEYS.map(function (a) { return [a, mk0(function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; })]; }).filter(function (r) { return r[1].st !== "data" || r[1].n > 0; });
-  if (rows.length) h += '<section class="card"><h3>Par aptitude</h3><div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th>Prévision</th></tr>' + rows.map(function (r) { return "<tr><td>" + APT[r[0]] + '</td><td class="n">' + (r[1].cur != null ? fmtN(r[1].cur) : "–") + "</td><td>" + fcLine(r[1]) + "</td></tr>"; }).join("") + "</table></div></section>";
+  var rows = APT_KEYS.map(function (a) { return [a, mk0(function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; }, ao[a])]; }).filter(function (r) { return r[1].st !== "data" || r[1].n > 0; });
+  if (rows.length) h += '<section class="card"><h3>Par aptitude</h3><div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th>Prévision</th></tr>' + rows.map(function (r) { return "<tr><td>" + APT[r[0]] + (ao[r[0]] ? ' <span class="pill">objectif ' + ao[r[0]] + "</span>" : "") + '</td><td class="n">' + (r[1].cur != null ? fmtN(r[1].cur) : "–") + "</td><td>" + fcLine(r[1]) + "</td></tr>"; }).join("") + "</table></div></section>";
   return h;
 }
 /* ---------- Bilan de la semaine ---------- */
@@ -1295,6 +1305,7 @@ function vAcct() {
     var opts = [["psy0|actuel", "Psy0 · actuel"], ["psy0|ancien", "Psy0 · plus posé"], ["entr|entr", "Entraînement"], ["psy1|actuel", "Psy1"], ["cute|actuel", "CUT-E (Ryanair)"]];
     return '<div class="blk fx" data-cls="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><label class="f">Famille<select data-cf>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (x.fam === "cute" && o[0] === "cute|actuel" ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></label><div class="chips">' + APT_KEYS.map(function (a) { return '<button data-apt="' + a + '" aria-pressed="false">' + APT[a] + "</button>"; }).join("") + '</div><button class="btn sm" data-act="saveclass">Enregistrer</button></div>';
   }).join("") + "</section>";
+  h += '<section class="card"><h3>Exporter mes données</h3><p class="sub">Garde une copie de ton entraînement.</p><div class="row"><button class="btn sec grow" data-act="exportcsv">Mes résultats (CSV)</button><button class="btn sec grow" data-act="exportjson">Tout (JSON)</button></div></section>';
   h += '<section class="card"><h3>Mot de passe et connexion</h3><div class="row"><button class="btn sec grow" data-act="pwreset">Recevoir un e-mail de changement de mot de passe</button><button class="btn bad grow" data-act="logout">Me déconnecter</button></div><p class="sync" id="syncmsg">' + esc(syncMsg) + '</p></section>';
   h += '<section class="card"><details><summary>Tests connus et correspondance des noms</summary><div class="scroll"><table class="t"><tr><th>Test Pilotest</th><th>Nom anglais</th><th>Famille</th><th>Aptitude</th><th>Statut</th></tr>' + CAT.map(function (x) { return "<tr><td>" + esc(x.disp) + "</td><td>" + (x.f === "cute" && x.fr ? esc(x.n) : "") + "</td><td>" + FAM[x.f] + "</td><td>" + x.a.map(function (a) { return APT[a]; }).join(", ") + "</td><td>" + STATUS[x.s] + "</td></tr>"; }).join("") + '</table></div><p class="sub">Les noms CUT-E en français se complètent avec tes prochains exports.</p></details><details><summary>Informations techniques</summary><p class="sub">Identifiant de compte (pour la page admin) :</p><code class="k">' + esc(user.uid) + "</code></details></section>";
   if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
@@ -1367,6 +1378,37 @@ function readSheet() {
 
 /* ---------- Rendu général et événements ---------- */
 function natTotal(p) { return TP[p].reduce(function (s, d) { return s + d.b.reduce(function (a, b) { return a + (b.opt ? 0 : b.min); }, 0); }, 0); }
+function dlText(name, txt, type) {
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + txt], { type: type + ";charset=utf-8" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+/* ---------- Rappels ---------- */
+var rmTimer = null;
+function rmDue(now) {
+  var rm = cfg(S).rm; if (!rm.on || !user) return false;
+  var t = today(), d = planWeek(monday(t), S, L, t).days[(t.getDay() + 6) % 7]; if (!d.planned) return false;
+  var hh = String(rm.h || "19:00").split(":"), at = new Date(t.getFullYear(), t.getMonth(), t.getDate(), (isNaN(+hh[0]) ? 19 : +hh[0]), (+hh[1] || 0));
+  if ((now || new Date()) < at) return false;
+  if (rm.nd) { var e = S.d[iso(t)]; if (e && !e.x) return false; }
+  return true;
+}
+function stagApts() {
+  if (!cfg(S).rm.stag || !L.length) return [];
+  var from = iso(START), ao = cfg(S).ao, o = cfg(S).obj, t = today();
+  return APT_KEYS.filter(function (a) { var f = forecast(seriesBy(L, function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; }, from), ao[a] || o, t); return f.st === "flat"; });
+}
+function schedRm() {
+  clearTimeout(rmTimer); var rm = cfg(S).rm; if (!rm.on || !user) return;
+  var hh = String(rm.h).split(":"), n = new Date(), at = new Date(n.getFullYear(), n.getMonth(), n.getDate(), (isNaN(+hh[0]) ? 19 : +hh[0]), (+hh[1] || 0)), ms = at - n;
+  if (ms <= 0 || ms > 864e5) return;
+  rmTimer = setTimeout(function () {
+    render(); if (!rmDue()) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      var ttl = "Ta séance du jour t'attend", opt = { body: "Programme Cadets", icon: "icon-v2.svg", tag: "pc-rappel" };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(ttl, opt); }).catch(function () { try { new Notification(ttl, opt); } catch (e) {} });
+      else try { new Notification(ttl, opt); } catch (e) {}
+    }
+  }, ms + 500);
+}
 function dl(name, obj) {
   var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
@@ -1453,6 +1495,7 @@ function render() {
   }).join("") + "</nav>";
   app.innerHTML = '<main class="wrap">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
   post.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
+  schedRm();
 }
 function go(v) { view = v; sheet = null; render(); window.scrollTo(0, 0); if (v === "admin" && !adminUsers) loadAdmin(); }
 async function loadAdmin() { try { adminUsers = (await B.listUsers()).sort(function (a, b) { return (b.last || 0) - (a.last || 0); }); } catch (e) { adminUsers = []; toast("Lecture impossible : règles Firestore ?"); } render(); }
@@ -1500,6 +1543,9 @@ async function act(a, el) {
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
   if (a === "mvreset") { setSet({ mv: {} }); return; }
   if (a === "volreset") { setSet({ vol: {} }); return; }
+  if (a === "notifperm") { try { await Notification.requestPermission(); } catch (e) {} schedRm(); return render(); }
+  if (a === "exportcsv") { var rows = L.map(function (r) { return [r.t, r.sc, r.st, r.at, r.rt.fam, r.rt.apts.join("+")].map(function (x) { return '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"'; }).join(","); }); dlText("resultats-pilotest.csv", "test,score,stanine,date,famille,aptitudes\n" + rows.join("\n"), "text/csv"); return; }
+  if (a === "exportjson") { dl("programme-cadets.json", { exporte: new Date().toISOString(), etat: stateDoc(S) }); return; }
   if (a === "pwreset") { try { await B.reset(user.email); toast("E-mail envoyé"); } catch (e) { toast(authError(e)); } return; }
   if (a === "logout") { try { await B.signOut(); } catch (e) {} user = null; LSset("pc.last", ""); S = emptyState(); L = []; return render(); }
   if (a === "mkinv") { var c = rnd(20); try { await B.createInvite(user.uid, c, cfg(S).name || user.name); LSset("pc.inv." + user.uid, c); render(); } catch (e) { toast("Création impossible : règles Firebase ?"); } return; }
@@ -1549,6 +1595,8 @@ function bind() {
     if (t.id === "selTest") { statTest = t.value; return render(); }
     if (t.id === "testUrl") { var rt = (byTest(L)[statTest] || [])[0]; if (rt) { S.k[statTest] = Object.assign({}, S.k[statTest], { url: t.value.trim(), at: Date.now() }); changed(); toast("Lien mémorisé"); } return; }
     if (t.id === "split") return setSet({ split: +t.value });
+    if (t.dataset.rm) { var rr = Object.assign({}, cfg(S).rm), kk = t.dataset.rm; rr[kk] = (kk === "h") ? (t.value || "19:00") : (t.checked ? 1 : 0); setSet({ rm: rr }); if (kk === "on" && t.checked && typeof Notification !== "undefined" && Notification.permission === "default") { try { Notification.requestPermission().then(function () { render(); schedRm(); }); } catch (e) {} } schedRm(); return; }
+    if (t.dataset.ao) { var ao = Object.assign({}, cfg(S).ao), av = parseInt(t.value, 10); if (av >= 1 && av <= 9) ao[t.dataset.ao] = av; else delete ao[t.dataset.ao]; return setSet({ ao: ao }); }
     if (t.id === "obj") { var o = clamp(parseInt(t.value, 10) || 7, 1, 9); return setSet({ obj: o }); }
     if (t.id === "fName") return setSet({ name: t.value.trim() });
     if (t.id === "csvFile" && t.files[0]) { t.files[0].text().then(function (tx) { applyImport(tx); }); t.value = ""; return; }
@@ -1622,7 +1670,7 @@ async function boot() {
   B.onAuth(function (u) { if (u) startSession(u); else { user = null; render(); } });
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.PC_BACKEND) navigator.serviceWorker.register("sw.js").catch(function () {});
 }
-window.PC = { pull: pull, parseFrDate: parseFrDate, parseCsvText: parseCsvText, planImport: planImport, resolveTest: resolveTest, planWeekBase: planWeekBase, planWeek: planWeek, planDay: planDay, annotate: annotate, testStats: testStats, aptMeans: aptMeans, latestAsOf: latestAsOf, emptyState: emptyState, mergeState: mergeState, normName: normName, rid: rid, frac: frac, rich: rich, phaseOf: phaseOf, seriesBy: seriesBy, regularity: regularity, monday: monday, pdate: pdate, iso: iso, state: function () { return S; }, setState: function (s) { S = normState(s); refreshL(); }, getL: function () { return L; }, CAT: CAT };
+window.PC = { pull: pull, rmDue: rmDue, cfgNow: function () { return cfg(S); }, parseFrDate: parseFrDate, parseCsvText: parseCsvText, planImport: planImport, resolveTest: resolveTest, planWeekBase: planWeekBase, planWeek: planWeek, planDay: planDay, annotate: annotate, testStats: testStats, aptMeans: aptMeans, latestAsOf: latestAsOf, emptyState: emptyState, mergeState: mergeState, normName: normName, rid: rid, frac: frac, rich: rich, phaseOf: phaseOf, seriesBy: seriesBy, regularity: regularity, monday: monday, pdate: pdate, iso: iso, state: function () { return S; }, setState: function (s) { S = normState(s); refreshL(); }, getL: function () { return L; }, CAT: CAT };
 boot();
 })();
 </script>
