@@ -1180,10 +1180,8 @@ function sTests(t, obj) {
     var cols = list.map(function (r) { return old(r) ? cssv("--grey") : cssv("--acc"); }), line = st.n >= 3;
     mk("cTest", { type: "line", data: { labels: list.map(function (r) { return dayLabel(r.at) + " " + r.at.slice(11); }), datasets: [
       { label: "Stanine", data: list.map(function (r) { return r.st; }), yAxisID: "y", borderColor: cssv("--acc"), pointBackgroundColor: cols, pointBorderColor: cols, pointRadius: 5, showLine: line, tension: 0 },
-      { label: "Score (%)", data: list.map(function (r) { return r.sc; }), yAxisID: "y2", borderColor: cssv("--cu"), pointBackgroundColor: cssv("--cu"), pointStyle: "rectRot", pointRadius: 4, showLine: line, borderDash: [2, 3], tension: 0 },
-      { label: "Moyenne glissante (3)", data: st.rollSeries, yAxisID: "y", borderColor: cssv("--ok"), borderDash: [6, 4], pointRadius: 0 },
-      { label: "Objectif " + obj, data: list.map(function () { return obj; }), yAxisID: "y", borderColor: cssv("--warn"), borderDash: [3, 5], pointRadius: 0, borderWidth: 1.5 }].filter(function (d) { return line || d.label.indexOf("Moyenne") < 0; }) },
-      options: { scales: { y: stanPts(), y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: "Score (%)" } }, x: { ticks: { maxRotation: 50, autoSkip: true } } }, plugins: { legend: { position: "bottom" } } } });
+      { label: "Objectif " + obj, data: list.map(function () { return obj; }), yAxisID: "y", borderColor: cssv("--warn"), pointRadius: 0, borderWidth: 2 }] },
+      options: { scales: { y: stanPts(), x: { ticks: { maxRotation: 50, autoSkip: true } } }, plugins: { legend: { position: "bottom" } } } });
   });
   return h;
 }
