@@ -107,6 +107,15 @@ export default {
         await env.SUBS.put(key, JSON.stringify(rec));
         return json({ ok: true });
       }
+      if (url.pathname === "/test" && req.method === "POST") {
+        const id = String((await req.json()).id || ""); if (!ID_RE.test(id)) return json({ error: "id" }, 400);
+        const raw = await env.SUBS.get("sub:" + id); if (!raw) return json({ error: "inconnu" }, 404);
+        if (await env.SUBS.get("t:" + id)) return json({ error: "trop vite" }, 429);
+        await env.SUBS.put("t:" + id, "1", { expirationTtl: 60 });
+        await env.SUBS.put("last:" + id, JSON.stringify({ title: "Notification de test", body: "Ça marche : les rappels arriveront ici." }), { expirationTtl: 3600 });
+        let st = 0; try { st = await push(env, JSON.parse(raw)); } catch (e) { st = -1; }
+        return json({ ok: st >= 200 && st < 300, status: st });
+      }
       if (url.pathname === "/unsub" && req.method === "POST") {
         const id = String((await req.json()).id || ""); if (!ID_RE.test(id)) return json({ error: "id" }, 400);
         await env.SUBS.delete("sub:" + id); await env.SUBS.delete("last:" + id); return json({ ok: true });

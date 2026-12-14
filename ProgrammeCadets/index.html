@@ -1076,7 +1076,7 @@ function setRappels() {
     '<label class="f">Heure du rappel<input type="time" data-rm="h" value="' + esc(rm.h) + '"></label>' +
     '<label class="chk"><input type="checkbox" data-rm="nd"' + (rm.nd ? " checked" : "") + "> <span>Seulement si la séance du jour n'est pas faite</span></label>" +
     '<label class="chk"><input type="checkbox" data-rm="stag"' + (rm.stag ? " checked" : "") + "> <span>M'alerter quand une aptitude stagne</span></label>" +
-    '<p class="sub" id="pushStatus">' + pushStatusHtml() + "</p>" + (rm.on && np !== "granted" ? '<button class="btn sec sm" data-act="notifperm">' + (np === "denied" ? "Notifications bloquées : autorise-les dans les réglages du navigateur" : "Autoriser les notifications") + "</button>" : "") + "</section>";
+    '<p class="sub" id="pushStatus">' + pushStatusHtml() + "</p>" + (rm.on && np === "granted" ? '<button class="btn sec sm" data-act="pushtest">Envoyer une notification de test maintenant</button>' : "") + (rm.on && np !== "granted" ? '<button class="btn sec sm" data-act="notifperm">' + (np === "denied" ? "Notifications bloquées : autorise-les dans les réglages du navigateur" : "Autoriser les notifications") + "</button>" : "") + "</section>";
 
   return h;
 }
@@ -1657,6 +1657,12 @@ async function act(a, el) {
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
   if (a === "mvreset") { setSet({ mv: {} }); return; }
   if (a === "volreset") { setSet({ vol: {} }); return; }
+  if (a === "pushtest") {
+    try { await pushSync(); var r = await fetch(PUSH_WORKER + "/test", { method: "POST", body: JSON.stringify({ id: deviceId() }) }), j = await r.json();
+      toast(j.ok ? "Test envoyé : la notification arrive dans quelques secondes" : j.error === "trop vite" ? "Attends une minute avant un nouveau test" : j.error === "inconnu" ? "Le serveur ne te connaît pas encore : réactive le rappel" : "Le serveur n'a pas pu envoyer (code " + (j.status || "?") + ")");
+    } catch (e) { toast("Serveur injoignable"); }
+    return;
+  }
   if (a === "notifperm") { try { await Notification.requestPermission(); } catch (e) {} schedRm(); pushSync().catch(function () {}); return render(); }
   if (a === "exportcsv") { var rows = L.map(function (r) { return [r.t, r.sc, r.st, r.at, r.rt.fam, r.rt.apts.join("+")].map(function (x) { return '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"'; }).join(","); }); dlText("resultats-pilotest.csv", "test,score,stanine,date,famille,aptitudes\n" + rows.join("\n"), "text/csv"); return; }
   if (a === "exportjson") { dl("programme-cadets.json", { exporte: new Date().toISOString(), etat: stateDoc(S) }); return; }
