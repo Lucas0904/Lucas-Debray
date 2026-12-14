@@ -69,7 +69,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
   const cmn = await pg.evaluate(() => { const o = {}; [0, 1, 2, 3, 5].forEach(n => { const S = PC.emptyState(); S.set = { at: 1, cmn: n }; o[n] = PC.planWeekBase(PC.pdate("2027-01-11"), S).days.reduce((c, d) => c + d.blocks.filter(b => b.k === "a").length, 0); }); return o; });
   ok(cmn[0] === 0 && cmn[1] === 1 && cmn[2] === 2 && cmn[3] === 3 && cmn[5] === 5, "séances de calcul mental par semaine : le nombre choisi est respecté");
   console.log("  volumes :", JSON.stringify(r3.tot), "répartition :", JSON.stringify(r3.res));
-  ok(r3.tot["2027-01-04"] === 360 && r3.tot["2027-03-29"] === 425 && r3.tot["2027-06-14"] === 340, "volumes : phase 1 = 6 h, phase 2 = 7 h 05, phase 3 = 5 h 40");
+  ok(r3.tot["2027-01-04"] === 360 && r3.tot["2027-03-29"] === 360 && r3.tot["2027-06-14"] === 360 && r3.tot["2027-08-16"] === 360, "une seule phase : 6 h par semaine par défaut, tout au long du programme");
   ok(r3.res[100][1] === 0 && r3.res[0][0] === 0 && r3.res[70][1] > 0 && Math.abs(r3.res[70][1] / (r3.res[70][0] + r3.res[70][1]) - 0.3) < 0.06, "répartition 70/30 : CUT-E ≈ 30 % du temps de tests, 100 % = aucun CUT-E, 0 % = tout CUT-E");
   ok(r3.res.vol > 360, "volume modifiable (8 h demandées)");
   ok(r3.simTitle === "Simulation PSY0 complète" && r3.simTot === 150, "samedi 24 avril 2027 : simulation PSY0 de 2 h 30");
@@ -89,7 +89,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
   async function shots(vp, tag, today) {
     const o = await open(vp, today); const p = o.pg;
     await p.evaluate(() => PC.setState({})); 
-    for (const v of ["today", "week", "prog", "duo", "acct", "admin"]) {
+    for (const v of ["today", "week", "duo", "acct", "admin"]) {
       await p.click(`nav [data-go=${v}]`); await p.waitForTimeout(150); await slash(p, v);
       await p.screenshot({ path: `${out}/${tag}-${v}.png`, fullPage: false });
     }

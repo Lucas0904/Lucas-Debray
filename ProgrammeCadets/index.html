@@ -472,8 +472,8 @@ function cfg(S) { var s = (S && S.set) || {}; return { split: s.split == null ? 
 function stateDoc(S) { return { c: S.c, d: S.d, k: S.k, set: S.set, imp: S.imp, m: S.m || {} }; }
 
 /* ---------- Phases et séances types ---------- */
-var PH = [{ id: "p1", to: "2027-03-29" }, { id: "p2", to: "2027-06-14" }, { id: "p3", to: "2027-08-30" }, { id: "p4", to: "2027-09-06" }, { id: "p5", to: "2100-01-01" }];
-var PH_NAME = { p1: "Phase 1 : fondations", p2: "Phase 2 : vitesse et volume", p3: "Phase 3 : candidature et affûtage", p4: "Semaine du PSY0", p5: "Après le PSY0" };
+var PH = [{ id: "p1", to: "2100-01-01" }];
+var PH_NAME = { p1: "Programme" };
 function phaseOf(d) { var s = iso(d); for (var i = 0; i < PH.length; i++) if (s < PH[i].to) return PH[i].id; return "p5"; }
 var SIMS = ["2027-04-24", "2027-05-29", "2027-07-10", "2027-07-24"];
 var X = function (th, min, label) { return { k: "x", th: th, min: min, label: label || "" }; };
@@ -483,17 +483,8 @@ var ANG = function (min, note) { return FXD("Anglais", min, { desc: note || "Tex
 var REPOS = { t: "Repos", b: [] };
 var D5 = function (t, b) { return { t: t, b: b }; };
 var TP = {
-  p1: [D5("Calcul mental", [APP(1, 15), X("num", 45)]), D5("Spatial", [X("spatial", 60)]), D5("Attention et mémoire", [X("attmem", 60)]),
-    D5("Raisonnement", [X("logic", 45), APP(2, 15)]), D5("Psychomoteur et anglais", [X("dex", 20), ANG(25)]), D5("Bilan de la semaine", [X("bilan", 75)]), REPOS],
-  p2: [D5("Calcul mental au chrono", [APP(1, 20), X("num", 40)]), D5("Spatial, niveau difficile", [X("spatial", 60)]),
-    D5("Attention, mémoire et culture", [X("attmem", 45), FXD("Culture aéronautique", 30, { desc: "Lire les deux PDF Pilotest, puis le test de culture aéronautique : [PDF mars 2018|c18] · [PDF janvier 2019|c19].", url: LINKS.psy0[1] })]),
-    D5("Point faible et psychomoteur", [X("weak", 45), X("dex", 15), APP(2, 20)]), D5("Tests variés et anglais", [X("any", 45), ANG(30)]), D5("Bilan de la semaine", [X("bilan", 75)]),
-    D5("Repos (ou anglais oral)", [FXD("Anglais oral", 20, { opt: 1, desc: "Écouter un texte, puis le résumer à voix haute." })])],
-  p3: [D5("Calcul mental", [APP(1, 20), X("num", 30)]), D5("Spatial", [X("spatial", 50)]), D5("Attention et mémoire", [X("attmem", 50)]),
-    D5("Point faible", [X("weak", 30), APP(2, 20)]), D5("Tests variés", [X("any", 50)]), D5("Bilan de la semaine", [X("bilan", 90)]), REPOS],
-  p4: [D5("Tests faciles", [APP(1, 5), X("easy", 15)]), D5("Tests faciles", [X("easy", 20)]), D5("Tests faciles", [X("easy", 20)]), D5("Tests faciles", [APP(2, 5), X("easy", 15)]),
-    D5("Repos total", []), D5("Fenêtre PSY0", [FXD("PSY0 officiel", 0, { desc: "La fenêtre de 36 h s'ouvre le premier week-end de septembre. Choisis un créneau où tu es en forme.", opt: 1 })]), D5("Fenêtre PSY0", [])],
-  p5: [D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Liste Psy1", [X("psy1", 45)]), D5("Bilan", [X("bilan", 60)]), REPOS]
+  p1: [D5("Numérique", [APP(1, 15), X("num", 45)]), D5("Spatial", [X("spatial", 60)]), D5("Attention et mémoire", [X("attmem", 60)]),
+    D5("Raisonnement", [X("logic", 45), APP(2, 15)]), D5("Psychomoteur et anglais", [X("dex", 20), ANG(25)]), D5("Bilan de la semaine", [X("bilan", 75)]), REPOS]
 };
 var THEME_NAME = { num: "Numérique", spatial: "Spatial", attmem: "Attention et mémoire", logic: "Raisonnement", dex: "Psychomoteur", bilan: "Bilan", any: "Tests variés", weak: "Point faible", easy: "Tests faciles", psy1: "Liste Psy1" };
 var PREF = { psy1: 0, any: 1, dex: 2, attmem: 3, spatial: 4, bilan: 5, weak: 6, logic: 7, num: 8, easy: 9 };
@@ -516,12 +507,12 @@ var CATS = {
 var CAT_KEYS = Object.keys(CATS);
 var CM_ROT = ["addsub", "mul", "intrus", "div", "frpct", "eq", "dec", "chain", "intrus", "sqconv"];
 var CM_ROT_LIGHT = ["addsub", "mul", "intrus", "eq"];
-var CM_BUD = { p1: 30, p2: 40, p3: 40, p4: 10, p5: 30 }; /* minutes de calcul mental par semaine, réparties entre les séances */
-var CM_LV = { p1: 1, p2: 1, p3: 2, p4: 1, p5: 1 };
+var CM_BUD = { p1: 30 }; /* minutes de calcul mental par semaine, réparties entre les séances */
+var CM_LV = { p1: 1 };
 var CM_DAYS = [0, 3, 1, 4, 2, 5];
 function cmWeekIdx(mon) { return Math.floor(dayDiff(START, mon) / 7); }
 function cmCat(ph, n, mon) {
-  var rot = ph === "p4" ? CM_ROT_LIGHT : CM_ROT, i = cmWeekIdx(mon) * 6 + (n - 1);
+  var rot = CM_ROT, i = cmWeekIdx(mon) * 6 + (n - 1);
   return rot[((i % rot.length) + rot.length) % rot.length];
 }
 /* niveau d'une catégorie : niveau de la phase, +1 si les deux dernières séances sont réussies à 90 % ou plus, -1 si elles sont sous 70 % */
@@ -551,10 +542,10 @@ function applyCm(days, set, ph, mon, Sx) {
   days.forEach(function (d) { d.blocks = d.blocks.filter(function (b) { return b.k !== "a"; }); });
   var idx = CM_DAYS.filter(function (i) { return days[i] && ok.indexOf(days[i]) >= 0; });
   ok.forEach(function (d) { if (idx.indexOf(d.idx) < 0) idx.push(d.idx); });
-  var m0 = iso(mon), cnt = Math.min(set.cmn, idx.length, ph === "p4" ? 2 : 6), bud = CM_BUD[ph] || 30, base = cnt ? Math.floor(bud / cnt) : 0, extra = cnt ? bud - base * cnt : 0;
+  var m0 = iso(mon), cnt = Math.min(set.cmn, idx.length, 6), bud = CM_BUD[ph] || 30, base = cnt ? Math.floor(bud / cnt) : 0, extra = cnt ? bud - base * cnt : 0;
   for (var n = 1; n <= cnt; n++) {
     var min = base + (n <= extra ? 1 : 0), cs = cmSession(ph, n, mon, Sx), d = days[idx[n - 1]];
-    d.blocks.unshift({ k: "a", n: n, id: m0 + "-" + n, min: min, label: "Calcul mental, séance " + n + " : " + cs.title, title: cs.title, cat: cs.cat, psy0: cs.psy0, ops: cs.ops, lv: cs.lv });
+    d.blocks.push({ k: "a", n: n, id: m0 + "-" + n, min: min, label: "Calcul mental, séance " + n + " : " + cs.title, title: cs.title, cat: cs.cat, psy0: cs.psy0, ops: cs.ops, lv: cs.lv });
   }
 }
 function cmBest(sid) { var b = null; Object.keys(S.m || {}).forEach(function (k) { var x = S.m[k]; if (x.sid === sid && (!b || x.c > b.c)) b = x; }); return b; }
@@ -599,7 +590,6 @@ function planWeekBase(mon, S) {
   days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") flex += b.min; else if (!b.opt) fixed += b.min; }); });
   var f = 1, tgt = set.vol[ph];
   if (tgt && flex) f = clamp((tgt - fixed) / flex, 0.2, 3);
-  if (ph === "p3" && m0 >= "2027-08-16") f *= 0.5;
   days.forEach(function (d) { d.blocks.forEach(function (b) { if (b.k === "x") b.min = Math.max(10, r5(b.min * f)); }); });
   days.forEach(function (d) {
     if (SIMS.indexOf(d.date) >= 0) { d.blocks = [{ k: "s", label: "Simulation PSY0 complète", min: 150, desc: "Tous les tests de la liste Psy0 à la suite, de chez toi, sans pause, avec le matériel du jour J.", url: LINKS.psy0[1] }]; d.title = "Simulation PSY0 complète"; d.sim = 1; }
@@ -704,15 +694,7 @@ function pickTests(b, ph, ctx, used, noNew) {
   var byWeak = function (a, c) { return stan(a) - stan(c) || age(c) - age(a); };
   var fresh = pool.filter(function (t) { return !used[t.id]; });
   var cand = fresh.length >= n ? fresh : fresh.concat(pool.filter(function (t) { return used[t.id]; }));
-  var out;
-  if (ph === "p4") {
-    var done = cand.filter(function (t) { return ctx.latest[t.id]; });
-    out = (done.length >= n ? done.sort(function (a, c) { return stan(c) - stan(a) || age(c) - age(a); }) : cand.slice().sort(byAge)).slice(0, n);
-  } else if (ph === "p2" || ph === "p3") {
-    var nW = Math.ceil(0.6 * n), weak = cand.slice().sort(byWeak).slice(0, nW);
-    var rest = cand.filter(function (t) { return weak.indexOf(t) < 0; }).sort(byAge).slice(0, n - nW);
-    out = weak.concat(rest);
-  } else out = cand.slice().sort(byAge).slice(0, n);
+  var out = cand.slice().sort(byAge).slice(0, n);
   out.forEach(function (t) { used[t.id] = 1; });
   return out.map(function (t) { return { id: t.id, name: t.name, en: t.en, fam: t.fam, min: Math.max(5, Math.round(b.min / n)), url: testUrl(t, ctx.k) }; });
 }
@@ -724,7 +706,7 @@ function planWeek(mon, S, L, t0) {
   w.days.forEach(function (d) {
     d.blocks.forEach(function (b) {
       if (b.k !== "t") return;
-      b.tests = pickTests(b, ph, ctx, used, ph === "p3" && d.date >= "2027-08-23");
+      b.tests = pickTests(b, ph, ctx, used, false);
       b.tests.forEach(function (t) { t.done = L.some(function (r) { return r.at.slice(0, 10) === d.date && r.rt.id === t.id; }); });
     });
     d.doneTests = L.filter(function (r) { return r.at.slice(0, 10) === d.date; }).length;
@@ -954,23 +936,6 @@ function applyImport(text) {
 }
 
 /* ---------- Contenu du programme (cases à cocher) ---------- */
-var PROG = [
-  { id: "p1", tag: "11 déc. au 28 mars", intro: "Environ 6 h par semaine pendant quinze semaines. Dès le départ : tout essayer une fois pour mesurer ton point de départ. Automatiser le calcul mental, le raisonnement et le spatial, sans chercher la vitesse maximale.",
-    week: [["Lundi", "1 h : calcul mental sans calculatrice. Une séance courte de [mon appli Calcul mental|calc] (5 min), puis Pilotest : Calcul mental 1 à 4, Grilles de calculs, Pair ou impair."], ["Mardi", "1 h de spatial : Cubes 2D et 3D, Pièce 3D (rotations), Formes glissées II, Billes, Objets 3D, Patrons de cubes."], ["Mercredi", "1 h d'attention et de mémoire : Memory 2 Back couleurs, Matrice changeante, Mémoire de travail I et II, Formes et couleurs."], ["Jeudi", "1 h de raisonnement : Matrices de Raven, Suites numériques, Dominos, Airways, Boîtes à mots, puis une séance courte de l'appli (planches PSY0, 5 min)."], ["Vendredi", "20 min de psychomoteur, 25 min d'anglais."], ["Samedi", "1 h 15 de bilan : 8 à 10 tests enchaînés, stanines au journal."], ["Dimanche", "Repos."]],
-    items: [["p0a", "Créer le compte Pilotest et vérifier l'abonnement avant de payer."], ["p0b", "Faire une fois chaque test Psy0 cadets, Psy1 cadets et CUT-E."], ["p0c", "Noter les stanines de départ et écrire trois points faibles."], ["p0d", "Créer la job alerte Pilote Cadet dans l'espace candidat Air France."], ["p0e", "Vérifier la validité du certificat médical classe 2."], ["p1a", "Janvier : régularité tenue."], ["p1b", "Février : calcul mental sans erreur grossière."], ["p1c", "Mars : stanine 6 ou plus sur la moitié des catégories."], ["p1d", "Les trois points faibles ont progressé d'au moins un stanine."]] },
-  { id: "p2", tag: "29 mars au 13 juin", intro: "Environ 7 h par semaine pendant onze semaines. Tenir la qualité sous chronomètre, 60 % du temps sur les faiblesses, ajouter anglais, culture aéronautique et CUT-E.",
-    week: [["Lundi", "1 h : une séance courte de l'appli Calcul mental (5 à 7 min), puis Pilotest au chrono."], ["Mardi", "1 h de spatial, niveau le plus difficile."], ["Mercredi", "1 h 15 : 45 min d'attention et de mémoire, 30 min de culture aéronautique."], ["Jeudi", "1 h 20 : 45 min sur la pire catégorie, 15 min de psychomoteur, une séance courte de l'appli (5 à 7 min)."], ["Vendredi", "1 h 15 : 45 min de tests variés (dont CUT-E selon ta répartition), 30 min d'anglais."], ["Samedi", "1 h 15 de bilan. Une fois par mois, une simulation PSY0 complète de 2 h 30 le remplace, de chez toi, sans pause."], ["Dimanche", "Repos ou 20 min d'anglais oral."]],
-    items: [["p2a", "Lire les deux PDF Pilotest de culture aéronautique ([PDF mars 2018|c18], [PDF janvier 2019|c19]), puis faire le test."], ["p2b", "Anglais : trois séances par semaine, dont une orale."], ["p2c", "Avril : simulation PSY0 complète."], ["p2d", "Mai : simulation PSY0 complète."], ["p2e", "Mi-juin : stanine 7 ou plus sur la majorité des catégories PSY0."]] },
-  { id: "p3", tag: "14 juin au 29 août", intro: "Environ 6 h par semaine : cinq séances de 50 minutes et un bilan de 1 h 30 le samedi. Le volume est divisé par deux les deux dernières semaines.",
-    items: [["p3a", "Webinaire de présentation, puis lecture complète des conditions."], ["p3b", "Dossier : CV et lettre de motivation en français, relus deux fois. 200 € de frais."], ["p3c", "Vérifier les critères : niveau d'études ou ATPL théorique, aucune licence CPL(A) à la clôture."], ["p3d", "Certificat médical classe 2 déposé avant la date limite."], ["p3e", "Deux simulations PSY0 complètes en juillet, avec le matériel du jour J."], ["p3f", "Août : mise à jour des chiffres de culture aéronautique (flotte Air France et Transavia, aéroports)."], ["p3g", "Fin août : plus aucun nouveau test."]] },
-  { id: "p4", tag: "30 août au 5 sept.", intro: "20 minutes par jour, tests faciles. Repos le vendredi.",
-    items: [["p4a", "Matériel prêt : ordinateur chargé, souris filaire, connexion stable, casque, pièce calme."], ["p4b", "Choisir un créneau où je suis en forme dans la fenêtre de 36 h."], ["p4c", "Vendredi : repos total."]] },
-  { id: "p5", tag: "Septembre et octobre", intro: "Après le PSY0 : préparer le PSY1 et le PSY2.",
-    items: [["p5a", "Repasser la liste Psy1 cadets."], ["p5b", "S'entraîner avec deux manettes si possible."], ["p5c", "Simuler une journée complète de 6 heures."], ["p5d", "Commencer à préparer le PSY2."]] }
-];
-var RYA = [["rya", "Une semaine avant ma candidature : simulation de 1 h 45 d'un seul bloc (durée rapportée par des candidats, à confirmer)."], ["ryb", "Vérifier sur [careers.ryanair.com/cadets|rya] la voie adaptée : cadet via école partenaire, ou entrée directe avec CPL, ATPL gelé et qualification de vol aux instruments multimoteur."], ["ryc", "Préparer la journée d'évaluation : simulateur B737-800 de 45 min (pilote en fonction et pilote qui surveille), test d'anglais, entretien."]];
-var ALL_IDS = []; PROG.forEach(function (p) { p.items.forEach(function (i) { ALL_IDS.push(i[0]); }); }); RYA.forEach(function (i) { ALL_IDS.push(i[0]); });
-function pctChecked() { var n = ALL_IDS.filter(function (i) { return S.c[i] && S.c[i].v; }).length; return Math.round(100 * n / ALL_IDS.length); }
 
 /* ---------- Graphiques (Chart.js 4.4.7, fichier épinglé dans vendor/) ---------- */
 function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
@@ -989,7 +954,6 @@ function stanPts() { return { min: 0, max: 10, ticks: { stepSize: 1, callback: f
 var NAV = [["today", "Accueil", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
   ["week", "Semaine", '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
   ["stats", "Stats", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
-  ["prog", "Programme", '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'],
   ["duo", "Duo", '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 5.5 2 5.5 5.5"/>'],
   ["acct", "Réglages", '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
   ["admin", "Admin", '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>']];
@@ -1019,8 +983,8 @@ function vToday() {
   var before = t < START, wk = weekNumber(t), dleft = dayDiff(t, PSY0), set = cfg(S), e = S.d[iso(t)], done = e && !e.x;
   var tot = Math.max(1, dayDiff(START, PSY0)), prg = Math.max(0, Math.min(1, dayDiff(START, t) / tot)), CR = 2 * Math.PI * 54;
   var ring = '<div class="ring" role="img" aria-label="' + (dleft > 0 ? dleft + ' jours avant le PSY0' : 'PSY0 atteint') + '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="rb" cx="66" cy="66" r="54"/><circle class="rf" cx="66" cy="66" r="54" style="--c:' + CR.toFixed(1) + ';--o:' + (CR * (1 - prg)).toFixed(1) + '" stroke-dasharray="' + CR.toFixed(1) + '" stroke-dashoffset="' + (CR * (1 - prg)).toFixed(1) + '"/></svg><div class="rc"><b>' + (dleft > 0 ? "J-" + dleft : "J") + '</b><span>' + Math.round(prg * 100) + ' % du chemin</span></div></div>';
-  var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + PH_NAME[d.ph] + "</p></div>" + ring + "</header>";
-  h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div><div class="stat"><b>' + pctChecked() + ' %</b><span>cases cochées</span><div class="bar"><i style="width:' + pctChecked() + '%"></i></div></div></section>';
+  var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + hdec(pl.total) + " de travail prévues cette semaine</p></div>" + ring + "</header>";
+  h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div></section>';
   if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
   var days = Math.floor((Date.now() - S.imp) / 864e5);
   if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Réglages, Mes données</a>.</div>';
@@ -1053,10 +1017,7 @@ function swapSel(pl, d) {
 function setProg() {
   var set = cfg(S), h = "";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Part de ton temps de tests. Effet immédiat sur la semaine type.</p><input id="split" type="range" min="0" max="100" step="5" value="' + set.split + '" aria-label="Part Air France"><div class="row"><b class="grow" style="color:var(--af)">Air France : <span id="splitAF">' + set.split + '</span> %</b><b class="grow" style="color:var(--cu);text-align:right">CUT-E : <span id="splitCU">' + (100 - set.split) + "</span> %</b></div></section>";
-  h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : environ 6 h (phase 1), 7 h, 5 h 40. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p1", "p2", "p3"].map(function (p) {
-    var cur = set.vol[p] || natTotal(p);
-    return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
-  }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
+  h += '<section class="card"><h3>Heures par semaine</h3><p class="sub">Une seule phase pour tout le programme. Tu choisis ici le nombre d\'heures par semaine, et tu le changes quand tu veux : le temps libre des tests s\'ajuste, les blocs fixes restent. Par défaut : ' + (Math.round(natTotal("p1") / 15) / 4) + ' h.</p><label class="f">Heures par semaine<input type="number" step="0.25" min="1" max="20" data-vol="p1" value="' + (Math.round((set.vol.p1 || natTotal("p1")) / 15) / 4) + '"></label><button class="btn sec sm" data-act="volreset">Revenir à la valeur par défaut</button></section>';
   h += '<section class="card"><h3>Mes jours de la semaine</h3><p class="sub">Coche un jour de repos, ou fixe un temps maximal. Le temps libre des tests se répartit sur les autres jours. Les simulations PSY0 ne bougent pas.</p><div class="wkg">' +
     DAYS.map(function (n, i) { return '<div class="wkd' + (set.wk.rest[i] ? " off" : "") + '"><b>' + cap(n) + '</b><label class="chk"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> <span>Repos</span></label>" + '<label class="f">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="libre" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") + '</div>' +
     '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
@@ -1091,7 +1052,7 @@ function vWeek() {
   var t = today(), mon = addD(monday(t), weekOff * 7), pl = planWeek(mon, S, L, t); weakNow = pl.weak;
   var done = weekMinutes(S, mon), nS = 0, nD = 0;
   pl.days.forEach(function (d) { if (d.planned) { nS++; var q = S.d[d.date]; if (q && !q.x) nD++; } });
-  var h = '<header class="wkhead"><div><div class="eyebrow">' + PH_NAME[pl.ph] + '</div><h1>Semaine du ' + dShort(mon) + '</h1></div><div class="row"><button class="btn sec sm" data-act="wprev" aria-label="Semaine précédente">‹</button><button class="btn sec sm" data-act="wnow">Cette semaine</button><button class="btn sec sm" data-act="wnext" aria-label="Semaine suivante">›</button></div></header>';
+  var h = '<header class="wkhead"><div><div class="eyebrow">Semaine ' + weekNumber(mon) + ' sur ' + WEEKS + '</div><h1>Semaine du ' + dShort(mon) + '</h1></div><div class="row"><button class="btn sec sm" data-act="wprev" aria-label="Semaine précédente">‹</button><button class="btn sec sm" data-act="wnow">Cette semaine</button><button class="btn sec sm" data-act="wnext" aria-label="Semaine suivante">›</button></div></header>';
   h += '<section class="stats wk"><div class="stat"><b>' + hdec(pl.total) + '</b><span>Heures prévues</span></div><div class="stat"><b>' + hdec(done) + '</b><span>Heures faites</span></div><div class="stat"><b>' + frac(nD, nS) + '</b><span>Séances faites</span></div></section>';
   h += '<p class="sub wksub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests, selon ta répartition de " + cfg(S).split + " % / " + (100 - cfg(S).split) + ' %. <a href="#acct" data-go="acct" data-at="prog">Modifier</a></p>';
   if (pl.lost >= 5) h += '<div class="alert">' + hm(pl.lost) + ' de tests n\'ont pas pu être placés avec tes jours de repos et tes temps maximaux. <a href="#acct" data-go="acct" data-at="prog">Modifier mes jours</a>.</div>';
@@ -1103,26 +1064,6 @@ function vWeek() {
   if (mon <= monday(t) && addD(mon, 6) >= START) h += reviewHtml(mon, t);
   return h;
 }
-function vProg() {
-  var t = today(), cur = phaseOf(t), h = '<header><div class="eyebrow">38 semaines</div><h1>Programme</h1></header>';
-  h += '<section class="card"><h3>Repères et règles du jeu</h3><dl class="dates"><dt>Mi-juin</dt><dd>Ouverture de la campagne Cadets (2026 : du 15 juin au 31 juillet). Dossier avec CV et lettre en français, 200 € de frais.</dd><dt>Début sept.</dt><dd>PSY0 en ligne depuis chez soi, fenêtre de 36 h le premier week-end : logique, raisonnement, culture aéronautique, anglais renforcé (listening, reading, speaking). Le TOEIC n\'est plus exigé depuis 2026.</dd><dt>Toussaint</dt><dd>PSY1 sur une journée à l\'ENAC : tests informatisés et psychomoteurs avec deux joysticks, fin vers 17 h.</dd><dt>Début d\'année</dt><dd>PSY2 à Roissy : inventaires de personnalité, épreuve de groupe, entretien.</dd><dt>31 août</dt><dd>Certificat médical classe 2 à déposer avant la date limite (2026).</dd></dl>' +
-    '<p class="sub">Source : ' + link(LINKS.af[1], LINKS.af[0]) + ". Calendrier 2026, projection 2027 à confirmer.</p>" +
-    '<div class="alert"><b>Ne grille pas tes tentatives.</b> Trois échecs en PSY0 ou deux en PSY1 éliminent définitivement de la filière Cadets. Ne passe l\'officiel que quand tes stanines sont stables.</div>' +
-    '<div class="alert"><b>Lire les stanines avec recul.</b> Ils sont relatifs aux autres utilisateurs Pilotest. Les seuils officiels ne sont pas publiés et changent chaque année. Le stanine 7 est un objectif indicatif, non officiel.</div>' +
-    '<p class="sub">Pilotest : ' + [LINKS.psy0, LINKS.psy1, LINKS.cute, LINKS.res].map(function (l) { return link(l[1], l[0]); }).join(" · ") + "</p></section>";
-  PROG.forEach(function (p) {
-    h += '<section class="card' + (p.id === cur ? " now" : "") + '"><div class="row"><span class="tag' + (p.id === cur ? " cur" : "") + '">' + esc(p.tag) + '</span></div><h2>' + PH_NAME[p.id] + "</h2><p>" + esc(p.intro) + "</p>";
-    if (p.week) h += '<dl class="wk">' + p.week.map(function (d) { return "<dt>" + d[0] + "</dt><dd>" + rich(d[1]) + "</dd>"; }).join("") + "</dl>";
-    h += checks(p.items) + "</section>";
-  });
-  h += '<section class="card"><span class="tag cu">Ryanair</span><h2>Volet Ryanair</h2><p>Les tests CUT-E recoupent l\'entraînement Air France. Candidature Ryanair pas avant l\'été 2027.</p>' + checks(RYA) +
-    '<p class="sub">Familles CUT-E (noms anglais) : Attention (E with three dots, Reaction rate, Spot the differences) · Spatial (Moving dots, Navigation, Relative bearing indicator) · Dextérité (Runway multi-tasks, Tube flight, Flower pot, Triangle) · Numérique et logique (Numeracy, Mathematics, Inductive logical thinking, Find the missing shape) · Mémoire (Memory).</p></section>';
-  return h;
-}
-function checks(items) {
-  return '<ul class="chk">' + items.map(function (i) { var on = S.c[i[0]] && S.c[i[0]].v; return '<li><label><input type="checkbox" data-chk="' + i[0] + '"' + (on ? " checked" : "") + "><span>" + rich(i[1]) + "</span></label></li>"; }).join("") + "</ul>";
-}
-
 /* ---------- Statistiques ---------- */
 var PAL = ["#0b6f8f", "#8a4fc4", "#d9822b", "#2e9e5b", "#c4453b", "#7a8794", "#b8a100", "#3b6fd9"];
 var post = [];
@@ -1183,7 +1124,7 @@ function reviewHtml(mon, t) {
     "<li>Tests passés : <b>" + r.n + "</b>" + (r.best ? " · meilleur stanine " + r.best.st + " (" + esc(r.best.rt.name || r.best.t) + ")" : "") + "</li>" +
     (r.top ? "<li>Plus forte progression : <b>" + APT[r.top.k] + "</b> (" + sgn(r.top.d, 2) + " stanine)</li>" : "") +
     "<li>Série en cours : <b>" + r.st + " jour" + (r.st > 1 ? "s" : "") + "</b></li></ul>";
-  h += '<h3>Semaine suivante</h3><p class="sub">' + PH_NAME[r.nx.ph] + " · " + hm(r.nx.total) + " prévues" + (r.fo.length ? " · accent sur " + r.fo.join(" et ").toLowerCase() : "") + ". Point faible à surveiller : " + APT[r.weak].toLowerCase() + ".</p>";
+  h += '<h3>Semaine suivante</h3><p class="sub">' + hm(r.nx.total) + " prévues" + (r.fo.length ? " · accent sur " + r.fo.join(" et ").toLowerCase() : "") + ". Point faible à surveiller : " + APT[r.weak].toLowerCase() + ".</p>";
   if (r.sim) h += '<div class="alert"><b>Simulation PSY0 le ' + dLong(pdate(r.sim.date)) + ".</b> Prépare le matériel et dors bien la veille.</div>";
   return h + "</section>";
 }
@@ -1395,7 +1336,6 @@ function vAcct() {
   if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
   return h;
 }
-var PH_START = { p1: "2026-12-07", p2: "2027-03-29", p3: "2027-06-14" };
 function repHtml() {
   if (!lastRep) return "";
   var r = lastRep, h = '<div class="okbox"><b>Compte rendu d\'import</b><ul style="margin:6px 0 0;padding-left:18px"><li>Lignes lues : ' + r.lues + "</li><li>Nouvelles : " + r.nouvelles + "</li><li>Déjà connues : " + r.connues + "</li>" + (r.fusionnees ? "<li>Fusionnées avec une saisie manuelle : " + r.fusionnees + "</li>" : "") + "<li>Tests à classer : " + r.aclasser.length + (r.aclasser.length ? " (" + r.aclasser.map(esc).join(", ") + ")" : "") + "</li><li>Lignes illisibles : " + r.illisibles.length + "</li></ul>";
@@ -1602,7 +1542,7 @@ function render() {
   var app = $("app");
   if (gateWanted() || justInstalled) { app.innerHTML = gateHtml(); return; }
   if (!user) { app.innerHTML = authHtml(); return; }
-  var V = { today: vToday, week: vWeek, stats: vStats, prog: vProg, duo: vDuo, acct: vAcct, admin: vAdmin };
+  var V = { today: vToday, week: vWeek, stats: vStats, duo: vDuo, acct: vAcct, admin: vAdmin };
   var body = (V[view] || vToday)();
   var nav = '<nav class="tabbar" aria-label="Navigation principale">' + NAV.filter(function (n) { return n[0] !== "admin" || isAdmin; }).map(function (n) {
     return '<button data-go="' + n[0] + '"' + (n[0] === view ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + n[2] + "</svg>" + n[1] + "</button>";
@@ -1706,7 +1646,6 @@ function bind() {
   });
   app.addEventListener("change", function (e) {
     var t = e.target;
-    if (t.dataset.chk) { S.c[t.dataset.chk] = { v: t.checked, at: Date.now() }; return changed(); }
     if (t.dataset.share) { var sh = Object.assign({}, cfg(S).share); sh[t.dataset.share] = t.checked ? 1 : 0; return setSet({ share: sh }); }
     if (t.hasAttribute && t.hasAttribute("data-cmn")) { setSet({ cmn: parseInt(t.value, 10) || 0 }); publishCm().catch(function () {}); return; }
     if (t.dataset.rest != null && t.dataset.rest !== "") { var wr = cfg(S).wk, rs = wr.rest.slice(); rs[+t.dataset.rest] = t.checked ? 1 : 0; return setSet({ wk: { rest: rs, cap: wr.cap } }); }
