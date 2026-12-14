@@ -1,5 +1,5 @@
 // Programme Cadets : réseau d'abord (mises à jour immédiates), cache en secours hors ligne
-const CACHE = "pc-v5";
+const CACHE = "pc-v6";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-v2.svg", "icon-192-v2.png", "icon-512-v2.png", "icon-maskable-512-v2.png", "apple-touch-icon-v2.png", "vendor/chart.umd.min.js", "config.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
@@ -16,4 +16,22 @@ self.addEventListener("fetch", (e) => {
     if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {}); }
     return r;
   }).catch(() => caches.match(e.request).then((m) => m || caches.match("index.html"))));
+});
+
+/* Rappels envoyés par le serveur de notifications (le texte est demandé au serveur) */
+self.addEventListener("push", (e) => {
+  const q = new URL(self.location.href).searchParams, W = q.get("w") || "", ID = q.get("id") || "";
+  e.waitUntil((async () => {
+    let m = { title: "Ta séance du jour t'attend", body: "Ouvre Programme Cadets." };
+    try { if (W && ID) { const r = await fetch(W + "/last?id=" + encodeURIComponent(ID), { cache: "no-store" }); if (r.ok) m = await r.json(); } } catch (err) {}
+    await self.registration.showNotification(m.title || "Programme Cadets", { body: m.body || "", icon: "icon-192-v2.png", badge: "icon-192-v2.png", tag: "pc-rappel" });
+  })());
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of list) { if ("focus" in c) return c.focus(); }
+    return self.clients.openWindow("./");
+  })());
 });

@@ -838,7 +838,7 @@ function applyTheme() {
 function refreshL() { L = annotate(S); }
 function persist() { if (user) LSset("pc.s." + user.uid, JSON.stringify(S)); }
 function changed(opts) {
-  persist(); refreshL(); dirtyState = true; schedulePush();
+  persist(); refreshL(); dirtyState = true; schedulePush(); if (typeof schedulePushRm === "function") schedulePushRm();
   if (!opts || !opts.quiet) render();
 }
 function schedulePush() { clearTimeout(pushTimer); syncMsg = "Modifications à envoyer…"; pushTimer = setTimeout(push, 1500); }
@@ -1047,7 +1047,7 @@ function progSettings() {
     '<label class="f">Heure du rappel<input type="time" data-rm="h" value="' + esc(rm.h) + '"></label>' +
     '<label class="chk"><input type="checkbox" data-rm="nd"' + (rm.nd ? " checked" : "") + "> <span>Seulement si la séance du jour n'est pas faite</span></label>" +
     '<label class="chk"><input type="checkbox" data-rm="stag"' + (rm.stag ? " checked" : "") + "> <span>M'alerter quand une aptitude stagne</span></label>" +
-    (rm.on && np !== "granted" ? '<button class="btn sec sm" data-act="notifperm">' + (np === "denied" ? "Notifications bloquées : autorise-les dans les réglages du navigateur" : "Autoriser les notifications") + "</button>" : "") + "</section>";
+    '<p class="sub" id="pushStatus">' + pushStatusHtml() + "</p>" + (rm.on && np !== "granted" ? '<button class="btn sec sm" data-act="notifperm">' + (np === "denied" ? "Notifications bloquées : autorise-les dans les réglages du navigateur" : "Autoriser les notifications") + "</button>" : "") + "</section>";
 
   return h;
 }
@@ -1453,6 +1453,35 @@ function schedRm() {
     }
   }, ms + 500);
 }
+/* ---------- Rappels automatiques (serveur de notifications, même principe que Gratte-moi) ---------- */
+var PUSH_WORKER = "https://programme-cadets.prepa-vfr-lucas.workers.dev", rmPushTimer = null, pushState = "";
+function deviceId() { var d = LS("pc.did"); if (!d) { d = ""; var a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; }); a.forEach(function (x) { d += "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]; }); try { localStorage.setItem("pc.did", d); } catch (e) {} } return d; }
+function pushOk() { return (!window.PC_BACKEND || window.PC_PUSHTEST) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol !== "file:"; }
+function b64bytes(b) { b = b.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; var r = atob(b), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+function schedulePushRm() { if (!pushOk()) return; clearTimeout(rmPushTimer); rmPushTimer = setTimeout(function () { pushSync().catch(function () {}); }, 4000); }
+async function pushSync() {
+  if (!pushOk() || !user) return;
+  var rm = cfg(S).rm, id = deviceId();
+  if (!rm.on) { if (LS("pc.pushon")) { try { await fetch(PUSH_WORKER + "/unsub", { method: "POST", body: JSON.stringify({ id: id }) }); } catch (e) {} try { localStorage.removeItem("pc.pushon"); } catch (e) {} } pushState = ""; return; }
+  if (Notification.permission !== "granted") { pushState = ""; return; }
+  try {
+    var reg = await navigator.serviceWorker.register("sw.js?w=" + encodeURIComponent(PUSH_WORKER) + "&id=" + id); await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) { var c = await (await fetch(PUSH_WORKER + "/config")).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64bytes(c.publicKey) }); }
+    var t = today(), pl = planWeek(monday(t), S, L, t).days.map(function (d) { return d.planned ? 1 : 0; });
+    var done = Object.keys(S.d).filter(function (k) { return S.d[k] && !S.d[k].x; }).sort().slice(-8);
+    var r = await fetch(PUSH_WORKER + "/sync", { method: "POST", body: JSON.stringify({ id: id, sub: sub.toJSON(), on: 1, h: rm.h, nd: rm.nd, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || "Europe/Paris", pl: pl, done: done, stag: stagApts().map(function (a) { return APT[a]; }) }) });
+    if (!r.ok) throw new Error("sync");
+    try { localStorage.setItem("pc.pushon", "1"); } catch (e) {} pushState = "ok";
+  } catch (e) { pushState = "err"; }
+  var el = document.getElementById("pushStatus"); if (el) el.innerHTML = pushStatusHtml();
+}
+function pushStatusHtml() {
+  if (!pushOk()) return "";
+  if (pushState === "ok") return '<span style="color:var(--ok)">Rappels automatiques actifs : tu es prévenu même quand l\'appli est fermée.</span>';
+  if (pushState === "err") return '<span style="color:var(--warn)">Le serveur de rappels ne répond pas pour l\'instant. Le rappel en bandeau fonctionne quand même.</span>';
+  return "";
+}
 function dl(name, obj) {
   var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
@@ -1587,7 +1616,7 @@ async function act(a, el) {
   if (a === "wkreset") { setSet({ wk: { rest: [], cap: [] }, mv: {} }); return; }
   if (a === "mvreset") { setSet({ mv: {} }); return; }
   if (a === "volreset") { setSet({ vol: {} }); return; }
-  if (a === "notifperm") { try { await Notification.requestPermission(); } catch (e) {} schedRm(); return render(); }
+  if (a === "notifperm") { try { await Notification.requestPermission(); } catch (e) {} schedRm(); pushSync().catch(function () {}); return render(); }
   if (a === "exportcsv") { var rows = L.map(function (r) { return [r.t, r.sc, r.st, r.at, r.rt.fam, r.rt.apts.join("+")].map(function (x) { return '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"'; }).join(","); }); dlText("resultats-pilotest.csv", "test,score,stanine,date,famille,aptitudes\n" + rows.join("\n"), "text/csv"); return; }
   if (a === "exportjson") { dl("programme-cadets.json", { exporte: new Date().toISOString(), etat: stateDoc(S) }); return; }
   if (a === "pwreset") { try { await B.reset(user.email); toast("E-mail envoyé"); } catch (e) { toast(authError(e)); } return; }
@@ -1639,7 +1668,7 @@ function bind() {
     if (t.id === "selTest") { statTest = t.value; return render(); }
     if (t.id === "testUrl") { var rt = (byTest(L)[statTest] || [])[0]; if (rt) { S.k[statTest] = Object.assign({}, S.k[statTest], { url: t.value.trim(), at: Date.now() }); changed(); toast("Lien mémorisé"); } return; }
     if (t.id === "split") return setSet({ split: +t.value });
-    if (t.dataset.rm) { var rr = Object.assign({}, cfg(S).rm), kk = t.dataset.rm; rr[kk] = (kk === "h") ? (t.value || "19:00") : (t.checked ? 1 : 0); setSet({ rm: rr }); if (kk === "on" && t.checked && typeof Notification !== "undefined" && Notification.permission === "default") { try { Notification.requestPermission().then(function () { render(); schedRm(); }); } catch (e) {} } schedRm(); return; }
+    if (t.dataset.rm) { var rr = Object.assign({}, cfg(S).rm), kk = t.dataset.rm; rr[kk] = (kk === "h") ? (t.value || "19:00") : (t.checked ? 1 : 0); setSet({ rm: rr }); pushSync().catch(function () {}); if (kk === "on" && t.checked && typeof Notification !== "undefined" && Notification.permission === "default") { try { Notification.requestPermission().then(function () { render(); schedRm(); pushSync().catch(function () {}); }); } catch (e) {} } schedRm(); return; }
     if (t.dataset.ao) { var ao = Object.assign({}, cfg(S).ao), av = parseInt(t.value, 10); if (av >= 1 && av <= 9) ao[t.dataset.ao] = av; else delete ao[t.dataset.ao]; return setSet({ ao: ao }); }
     if (t.id === "obj") { var o = clamp(parseInt(t.value, 10) || 7, 1, 9); return setSet({ obj: o }); }
     if (t.id === "fName") return setSet({ name: t.value.trim() });
