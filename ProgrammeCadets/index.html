@@ -152,11 +152,37 @@ nav.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12
 nav.tabbar button[aria-current="page"]{background:var(--bg)}
 .wrap{max-width:none;margin:0 0 0 210px;padding:26px 34px 40px;display:block;columns:2;column-gap:20px}
 .wrap>*{break-inside:avoid;margin:0 0 16px}
-.wrap>header,.wrap>.week,.wrap>.sync,.wrap>.sect,.wrap>.seg{column-span:all}
-.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.wrap>header,.wrap>.week,.wrap>.sync,.wrap>.sect,.wrap>.seg,.wrap>.wksub,.wrap>.stats.wk,.wrap>.alert{column-span:all}
 .toast{bottom:28px}
 }
 @media(min-width:1500px){.wrap{columns:3}}
+
+/* semaine lisible */
+.wkhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wksub{margin-top:-4px}
+.stats.wk{max-width:620px}.stat .frac{font-size:22px;vertical-align:baseline}.week{max-width:1040px}
+.week{gap:10px}
+.day{grid-template-columns:150px 1fr auto;gap:16px;padding:14px 16px;align-items:start}
+.day .dh{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.day .dn{font:800 14px var(--fm);letter-spacing:.1em;text-transform:uppercase}
+.day .db{display:flex;flex-direction:column;gap:4px;min-width:0}
+.day .dt{font-size:17px;margin-bottom:2px}
+.day .dm{display:flex;flex-direction:column;gap:6px;align-items:flex-end;white-space:nowrap}
+.day .dm b{font:700 17px var(--fm)}
+.bl{display:flex;align-items:center;gap:9px;font-size:15px;line-height:1.35}
+.bl i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--grey)}
+.bl.af i{background:var(--af)}.bl.cu i{background:var(--cu)}.bl.cm i{background:var(--acc)}
+.bl span{min-width:0}.bl small{font:600 11px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.bl em{margin-left:auto;font:600 13px var(--fm);font-style:normal;color:var(--mute);white-space:nowrap;padding-left:10px}
+details.mv{margin-top:4px}details.mv summary{font-size:13px;color:var(--mute);cursor:pointer;min-height:28px}
+.day.rest{opacity:.6}
+@media(max-width:700px){.day{grid-template-columns:1fr auto;gap:8px 12px}.day .dh{flex-direction:row;gap:8px;align-items:center;grid-column:1/2}.day .dm{grid-column:2/3;grid-row:1}.day .db{grid-column:1/3}}
+label.chk{flex-direction:row;align-items:center;gap:10px;min-height:40px;cursor:pointer}label.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.wkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wkd{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.wkd.off{opacity:.7}.wkd b{font:800 12px var(--fm);letter-spacing:.1em;text-transform:uppercase}
+.wkd .f input{min-height:40px;padding:6px 8px}
+@media(min-width:1700px){body{zoom:1.12}}
 .sect{margin:10px 0 0;font-size:18px}
 
 /* ===== Poste de pilotage : identité visuelle ===== */
@@ -192,7 +218,6 @@ a.test .ck{border-radius:4px}
 .day:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
 .day .dn{font:800 13px var(--fm);letter-spacing:.12em;text-transform:uppercase}
 .day.today{box-shadow:0 0 0 1px var(--acc),0 18px 40px -26px var(--acc)}
-.day.today:before{content:"AUJOURD'HUI";position:absolute;right:10px;bottom:8px;font:700 9px var(--fm);letter-spacing:.14em;color:var(--acc)}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .hero .hl{min-width:0;display:flex;flex-direction:column;gap:6px}
 .ring{position:relative;width:132px;height:132px;flex:none}
@@ -966,7 +991,7 @@ var NAV = [["today", "Accueil", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16
   ["stats", "Stats", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ["prog", "Programme", '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'],
   ["duo", "Duo", '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 5.5 2 5.5 5.5"/>'],
-  ["acct", "Compte", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'],
+  ["acct", "Réglages", '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
   ["admin", "Admin", '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>']];
 
 function weekNumber(t) { return clamp(Math.floor(dayDiff(START, t) / 7) + 1, 1, WEEKS); }
@@ -984,7 +1009,7 @@ function blockHtml(b, date) {
     var best = cmBest(b.id), lk = !!cfg(S).cml;
     return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + "</span></h3>" +
       (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " · " + hm(Math.round(best.ms / 60000)) + "</div>" :
-        '<p class="sub">À faire dans l\'appli Calcul mental (carte « Programme Cadets »). ' + (lk ? "Le résultat revient ici tout seul." : 'Lien non activé : <a href="#week" data-go="week">l\'activer dans Semaine</a>.') + "</p>") +
+        '<p class="sub">À faire dans l\'appli Calcul mental (carte « Programme Cadets »). ' + (lk ? "Le résultat revient ici tout seul." : 'Lien non activé : <a href="#acct" data-go="acct" data-at="prog">l\'activer dans Réglages</a>.') + "</p>") +
       '<a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir Calcul mental</a></section>';
   }
   return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + (b.min ? hm(b.min) : "") + (b.opt ? " · facultatif" : "") + "</span></h3>" + (b.desc ? "<p>" + rich(b.desc) + "</p>" : "") + (b.url ? '<a class="btn sec sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Ouvrir Pilotest</a>' : "") + "</section>";
@@ -998,9 +1023,9 @@ function vToday() {
   h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div><div class="stat"><b>' + pctChecked() + ' %</b><span>cases cochées</span><div class="bar"><i style="width:' + pctChecked() + '%"></i></div></div></section>';
   if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
   var days = Math.floor((Date.now() - S.imp) / 864e5);
-  if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Compte</a>.</div>';
+  if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Réglages, Mes données</a>.</div>';
   var unk = pending();
-  if (unk.length) h += '<div class="alert"><b>' + unk.length + " test" + (unk.length > 1 ? "s" : "") + ' à classer.</b> <a href="#acct" data-go="acct">Choisir la famille et l\'aptitude</a>.</div>';
+  if (unk.length) h += '<div class="alert"><b>' + unk.length + " test" + (unk.length > 1 ? "s" : "") + ' à classer.</b> <a href="#acct" data-go="acct" data-at="data">Choisir la famille et l\'aptitude</a>.</div>';
   if (rmDue()) h += '<div class="alert"><b>Rappel :</b> ta séance du jour n\'est pas encore faite.</div>';
   var sg = stagApts(); if (sg.length) h += '<div class="alert"><b>Stagnation :</b> ' + sg.map(function (a) { return APT[a]; }).join(", ") + ' ne progresse plus. <a href="#stats" data-go="stats">Voir les prévisions</a>.</div>';
   h += '<section class="card now"><span class="tag cur">Séance du jour</span><h2>' + esc(d.title) + (d.total ? ' · ' + hm(d.total) : "") + "</h2>";
@@ -1025,21 +1050,25 @@ function swapSel(pl, d) {
   if (lk(d)) return "";
   return '<label class="sub" style="display:block;margin-top:6px">Échanger avec <select data-mv="' + d.date + '" aria-label="Échanger ' + cap(DAYS[d.idx]) + '"><option value="">…</option>' + pl.days.filter(function (o) { return o !== d && !lk(o); }).map(function (o) { return '<option value="' + o.date + '">' + cap(DAYS[o.idx]) + "</option>"; }).join("") + "</select></label>";
 }
-function progSettings() {
-  var set = cfg(S), h = '<h2 class="sect">Régler mon programme</h2>';
+function setProg() {
+  var set = cfg(S), h = "";
   h += '<section class="card"><h3>Répartition Air France et CUT-E</h3><p class="sub">Part de ton temps de tests. Effet immédiat sur la semaine type.</p><input id="split" type="range" min="0" max="100" step="5" value="' + set.split + '" aria-label="Part Air France"><div class="row"><b class="grow" style="color:var(--af)">Air France : <span id="splitAF">' + set.split + '</span> %</b><b class="grow" style="color:var(--cu);text-align:right">CUT-E : <span id="splitCU">' + (100 - set.split) + "</span> %</b></div></section>";
   h += '<section class="card"><h3>Volume par semaine</h3><p class="sub">Par défaut : environ 6 h (phase 1), 7 h, 5 h 40. Le temps libre des tests s\'ajuste, les blocs fixes restent.</p><div class="grid2">' + ["p1", "p2", "p3"].map(function (p) {
     var cur = set.vol[p] || natTotal(p);
     return '<label class="f">' + PH_NAME[p] + ' (heures)<input type="number" step="0.25" min="1" max="20" data-vol="' + p + '" value="' + (Math.round(cur / 15) / 4) + '"></label>';
   }).join("") + '</div><button class="btn sec sm" data-act="volreset">Revenir aux volumes par défaut</button></section>';
-  h += '<section class="card"><h3>Ma semaine</h3><p class="sub">Coche tes jours de repos et fixe, si tu veux, un temps maximal par jour. Le temps libre des tests est redistribué sur les autres jours. Les simulations PSY0 ne bougent pas.</p>' +
-    DAYS.map(function (n, i) { return '<div class="row" style="align-items:center"><label class="grow"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> " + cap(n) + ' : repos</label><label class="f" style="width:150px;margin:0">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="sans limite" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") +
+  h += '<section class="card"><h3>Mes jours de la semaine</h3><p class="sub">Coche un jour de repos, ou fixe un temps maximal. Le temps libre des tests se répartit sur les autres jours. Les simulations PSY0 ne bougent pas.</p><div class="wkg">' +
+    DAYS.map(function (n, i) { return '<div class="wkd' + (set.wk.rest[i] ? " off" : "") + '"><b>' + cap(n) + '</b><label class="chk"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> <span>Repos</span></label>" + '<label class="f">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="libre" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") + '</div>' +
     '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
   var cml = set.cml;
   h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3><p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>" +
     '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
     (cml ? '<p>Lien actif. Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><div class="row"><button class="btn sec grow" data-act="cmcopy">Copier le code</button><button class="btn bad grow" data-act="cmunlink">Délier</button></div>' + (calcLast() ? '<p class="sub">Dernier résultat reçu : ' + fdt(calcLast()) + "</p>" : '<p class="sub">Aucun résultat reçu pour l\'instant.</p>') :
       '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
+  return h;
+}
+function setRappels() {
+  var set = cfg(S), h = "";
   h += '<section class="card"><h3>Objectifs de stanine</h3><label class="f">Objectif global (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label><p class="sub">Un objectif par aptitude, si tu veux. Vide : l\'objectif global.</p><div class="grid2">' + APT_KEYS.map(function (a) { return '<label class="f">' + APT[a] + '<input type="number" min="1" max="9" data-ao="' + a + '" placeholder="' + set.obj + '" value="' + (set.ao[a] || "") + '"></label>'; }).join("") + "</div></section>";
   var rm = set.rm, np = typeof Notification !== "undefined" ? Notification.permission : "denied";
   h += '<section class="card"><h3>Rappels</h3><p class="sub">Un rappel quotidien pour ta séance. Il s\'affiche en haut de l\'écran Accueil dès l\'heure choisie, et en notification du téléphone ou de l\'ordinateur quand l\'appli est ouverte ou en arrière-plan.</p>' +
@@ -1051,23 +1080,27 @@ function progSettings() {
 
   return h;
 }
+function dayBlock(b) {
+  var cls = "fx", lab, sm = "";
+  if (b.k === "t") { cls = b.fam === "cu" ? "cu" : "af"; lab = THEME_NAME[b.th]; sm = b.fam === "cu" ? "CUT-E" : "Air France"; }
+  else if (b.k === "a") { cls = "cm"; lab = b.title || b.label; sm = "Calcul mental"; }
+  else lab = b.label;
+  return '<div class="bl ' + cls + '"><i></i><span>' + (sm ? "<small>" + esc(sm) + "</small> " : "") + esc(lab) + "</span><em>" + hm(b.min) + (b.k === "a" && cmBest(b.id) ? " ✓" : "") + "</em></div>";
+}
 function vWeek() {
   var t = today(), mon = addD(monday(t), weekOff * 7), pl = planWeek(mon, S, L, t); weakNow = pl.weak;
   var done = weekMinutes(S, mon), nS = 0, nD = 0;
-  var h = '<header><div class="eyebrow">' + PH_NAME[pl.ph] + '</div><h1>Semaine du ' + dShort(mon) + '</h1></header>';
-  h += '<div class="row"><button class="btn sec sm" data-act="wprev" aria-label="Semaine précédente">‹ Précédente</button><button class="btn sec sm" data-act="wnow">Cette semaine</button><button class="btn sec sm" data-act="wnext" aria-label="Semaine suivante">Suivante ›</button></div>';
   pl.days.forEach(function (d) { if (d.planned) { nS++; var q = S.d[d.date]; if (q && !q.x) nD++; } });
-  h += '<section class="card"><div class="row"><div class="grow"><span class="sub">Heures prévues</span><div style="font-size:24px;font-weight:700">' + hdec(pl.total) + '</div></div><div class="grow"><span class="sub">Heures faites</span><div style="font-size:24px;font-weight:700">' + hdec(done) + '</div></div><div class="grow"><span class="sub">Séances</span><div style="font-size:24px">' + frac(nD, nS) + "</div></div></div>" +
-    '<p class="sub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests (répartition choisie : " + cfg(S).split + " % / " + (100 - cfg(S).split) + " %)</p></section>";
-  if (pl.lost >= 5) h += '<div class="alert">' + hm(pl.lost) + " de tests n'ont pas pu être placés avec tes jours de repos et tes temps maximaux. Augmente un temps maximal plus bas, dans Régler mon programme, si tu veux les récupérer.</div>";
+  var h = '<header class="wkhead"><div><div class="eyebrow">' + PH_NAME[pl.ph] + '</div><h1>Semaine du ' + dShort(mon) + '</h1></div><div class="row"><button class="btn sec sm" data-act="wprev" aria-label="Semaine précédente">‹</button><button class="btn sec sm" data-act="wnow">Cette semaine</button><button class="btn sec sm" data-act="wnext" aria-label="Semaine suivante">›</button></div></header>';
+  h += '<section class="stats wk"><div class="stat"><b>' + hdec(pl.total) + '</b><span>Heures prévues</span></div><div class="stat"><b>' + hdec(done) + '</b><span>Heures faites</span></div><div class="stat"><b>' + frac(nD, nS) + '</b><span>Séances faites</span></div></section>';
+  h += '<p class="sub wksub">Air France ' + hm(pl.af) + " · CUT-E " + hm(pl.cu) + " de tests, selon ta répartition de " + cfg(S).split + " % / " + (100 - cfg(S).split) + ' %. <a href="#acct" data-go="acct" data-at="prog">Modifier</a></p>';
+  if (pl.lost >= 5) h += '<div class="alert">' + hm(pl.lost) + ' de tests n\'ont pas pu être placés avec tes jours de repos et tes temps maximaux. <a href="#acct" data-go="acct" data-at="prog">Modifier mes jours</a>.</div>';
   if (Object.keys(cfg(S).mv).length) h += '<div class="row"><button class="btn sec sm" data-act="mvreset">Annuler mes échanges de jours</button></div>';
-  if (mon <= monday(t) && addD(mon, 6) >= START) h += reviewHtml(mon, t);
   h += '<div class="week">' + pl.days.map(function (d) {
-    var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t);
-    var items = d.blocks.map(function (b) { return "<li>" + esc(b.k === "t" ? (b.fam === "cu" ? "CUT-E" : "Air France") + " · " + THEME_NAME[b.th] : b.label) + " · " + hm(b.min) + (b.k === "a" && cmBest(b.id) ? " ✓" : "") + "</li>"; }).join("");
-    return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + '</div></div><div><b>' + esc(d.title) + "</b>" + (d.moved ? ' <span class="sub">(échangé)</span>' : "") + (items ? "<ul>" + items + "</ul>" : "") + swapSel(pl, d) + '</div><div class="hm">' + (d.total ? hm(d.total) : "") + (dn ? '<br><span class="pill ok">' + hm(q.min) + " ✓</span>" : "") + "</div></div>";
+    var q = S.d[d.date], dn = q && !q.x, dd = pdate(d.date), isT = d.date === iso(t), sw = swapSel(pl, d);
+    return '<div class="day' + (isT ? " today" : "") + (d.planned ? "" : " rest") + '"><div class="dh"><div class="dn">' + cap(DAYS[d.idx]) + '</div><div class="dd">' + dShort(dd) + "</div>" + (isT ? '<span class="tag cur">Aujourd\'hui</span>' : "") + '</div><div class="db"><b class="dt">' + esc(d.title) + "</b>" + (d.moved ? ' <span class="sub">(échangé)</span>' : "") + d.blocks.map(dayBlock).join("") + (sw ? '<details class="mv"><summary>Échanger ce jour</summary>' + sw + "</details>" : "") + '</div><div class="dm">' + (d.total ? "<b>" + hm(d.total) + "</b>" : "") + (dn ? '<span class="pill ok">' + hm(q.min) + " faits ✓</span>" : "") + "</div></div>";
   }).join("") + "</div>";
-  h += progSettings();
+  if (mon <= monday(t) && addD(mon, 6) >= START) h += reviewHtml(mon, t);
   return h;
 }
 function vProg() {
@@ -1157,7 +1190,7 @@ function reviewHtml(mon, t) {
 function cmStatsHtml() {
   var ks = Object.keys(S.m || {}).map(function (k) { return S.m[k]; }).sort(function (a, b) { return a.at - b.at; });
   var h = '<section class="card"><h3>Calcul mental (appli Calcul mental)</h3>';
-  if (!ks.length) return h + '<p class="sub">' + (cfg(S).cml ? "Aucune séance reçue pour l'instant. Lance une séance dans Calcul mental : le résultat arrive ici." : "Lien non activé : active-le dans Semaine, Régler mon programme, carte « Calcul mental ».") + "</p></section>";
+  if (!ks.length) return h + '<p class="sub">' + (cfg(S).cml ? "Aucune séance reçue pour l'instant. Lance une séance dans Calcul mental : le résultat arrive ici." : "Lien non activé : active-le dans Réglages, Mon programme, carte « Calcul mental ».") + "</p></section>";
   var c = ks.reduce(function (s, x) { return s + x.c; }, 0), t = ks.reduce(function (s, x) { return s + x.t; }, 0), ms = ks.reduce(function (s, x) { return s + x.ms; }, 0);
   h += '<div class="row"><div class="grow"><span class="sub">Séances</span><div style="font-size:22px">' + ks.length + '</div></div><div class="grow"><span class="sub">Réussite</span><div style="font-size:22px">' + (t ? Math.round(100 * c / t) : 0) + ' %</div></div><div class="grow"><span class="sub">Rythme</span><div style="font-size:22px">' + (ms ? fmtN(c / (ms / 60000), 1) : "–") + ' <span class="sub">justes par min</span></div></div></div>';
   var cs = catStats(S), crow = CAT_KEYS.filter(function (c) { return cs[c]; }).map(function (c) {
@@ -1185,7 +1218,7 @@ function vStats() {
 }
 function sTests(t, obj) {
   var g = byTest(L), ids = Object.keys(g).sort(function (a, b) { return g[a][0].rt.name.localeCompare(g[b][0].rt.name, "fr"); });
-  if (!ids.length) return '<section class="card">' + noData("Aucun résultat pour l'instant. Importe ton CSV Pilotest dans Compte, ou saisis un résultat avec « J'ai fini » sur l'écran Aujourd'hui.") + "</section>";
+  if (!ids.length) return '<section class="card">' + noData("Aucun résultat pour l'instant. Importe ton CSV Pilotest dans Réglages, Mes données, ou saisis un résultat avec « J'ai fini » sur l'écran Aujourd'hui.") + "</section>";
   if (!g[statTest]) statTest = ids[0];
   var list = g[statTest], st = testStats(list, obj), rt = list[0].rt, old = function (r) { return ageDays(r, t) > OLD_DAYS; };
   var h = '<section class="card"><label class="f">Test<select id="selTest">' + ids.map(function (i) { return '<option value="' + esc(i) + '"' + (i === statTest ? " selected" : "") + ">" + esc(g[i][0].rt.name) + " (" + g[i].length + ")</option>"; }).join("") + "</select></label>";
@@ -1339,19 +1372,26 @@ function vDuo() {
 }
 
 /* ---------- Compte ---------- */
+var acctTab = "prog";
 function vAcct() {
-  var set = cfg(S), th = LS("pc.theme") || "auto", t = today();
-  var h = '<header><div class="eyebrow">' + esc(user.email || "") + "</div><h1>Compte</h1></header>";
-  h += '<section class="card"><h3>Profil</h3><label class="f">Prénom affiché<input id="fName" value="' + esc(set.name || user.name || "") + '" autocomplete="given-name"></label><div class="seg" role="group" aria-label="Thème">' + [["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(function (x) { return '<button data-theme="' + x[0] + '" aria-pressed="' + (th === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>";
+  var set = cfg(S), th = LS("pc.theme") || "auto", t = today(), unk = pending();
+  var tabs = [["prog", "Mon programme"], ["rappels", "Rappels et objectifs"], ["data", "Mes données" + (unk.length ? " (" + unk.length + ")" : "")], ["profil", "Profil et connexion"]];
+  var h = '<header><div class="eyebrow">' + esc(user.email || "") + "</div><h1>Réglages</h1></header>";
+  h += '<div class="seg" role="group" aria-label="Réglages">' + tabs.map(function (x) { return '<button data-atab="' + x[0] + '" aria-pressed="' + (acctTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+  if (acctTab === "prog") return h + setProg();
+  if (acctTab === "rappels") return h + setRappels();
+  if (acctTab === "data") {
   h += '<section class="card"><h3>Importer mes résultats Pilotest</h3><p>Télécharge le CSV en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ", puis charge-le ici. Tu peux réimporter le fichier complet à chaque fois : un résultat déjà connu n'est jamais ajouté deux fois.</p><label class=\"btn\" style=\"cursor:pointer\">Choisir le fichier CSV<input id=\"csvFile\" type=\"file\" accept=\".csv,text/csv,text/plain\" hidden></label><details><summary>Ou coller le contenu du CSV</summary><textarea id=\"csvText\" placeholder=\"test,score,stanine,at\"></textarea><button class=\"btn sec\" data-act=\"csvpaste\">Importer le texte collé</button></details>" + repHtml() + "</section>";
-  var unk = pending();
   if (unk.length) h += '<section class="card now"><h3>Tests à classer (' + unk.length + ")</h3><p class=\"sub\">Choisis la famille et l'aptitude : le choix est mémorisé.</p>" + unk.map(function (x) {
     var opts = [["psy0|actuel", "Psy0 · actuel"], ["psy0|ancien", "Psy0 · plus posé"], ["entr|entr", "Entraînement"], ["psy1|actuel", "Psy1"], ["cute|actuel", "CUT-E (Ryanair)"]];
     return '<div class="blk fx" data-cls="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><label class="f">Famille<select data-cf>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (x.fam === "cute" && o[0] === "cute|actuel" ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></label><div class="chips">' + APT_KEYS.map(function (a) { return '<button data-apt="' + a + '" aria-pressed="false">' + APT[a] + "</button>"; }).join("") + '</div><button class="btn sm" data-act="saveclass">Enregistrer</button></div>';
   }).join("") + "</section>";
   h += '<section class="card"><h3>Exporter mes données</h3><p class="sub">Garde une copie de ton entraînement.</p><div class="row"><button class="btn sec grow" data-act="exportcsv">Mes résultats (CSV)</button><button class="btn sec grow" data-act="exportjson">Tout (JSON)</button></div></section>';
-  h += '<section class="card"><h3>Mot de passe et connexion</h3><div class="row"><button class="btn sec grow" data-act="pwreset">Recevoir un e-mail de changement de mot de passe</button><button class="btn bad grow" data-act="logout">Me déconnecter</button></div><p class="sync" id="syncmsg">' + esc(syncMsg) + '</p></section>';
   h += '<section class="card"><details><summary>Tests connus et correspondance des noms</summary><div class="scroll"><table class="t"><tr><th>Test Pilotest</th><th>Nom anglais</th><th>Famille</th><th>Aptitude</th><th>Statut</th></tr>' + CAT.map(function (x) { return "<tr><td>" + esc(x.disp) + "</td><td>" + (x.f === "cute" && x.fr ? esc(x.n) : "") + "</td><td>" + FAM[x.f] + "</td><td>" + x.a.map(function (a) { return APT[a]; }).join(", ") + "</td><td>" + STATUS[x.s] + "</td></tr>"; }).join("") + '</table></div><p class="sub">Les noms CUT-E en français se complètent avec tes prochains exports.</p></details><details><summary>Informations techniques</summary><p class="sub">Identifiant de compte (pour la page admin) :</p><code class="k">' + esc(user.uid) + "</code></details></section>";
+    return h;
+  }
+  h += '<section class="card"><h3>Profil</h3><label class="f">Prénom affiché<input id="fName" value="' + esc(set.name || user.name || "") + '" autocomplete="given-name"></label><div class="seg" role="group" aria-label="Thème">' + [["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(function (x) { return '<button data-theme="' + x[0] + '" aria-pressed="' + (th === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>";
+  h += '<section class="card"><h3>Mot de passe et connexion</h3><div class="row"><button class="btn sec grow" data-act="pwreset">Recevoir un e-mail de changement de mot de passe</button><button class="btn bad grow" data-act="logout">Me déconnecter</button></div><p class="sync" id="syncmsg">' + esc(syncMsg) + '</p></section>';
   if (isAdmin) h += '<button class="btn sec" data-go="admin">Ouvrir la page admin</button>';
   return h;
 }
@@ -1642,10 +1682,11 @@ function bind() {
   var app = $("app");
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && user && Date.now() - lastPull > 20000) { lastPull = Date.now(); pull(); } });
   app.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-act],[data-go],[data-stab],[data-theme],[data-pick],[data-stn],[data-auth],[data-test],[data-apt],#sheetBg");
+    var t = e.target.closest("[data-act],[data-go],[data-atab],[data-stab],[data-theme],[data-pick],[data-stn],[data-auth],[data-test],[data-apt],#sheetBg");
     if (!t) return;
     if (t.id === "sheetBg") { if (e.target === t) { sheet = null; render(); } return; }
-    if (t.dataset.go) { e.preventDefault(); return go(t.dataset.go); }
+    if (t.dataset.atab) { acctTab = t.dataset.atab; return render(); }
+    if (t.dataset.go) { e.preventDefault(); if (t.dataset.at) acctTab = t.dataset.at; return go(t.dataset.go); }
     if (t.dataset.act) return act(t.dataset.act, t);
     if (t.dataset.stab) { statsTab = t.dataset.stab; return render(); }
     if (t.dataset.test) { statTest = t.dataset.test; return render(); }

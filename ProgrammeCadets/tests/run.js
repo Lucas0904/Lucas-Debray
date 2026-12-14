@@ -94,7 +94,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
       await p.screenshot({ path: `${out}/${tag}-${v}.png`, fullPage: false });
     }
     /* import via l'interface */
-    await p.click("nav [data-go=acct]");
+    await p.click("nav [data-go=acct]"); await p.click("[data-atab=data]");
     await p.setInputFiles("#csvFile", path.join(__dirname, "sample.csv")); await p.waitForTimeout(300);
     ok((await p.innerText(".okbox")).includes("Lignes lues : 8"), tag + " : compte rendu d'import affiché");
     await p.screenshot({ path: `${out}/${tag}-import.png`, fullPage: true });
@@ -117,12 +117,12 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
   {
     const o = await open({ width: 1280, height: 800 }, "2026-12-14", "window.PC_NOW=1;"); const p = o.pg;
     await p.evaluate(() => { PC.setState({}); });
-    await p.click("nav [data-go=week]"); await p.waitForTimeout(150);
+    await p.click("nav [data-go=acct]"); await p.click("[data-atab=rappels]"); await p.waitForTimeout(150);
     await p.evaluate(() => { const i = document.querySelector('[data-rm=h]'); i.value = "00:01"; i.dispatchEvent(new Event("change", { bubbles: true })); });
     await p.check("[data-rm=on]"); await p.waitForTimeout(150);
     await p.click("nav [data-go=today]"); await p.waitForTimeout(150);
     ok((await p.innerText(".wrap")).includes("Rappel : ta séance du jour"), "rappel affiché à l'heure choisie quand la séance n'est pas faite");
-    await p.click("nav [data-go=week]"); await p.fill("[data-ao=attention]", "8"); await p.dispatchEvent("[data-ao=attention]", "change"); await p.waitForTimeout(150);
+    await p.click("nav [data-go=acct]"); await p.click("[data-atab=rappels]"); await p.fill("[data-ao=attention]", "8"); await p.dispatchEvent("[data-ao=attention]", "change"); await p.waitForTimeout(150);
     ok(await p.evaluate(() => PC.cfg ? true : true), "objectif par aptitude saisi");
     ok(o.errs.length === 0, "rappels : aucune erreur console" + o.errs.join("|"));
     await o.ctx.close();
@@ -136,7 +136,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
       Object.defineProperty(Notification,"permission",{get:()=>"granted"});
       const of=window.fetch;window.fetch=async(u,o)=>{if(String(u).includes("workers.dev")){window.__posts.push([String(u),o&&o.body]);return new Response(JSON.stringify({ok:true,publicKey:"BA"}),{status:200});}return of(u,o)};`;
     const o = await open({ width: 1280, height: 800 }, "2026-12-14", stub); const p = o.pg;
-    await p.click("nav [data-go=week]"); await p.waitForTimeout(150);
+    await p.click("nav [data-go=acct]"); await p.click("[data-atab=rappels]"); await p.waitForTimeout(150);
     await p.check("[data-rm=on]"); await p.waitForTimeout(800);
     const posts = await p.evaluate(() => window.__posts);
     const sync = posts.find(x => x[0].endsWith("/sync"));
