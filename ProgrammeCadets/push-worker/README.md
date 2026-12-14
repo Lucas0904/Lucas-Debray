@@ -11,7 +11,7 @@ Il ne stocke rien de personnel : un identifiant d'appareil aléatoire, l'heure c
 4. Retour dans le Worker, **Settings**, **Bindings**, **Add**, **KV namespace** : nom de variable `SUBS`, namespace `programme-cadets-subs`.
 5. **Settings**, **Trigger Events**, **Add**, **Cron Triggers** : `*/15 * * * *` (toutes les 15 minutes).
 
-L'adresse attendue par l'appli est `https://ancient-fog-c3ceprogramme-cadets.prepa-vfr-lucas.workers.dev` (constante `PUSH_WORKER` dans `index.html`).
+L'adresse attendue par l'appli est `https://programme-cadets.prepa-vfr-lucas.workers.dev` (constante `PUSH_WORKER` dans `index.html`).
 
 ## Fonctionnement
 
