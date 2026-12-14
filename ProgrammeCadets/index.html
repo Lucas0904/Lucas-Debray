@@ -996,7 +996,7 @@ function vToday() {
   if (!d.blocks.length) h += '<p>' + (d.pre ? "Le programme n'a pas encore commencé." : "Jour de repos. Dors bien, la progression se fait aussi pendant les pauses.") + "</p>";
   else h += d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("");
   if (done) h += '<div class="okbox"><b>Séance terminée</b> : ' + hm(e.min) + ' enregistrées. <button class="btn sec sm" data-act="undo" style="display:inline-flex;margin-left:6px">Annuler</button></div>';
-  h += '<div class="row"><button class="btn big grow" data-act="finish">' + (done ? "Ajouter un résultat" : "J'ai fini") + '</button><a class="btn sec grow" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir mon appli de calcul mental</a></div></section>';
+  h += '<div class="row"><button class="btn big grow" data-act="finish">' + (done ? "Ajouter un résultat" : "J'ai fini") + '</button></div></section>';
   var done7 = 0, plan7 = 0; pl.days.forEach(function (x) { if (x.planned) { plan7++; var q = S.d[x.date]; if (q && !q.x) done7++; } });
   var minD = weekMinutes(S, monday(t));
   h += '<section class="card"><h3>Cette semaine</h3><div class="row"><div class="grow"><span class="sub">Séances faites sur prévues</span><div style="font-size:22px">' + frac(done7, plan7) + '</div></div><div class="grow"><span class="sub">Heures faites sur prévues</span><div style="font-size:22px">' + hdec(minD) + " sur " + hdec(pl.total) + '</div></div></div><div class="bar"><i style="width:' + clamp(pl.total ? 100 * minD / pl.total : 0, 0, 100) + '%"></i></div>' +
