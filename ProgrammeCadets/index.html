@@ -158,6 +158,65 @@ nav.tabbar button[aria-current="page"]{background:var(--bg)}
 }
 @media(min-width:1500px){.wrap{columns:3}}
 .sect{margin:10px 0 0;font-size:18px}
+
+/* ===== Poste de pilotage : identité visuelle ===== */
+:root{--bg:#e9e5da;--card:#faf8f2;--ink:#14161a;--mute:#66645b;--line:#d8d2c3;--acc:#e0501f;--acc-fg:#fff;--soft:#f5ddd2;--warn:#8a5200;--warn-soft:#f7e8c9;--ok:#2b7a4b;--ok-soft:#dcefe2;--bad:#b3261e;--af:#1c68ad;--cu:#a8307f;--grey:#9a968a;--fd:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;--fm:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07090d;--card:#0e1319;--ink:#e8ecf1;--mute:#8793a2;--line:#1c2530;--acc:#ff7a3d;--acc-fg:#0a0c0f;--soft:#2b1a11;--warn:#ffc266;--warn-soft:#2b2110;--ok:#5fd38d;--ok-soft:#0f2418;--bad:#ff8a80;--af:#4cc2ff;--cu:#e08fff;--grey:#5b6673}}
+:root[data-theme="dark"]{--bg:#07090d;--card:#0e1319;--ink:#e8ecf1;--mute:#8793a2;--line:#1c2530;--acc:#ff7a3d;--acc-fg:#0a0c0f;--soft:#2b1a11;--warn:#ffc266;--warn-soft:#2b2110;--ok:#5fd38d;--ok-soft:#0f2418;--bad:#ff8a80;--af:#4cc2ff;--cu:#e08fff;--grey:#5b6673}
+body{letter-spacing:.005em;background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--acc) 9%,transparent),transparent 70%)}
+h1{font-size:clamp(28px,4.2vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.05}
+h2{font-weight:750;letter-spacing:-.02em}h3{font-weight:700;letter-spacing:-.01em}
+.eyebrow{font:600 11px var(--fm);letter-spacing:.16em;color:var(--acc)}
+.card{border-radius:10px;border-color:var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--card) 100%,#fff 3%),var(--card));box-shadow:0 1px 0 color-mix(in srgb,#fff 5%,transparent) inset,0 12px 30px -22px rgba(0,0,0,.5);animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.card.now{border-color:color-mix(in srgb,var(--acc) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent),0 20px 50px -28px var(--acc)}
+.wrap>:nth-child(2){animation-delay:.04s}.wrap>:nth-child(3){animation-delay:.08s}.wrap>:nth-child(4){animation-delay:.12s}.wrap>:nth-child(5){animation-delay:.16s}.wrap>:nth-child(n+6){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.tag{font:700 11px var(--fm);letter-spacing:.08em;text-transform:uppercase;border-radius:4px;padding:3px 8px}
+.btn{border-radius:8px;font-weight:700;letter-spacing:.01em;transition:transform .12s,filter .12s,box-shadow .12s}
+.btn:not(.sec):not(.bad){box-shadow:0 8px 22px -12px var(--acc)}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(1px) scale(.99)}
+.btn.sec{background:color-mix(in srgb,var(--card) 70%,transparent)}
+.stats{gap:10px}
+.stat{border-radius:10px;position:relative;overflow:hidden;padding:14px 14px 12px}
+.stat:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--acc);opacity:.85}
+.stat b{font:700 30px/1 var(--fm);letter-spacing:-.04em}
+.stat span{display:block;margin-top:6px;font:600 10px/1.35 var(--fm);letter-spacing:.06em;text-transform:uppercase}
+.bar{height:5px}.bar i{background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#ffd27a))}
+.blk{border-radius:8px}.blk.af{border-left-width:3px}.blk.cu{border-left-width:3px}.blk.fx{border-left-width:3px}
+a.test{border-radius:8px;transition:border-color .15s,transform .15s,background .15s}a.test:hover{transform:translateX(2px)}
+a.test .m,.hm,.day .hm{font-family:var(--fm)}
+a.test .ck{border-radius:4px}
+.alert{border-radius:8px;border-left-width:3px}.okbox{border-radius:8px;border-left-width:3px}
+.seg button,.chips button,.stn button,.f input,.f select,textarea,.in{border-radius:8px}
+.day{border-radius:10px;position:relative;overflow:hidden;transition:transform .15s,border-color .15s}
+.day:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.day .dn{font:800 13px var(--fm);letter-spacing:.12em;text-transform:uppercase}
+.day.today{box-shadow:0 0 0 1px var(--acc),0 18px 40px -26px var(--acc)}
+.day.today:before{content:"AUJOURD'HUI";position:absolute;right:10px;bottom:8px;font:700 9px var(--fm);letter-spacing:.14em;color:var(--acc)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hero .hl{min-width:0;display:flex;flex-direction:column;gap:6px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .rb{stroke:var(--line)}
+.ring .rf{stroke:var(--acc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent));animation:sweep 1.3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes sweep{from{stroke-dashoffset:var(--c)}}
+.ring .rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.ring .rc b{font:800 27px/1 var(--fm);letter-spacing:-.05em}
+.ring .rc span{font:600 9px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);max-width:80px}
+nav.tabbar{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+nav.tabbar button{font-family:var(--fm);font-size:10px;letter-spacing:.06em;text-transform:uppercase;position:relative}
+nav.tabbar button[aria-current="page"]:after{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:var(--acc);border-radius:0 0 2px 2px;box-shadow:0 0 12px var(--acc)}
+@media(min-width:1000px){
+nav.tabbar{padding-top:84px;background:var(--card)}
+nav.tabbar:before{content:"CADETS";position:absolute;top:26px;left:24px;font:800 18px var(--fm);letter-spacing:.32em;color:var(--ink)}
+nav.tabbar:after{content:"PSY0 · CUT-E";position:absolute;top:50px;left:24px;font:600 9.5px var(--fm);letter-spacing:.2em;color:var(--acc)}
+nav.tabbar button{font-size:12px;border-radius:8px;min-height:44px}
+nav.tabbar button[aria-current="page"]{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+nav.tabbar button[aria-current="page"]:after{top:20%;bottom:20%;left:0;right:auto;width:3px;height:auto;border-radius:0 3px 3px 0}
+}
+@media(max-width:560px){.ring{width:108px;height:108px}.ring .rc b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.card,.ring .rf{animation:none}}
 .auth{max-width:420px;margin:0 auto;padding:30px 16px;display:flex;flex-direction:column;gap:14px}
 .auth .logo{width:64px;height:64px;border-radius:16px}
 .ltr{font-size:12px;color:var(--mute)}
@@ -897,7 +956,9 @@ function blockHtml(b, date) {
 function vToday() {
   var t = today(), pl = planWeek(monday(t), S, L, t), di = (t.getDay() + 6) % 7, d = pl.days[di]; weakNow = pl.weak;
   var before = t < START, wk = weekNumber(t), dleft = dayDiff(t, PSY0), set = cfg(S), e = S.d[iso(t)], done = e && !e.x;
-  var h = '<header><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + PH_NAME[d.ph] + "</p></header>";
+  var tot = Math.max(1, dayDiff(START, PSY0)), prg = Math.max(0, Math.min(1, dayDiff(START, t) / tot)), CR = 2 * Math.PI * 54;
+  var ring = '<div class="ring" role="img" aria-label="' + (dleft > 0 ? dleft + ' jours avant le PSY0' : 'PSY0 atteint') + '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="rb" cx="66" cy="66" r="54"/><circle class="rf" cx="66" cy="66" r="54" style="--c:' + CR.toFixed(1) + ';--o:' + (CR * (1 - prg)).toFixed(1) + '" stroke-dasharray="' + CR.toFixed(1) + '" stroke-dashoffset="' + (CR * (1 - prg)).toFixed(1) + '"/></svg><div class="rc"><b>' + (dleft > 0 ? "J-" + dleft : "J") + '</b><span>' + Math.round(prg * 100) + ' % du chemin</span></div></div>';
+  var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + PH_NAME[d.ph] + "</p></div>" + ring + "</header>";
   h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div><div class="stat"><b>' + pctChecked() + ' %</b><span>cases cochées</span><div class="bar"><i style="width:' + pctChecked() + '%"></i></div></div></section>';
   if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
   var days = Math.floor((Date.now() - S.imp) / 864e5);
