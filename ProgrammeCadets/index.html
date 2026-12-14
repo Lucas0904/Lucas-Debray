@@ -1494,7 +1494,7 @@ function schedRm() {
   }, ms + 500);
 }
 /* ---------- Rappels automatiques (serveur de notifications, même principe que Gratte-moi) ---------- */
-var PUSH_WORKER = "https://programme-cadets.prepa-vfr-lucas.workers.dev", rmPushTimer = null, pushState = "";
+var PUSH_WORKER = "https://ancient-fog-c3ceprogramme-cadets.prepa-vfr-lucas.workers.dev", rmPushTimer = null, pushState = "";
 function deviceId() { var d = LS("pc.did"); if (!d) { d = ""; var a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; }); a.forEach(function (x) { d += "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]; }); try { localStorage.setItem("pc.did", d); } catch (e) {} } return d; }
 function pushOk() { return (!window.PC_BACKEND || window.PC_PUSHTEST) && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol !== "file:"; }
 function b64bytes(b) { b = b.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; var r = atob(b), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
