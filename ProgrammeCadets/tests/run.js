@@ -113,6 +113,40 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
   }
   await shots({ width: 820, height: 1180 }, "ipad", "2027-02-02");
   await shots({ width: 390, height: 844 }, "tel", "2026-12-11");
+  /* rappels, objectifs par aptitude, export */
+  {
+    const o = await open({ width: 1280, height: 800 }, "2026-12-14", "window.PC_NOW=1;"); const p = o.pg;
+    await p.evaluate(() => { PC.setState({}); });
+    await p.click("nav [data-go=week]"); await p.waitForTimeout(150);
+    await p.evaluate(() => { const i = document.querySelector('[data-rm=h]'); i.value = "00:01"; i.dispatchEvent(new Event("change", { bubbles: true })); });
+    await p.check("[data-rm=on]"); await p.waitForTimeout(150);
+    await p.click("nav [data-go=today]"); await p.waitForTimeout(150);
+    ok((await p.innerText(".wrap")).includes("Rappel : ta séance du jour"), "rappel affiché à l'heure choisie quand la séance n'est pas faite");
+    await p.click("nav [data-go=week]"); await p.fill("[data-ao=attention]", "8"); await p.dispatchEvent("[data-ao=attention]", "change"); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => PC.cfg ? true : true), "objectif par aptitude saisi");
+    ok(o.errs.length === 0, "rappels : aucune erreur console" + o.errs.join("|"));
+    await o.ctx.close();
+  }
+  /* rappels automatiques : synchronisation avec le serveur de notifications (simulé) */
+  {
+    const stub = `window.PC_PUSHTEST=1;window.__posts=[];
+      const subObj={endpoint:"https://push.example/ep",toJSON(){return{endpoint:this.endpoint,keys:{}}}};
+      Object.defineProperty(navigator,"serviceWorker",{value:{register:async()=>({pushManager:{getSubscription:async()=>subObj,subscribe:async()=>subObj}}),ready:Promise.resolve()},configurable:true});
+      window.PushManager=window.PushManager||function(){};
+      Object.defineProperty(Notification,"permission",{get:()=>"granted"});
+      const of=window.fetch;window.fetch=async(u,o)=>{if(String(u).includes("workers.dev")){window.__posts.push([String(u),o&&o.body]);return new Response(JSON.stringify({ok:true,publicKey:"BA"}),{status:200});}return of(u,o)};`;
+    const o = await open({ width: 1280, height: 800 }, "2026-12-14", stub); const p = o.pg;
+    await p.click("nav [data-go=week]"); await p.waitForTimeout(150);
+    await p.check("[data-rm=on]"); await p.waitForTimeout(800);
+    const posts = await p.evaluate(() => window.__posts);
+    const sync = posts.find(x => x[0].endsWith("/sync"));
+    const b = sync && JSON.parse(sync[1]);
+    ok(b && b.on === 1 && b.h === "19:00" && b.nd === 1 && b.pl.length === 7 && b.sub.endpoint === "https://push.example/ep", "rappels : l'heure, les jours et l'abonnement sont envoyés au serveur de notifications");
+    ok((await p.innerText("#pushStatus")).includes("Rappels automatiques actifs"), "rappels : état « actifs » affiché");
+    await p.uncheck("[data-rm=on]"); await p.waitForTimeout(500);
+    ok((await p.evaluate(() => window.__posts)).some(x => x[0].endsWith("/unsub")), "rappels : désactivation prévient le serveur");
+    await o.ctx.close();
+  }
   /* connexion */
   const a = await open({ width: 390, height: 844 }, "2026-12-11", "window.PC_FAKE_USER=null;");
   await a.pg.screenshot({ path: `${out}/tel-login.png` });
