@@ -1064,11 +1064,30 @@ function dayBlock(b) {
 /* Retard de la semaine : jours prévus avant aujourd'hui, pas encore faits */
 function lateDays() {
   var t = today(); if (t < START) return [];
-  var pl = planWeek(monday(t), S, L, t), ts = iso(t);
+  var pl = planWeek(monday(t), S, L, t), ts = iso(t), used = {}, linked = !!cfg(S).cml;
   return pl.days.filter(function (d) { var q = S.d[d.date]; return d.planned && d.date >= iso(START) && d.date < ts && !(q && (!q.x || q.sk)); }).map(function (d) {
-    d.blocks.forEach(function (b) { if (b.tests) b.tests.forEach(function (x) { x.runs = L.filter(function (r) { return r.at.slice(0, 10) >= d.date && r.rt.id === x.id; }).length; x.done = x.runs >= x.need; }); });
+    var det = 0, ok = 0;
+    d.blocks.forEach(function (b) {
+      if (b.tests) b.tests.forEach(function (x) {
+        var n = L.filter(function (r) { return r.at.slice(0, 10) >= d.date && r.rt.id === x.id; }).length, free = Math.max(0, n - (used[x.id] || 0));
+        x.runs = Math.min(x.need, free); used[x.id] = (used[x.id] || 0) + x.runs; x.done = x.runs >= x.need; det++; if (x.done) ok++;
+      });
+      else if (b.k === "a" && linked) { det++; if (cmBest(b.id)) ok++; }
+    });
+    d.det = det; d.auto = det > 0 && ok === det;
     return d;
   });
+}
+/* Un jour en retard se valide tout seul quand tous ses exercices détectables (tests et calcul mental) sont faits */
+var autoBusy = false;
+function autoCatch() {
+  if (autoBusy) return false;
+  var ok = lateDays().filter(function (d) { return d.auto; }); if (!ok.length) return false;
+  autoBusy = true;
+  ok.forEach(function (d) { S.d[d.date] = { min: d.total, af: d.af, cu: d.cu, at: Date.now(), auto: 1 }; });
+  changed({ quiet: true }); autoBusy = false;
+  toast(ok.length > 1 ? ok.length + " jours rattrapés" : "Jour rattrapé : " + cap(DAYS[ok[0].idx]));
+  return false;
 }
 function lateCount() { try { return lateDays().length; } catch (e) { return 0; } }
 function vLate() {
@@ -1076,11 +1095,11 @@ function vLate() {
   weakNow = pl.weak;
   var h = '<header><div class="eyebrow">Cette semaine</div><h1>En retard</h1></header>';
   if (!late.length) return h + '<section class="card now"><h2>Tu es à jour ✓</h2><p class="sub">Aucune séance en retard cette semaine. Continue avec la séance du jour.</p><button class="btn big" data-go="today">Voir la séance du jour</button></section>';
-  h += '<div class="alert"><b>' + late.length + " séance" + (late.length > 1 ? "s" : "") + " en retard</b> : " + hm(tot) + ' à rattraper. Fais les exercices ci-dessous, puis touche « Rattrapée » sur chaque jour, ou « Laissée tomber » si tu abandonnes ce jour.</div>';
+  h += '<div class="alert"><b>' + late.length + " séance" + (late.length > 1 ? "s" : "") + " en retard</b> : " + hm(tot) + ' à rattraper. Fais les exercices ci-dessous et envoie tes résultats : chaque jour se valide tout seul quand tout est fait. Tu peux aussi laisser tomber un jour.</div>';
   late.forEach(function (d) {
     h += '<section class="card"><span class="tag">En retard</span><h2>' + cap(DAYS[d.idx]) + " " + dShort(pdate(d.date)) + " : " + esc(d.title) + " · " + hm(d.total) + "</h2>" +
       d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("") +
-      '<div class="row"><button class="btn big grow" data-act="catch" data-date="' + d.date + '">Rattrapée</button><button class="btn sec grow" data-act="skip" data-date="' + d.date + '">Laissée tomber</button></div></section>';
+      '<div class="row">' + (d.det ? "" : '<button class="btn big grow" data-act="catch" data-date="' + d.date + '">Rattrapée</button>') + '<button class="btn sec grow" data-act="skip" data-date="' + d.date + '">Laisser tomber ce jour</button></div></section>';
   });
   if (d0 && d0.planned) h += '<section class="card"><span class="tag cur">Aujourd\'hui</span><h2>' + esc(d0.title) + " · " + hm(d0.total) + '</h2><p class="sub">La séance du jour reste à faire après le rattrapage.</p><button class="btn sec" data-go="today">Ouvrir la séance du jour</button></section>';
   return h;
@@ -1590,6 +1609,7 @@ function render() {
   var app = $("app");
   if (gateWanted() || justInstalled) { app.innerHTML = gateHtml(); return; }
   if (!user) { app.innerHTML = authHtml(); return; }
+  autoCatch();
   var V = { today: vToday, late: vLate, week: vWeek, stats: vStats, duo: vDuo, acct: vAcct, admin: vAdmin };
   var body = (V[view] || vToday)();
   var nav = '<nav class="tabbar" aria-label="Navigation principale">' + NAV.filter(function (n) { return n[0] !== "admin" || isAdmin; }).map(function (n) {

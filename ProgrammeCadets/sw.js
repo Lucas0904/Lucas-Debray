@@ -1,5 +1,5 @@
 // Programme Cadets : réseau d'abord (mises à jour immédiates), cache en secours hors ligne
-const CACHE = "pc-v33";
+const CACHE = "pc-v34";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-v2.svg", "icon-192-v2.png", "icon-512-v2.png", "icon-maskable-512-v2.png", "apple-touch-icon-v2.png", "vendor/chart.umd.min.js", "config.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
