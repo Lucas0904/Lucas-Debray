@@ -25,6 +25,8 @@ h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}
 a{color:var(--acc)}
 p{margin:0}
 .two,.two>div,.cc,.cc>div{display:contents}
+.ord2{order:2}.wrap>.sync{order:3}
+a.test{flex-wrap:wrap}@media(max-width:560px){a.test .m{flex-basis:100%;margin-left:32px;white-space:normal}}
 .wrap{max-width:820px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .eyebrow{font:600 12px var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .sub{font-size:13px;color:var(--mute)}
@@ -157,6 +159,7 @@ nav.tabbar button[aria-current="page"]{background:var(--bg)}
 .cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .cc>div,.two>div{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ord2{order:0}
 .week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:none;align-items:start}
 .week .day{grid-template-columns:92px minmax(0,1fr) auto;gap:10px;padding:12px}
 .wrap.v-week>.card{max-width:640px}
@@ -537,10 +540,17 @@ function catOfSid(sid) {
   var m = /^(\d{4}-\d{2}-\d{2})-(\d+)$/.exec(String(sid || "")); if (!m) return null;
   var mon = pdate(m[1]); return cmCat(phaseOf(mon), +m[2], mon);
 }
+/* Score d'une séance de calcul mental : bonnes réponses divisées par le nombre de calculs attendu pour le temps utilisé
+   (temps ÷ cadence cible de la catégorie), plafonné à 100 %. Il tient donc compte de la justesse ET de la vitesse. */
+function cmScore(x) {
+  var c = catOfSid(x.sid), par = c && CATS[c] ? CATS[c].par : 6, secs = (x.ms || 0) / 1000;
+  if (!x.t || !secs) return 0;
+  return Math.min(100, Math.round(100 * x.c / Math.max(1, secs / par)));
+}
 function catLevel(Sx, cat, base) {
   var l = (catStats(Sx)[cat] || []).slice(-2); if (l.length < 2) return base;
-  var acc = l.map(function (x) { return x.c / x.t; }), lv = base;
-  if (acc[0] >= .9 && acc[1] >= .9) lv = base + 1; else if (acc[0] < .7 && acc[1] < .7) lv = base - 1;
+  var acc = l.map(function (x) { return x.c / x.t; }), sc = l.map(function (x) { return cmScore(x) / 100; }), lv = base;
+  if (acc[0] >= .9 && acc[1] >= .9 && sc[0] >= .7 && sc[1] >= .7) lv = base + 1; else if (acc[0] < .7 && acc[1] < .7) lv = base - 1;
   return clamp(lv, 0, 3);
 }
 function cmSession(ph, n, mon, Sx) {
@@ -983,7 +993,7 @@ function blockHtml(b, date) {
   if (b.k === "a") {
     var best = cmBest(b.id), lk = !!cfg(S).cml;
     return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + "</span></h3>" +
-      (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " (" + (best.t ? Math.round(100 * best.c / best.t) : 0) + " %) · " + hm(Math.round(best.ms / 60000)) + "</div>" :
+      (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : score ' + cmScore(best) + " % · " + best.c + " justes sur " + best.t + " (" + (best.t ? Math.round(100 * best.c / best.t) : 0) + " % de justes) · " + hm(Math.round(best.ms / 60000)) + "</div>" :
         '<p class="sub">' + (lk ? "À faire dans l\'appli Calcul mental : le résultat revient ici tout seul." : 'À faire dans l\'appli Calcul mental. <a href="#acct" data-go="acct" data-at="prog">Lier l\'appli</a>') + "</p>") +
       '<a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir Calcul mental</a></section>';
   }
@@ -994,9 +1004,8 @@ function vToday() {
   var before = t < START, wk = weekNumber(t), dleft = dayDiff(t, PSY0), set = cfg(S), e = S.d[iso(t)], done = e && !e.x;
   var tot = Math.max(1, dayDiff(START, PSY0)), prg = Math.max(0, Math.min(1, dayDiff(START, t) / tot)), CR = 2 * Math.PI * 54;
   var ring = '<div class="ring" role="img" aria-label="' + (dleft > 0 ? dleft + ' jours avant le PSY0' : 'PSY0 atteint') + '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="rb" cx="66" cy="66" r="54"/><circle class="rf" cx="66" cy="66" r="54" style="--c:' + CR.toFixed(1) + ';--o:' + (CR * (1 - prg)).toFixed(1) + '" stroke-dasharray="' + CR.toFixed(1) + '" stroke-dashoffset="' + (CR * (1 - prg)).toFixed(1) + '"/></svg><div class="rc"><b>' + (dleft > 0 ? "J-" + dleft : "J") + '</b><span>' + Math.round(prg * 100) + ' % du chemin</span></div></div>';
-  var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + hdec(pl.total) + " de travail prévues cette semaine</p></div>" + ring + "</header>";
+  var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + (before ? "Le programme commence le " + dLong(START) : "Semaine " + wk + " sur " + WEEKS) + "</p></div>" + ring + "</header>";
   h += '<div class="two"><div class="c1">';
-  h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div></section>';
   if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
   var days = Math.floor((Date.now() - S.imp) / 864e5);
   if (!S.imp || days >= 7) h += '<div class="alert"><b>Importe ton CSV Pilotest.</b> ' + (S.imp ? "Dernier import il y a " + days + " jours." : "Aucun import pour l'instant.") + ' Télécharge-le en bas de la page ' + link(LINKS.res[1], "Mes résultats") + ', puis <a href="#acct" data-go="acct">importe-le dans Réglages, Mes données</a>.</div>';
@@ -1005,18 +1014,19 @@ function vToday() {
   var lc = lateCount(); if (lc) h += '<div class="alert"><b>' + lc + " séance" + (lc > 1 ? "s" : "") + ' en retard cette semaine.</b> <a href="#late" data-go="late">Les rattraper</a>.</div>';
   if (rmDue()) h += '<div class="alert"><b>Rappel :</b> ta séance du jour n\'est pas encore faite.</div>';
   var sg = stagApts(); if (sg.length) h += '<div class="alert"><b>Stagnation :</b> ' + sg.map(function (a) { return APT[a]; }).join(", ") + ' ne progresse plus. <a href="#stats" data-go="stats">Voir les prévisions</a>.</div>';
-  h += '</div><div class="c2">';
+  var h1 = "";
+  var done7 = 0, plan7 = 0; pl.days.forEach(function (x) { if (x.planned) { plan7++; var q = S.d[x.date]; if (q && !q.x) done7++; } });
+  var minD = weekMinutes(S, monday(t));
+  h1 += '<section class="card ord2"><h3>Cette semaine</h3><div class="row"><div class="grow"><span class="sub">Séances faites sur prévues</span><div style="font-size:22px">' + frac(done7, plan7) + '</div></div><div class="grow"><span class="sub">Heures faites sur prévues</span><div style="font-size:22px">' + hdec(minD) + " sur " + hdec(pl.total) + '</div></div></div><div class="bar"><i style="width:' + clamp(pl.total ? 100 * minD / pl.total : 0, 0, 100) + '%"></i></div>' +
+    '<p class="sub">Répartition choisie : Air France ' + set.split + " %, CUT-E " + (100 - set.split) + " %.</p></section>";
+  if (t.getDay() === 0 && !before) h1 += reviewHtml(monday(t), t);
+  var nx = pl.days[di + 1]; if (nx) h1 += '<p class="sub ord2">Demain : ' + esc(nx.title) + (nx.total ? " · " + hm(nx.total) : "") + "</p>";
+  h += h1 + '</div><div class="c2">';
   h += '<section class="card now"><span class="tag cur">Séance du jour</span><h2>' + esc(d.title) + (d.total ? ' · ' + hm(d.total) : "") + "</h2>";
   if (!d.blocks.length) h += '<p>' + (d.pre ? "Le programme n'a pas encore commencé." : "Jour de repos. Dors bien, la progression se fait aussi pendant les pauses.") + "</p>";
   else h += d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("");
   if (done) h += '<div class="okbox"><b>Séance terminée</b> : ' + hm(e.min) + ' enregistrées. <button class="btn sec sm" data-act="undo" style="display:inline-flex;margin-left:6px">Annuler</button></div>';
   h += '<div class="row"><button class="btn big grow" data-act="finish">' + (done ? "Ajouter un résultat" : "J'ai fini") + '</button></div></section>';
-  var done7 = 0, plan7 = 0; pl.days.forEach(function (x) { if (x.planned) { plan7++; var q = S.d[x.date]; if (q && !q.x) done7++; } });
-  var minD = weekMinutes(S, monday(t));
-  h += '<section class="card"><h3>Cette semaine</h3><div class="row"><div class="grow"><span class="sub">Séances faites sur prévues</span><div style="font-size:22px">' + frac(done7, plan7) + '</div></div><div class="grow"><span class="sub">Heures faites sur prévues</span><div style="font-size:22px">' + hdec(minD) + " sur " + hdec(pl.total) + '</div></div></div><div class="bar"><i style="width:' + clamp(pl.total ? 100 * minD / pl.total : 0, 0, 100) + '%"></i></div>' +
-    '<p class="sub">Répartition choisie : Air France ' + set.split + " %, CUT-E " + (100 - set.split) + " %.</p></section>";
-  if (t.getDay() === 0 && !before) h += reviewHtml(monday(t), t);
-  var nx = pl.days[di + 1]; if (nx) h += '<p class="sub">Demain : ' + esc(nx.title) + (nx.total ? " · " + hm(nx.total) : "") + "</p>";
   return h + "</div></div>";
 }
 function pending() {
@@ -1190,16 +1200,16 @@ function cmStatsHtml() {
   var h = '<section class="card"><h3>Calcul mental (appli Calcul mental)</h3>';
   if (!ks.length) return h + '<p class="sub">' + (cfg(S).cml ? "Aucune séance reçue pour l'instant. Lance une séance dans Calcul mental : le résultat arrive ici." : "Lien non activé : active-le dans Réglages, Mon programme, carte « Calcul mental ».") + "</p></section>";
   var c = ks.reduce(function (s, x) { return s + x.c; }, 0), t = ks.reduce(function (s, x) { return s + x.t; }, 0), ms = ks.reduce(function (s, x) { return s + x.ms; }, 0);
-  h += '<div class="row"><div class="grow"><span class="sub">Séances</span><div style="font-size:22px">' + ks.length + '</div></div><div class="grow"><span class="sub">Réussite</span><div style="font-size:22px">' + (t ? Math.round(100 * c / t) : 0) + ' %</div></div><div class="grow"><span class="sub">Rythme</span><div style="font-size:22px">' + (ms ? fmtN(c / (ms / 60000), 1) : "–") + ' <span class="sub">justes par min</span></div></div></div>';
+  h += '<div class="row"><div class="grow"><span class="sub">Séances</span><div style="font-size:22px">' + ks.length + '</div></div><div class="grow"><span class="sub">Score</span><div style="font-size:22px">' + Math.round(avg(ks.map(cmScore))) + ' %</div><span class="sub">' + (t ? Math.round(100 * c / t) : 0) + ' % de justes</span></div><div class="grow"><span class="sub">Rythme</span><div style="font-size:22px">' + (ms ? fmtN(c / (ms / 60000), 1) : "–") + ' <span class="sub">justes par min</span></div></div></div>';
   var cs = catStats(S), crow = CAT_KEYS.filter(function (c) { return cs[c]; }).map(function (c) {
     var l = cs[c], cc = l.reduce(function (z, x) { return z + x.c; }, 0), tt = l.reduce(function (z, x) { return z + x.t; }, 0), mm = l.reduce(function (z, x) { return z + x.ms; }, 0);
-    var acc = tt ? Math.round(100 * cc / tt) : 0, pace = cc ? mm / cc / 1000 : 0, par = CATS[c].par;
+    var acc = tt ? Math.round(100 * cc / tt) : 0, scr = Math.round(avg(l.map(cmScore))), pace = cc ? mm / cc / 1000 : 0, par = CATS[c].par;
     var tr = ""; if (l.length >= 4) { var h2 = Math.floor(l.length / 2), a1 = avg(l.slice(0, h2).map(function (x) { return x.c / x.t; })), a2 = avg(l.slice(h2).map(function (x) { return x.c / x.t; })); tr = a2 - a1 > .03 ? " ↑" : a2 - a1 < -.03 ? " ↓" : " →"; }
-    var lab = acc >= 90 && pace <= par ? ["Maîtrisé", "ok"] : acc >= 75 ? ["Solide", "ok"] : ["À travailler", "warn"];
-    return "<tr><td>" + CATS[c].name + '</td><td class="n">' + l.length + '</td><td class="n">' + acc + " %" + tr + '</td><td class="n">' + (pace ? pace.toFixed(1).replace(".", ",") + " s" : "–") + '</td><td><span class="pill ' + lab[1] + '">' + lab[0] + "</span></td></tr>";
+    var lab = acc >= 90 && scr >= 90 ? ["Maîtrisé", "ok"] : acc >= 75 && scr >= 65 ? ["Solide", "ok"] : ["À travailler", "warn"];
+    return "<tr><td>" + CATS[c].name + '</td><td class="n">' + l.length + '</td><td class="n">' + scr + " %" + tr + '</td><td class="n">' + acc + ' %</td><td class="n">' + (pace ? pace.toFixed(1).replace(".", ",") + " s" : "–") + '</td><td><span class="pill ' + lab[1] + '">' + lab[0] + "</span></td></tr>";
   });
-  if (crow.length) h += '<h3>Évaluation par catégorie</h3><div class="scroll"><table class="t"><tr><th>Catégorie</th><th class="n">Séances</th><th class="n">Réussite</th><th class="n">Par calcul</th><th>Niveau</th></tr>' + crow.join("") + '</table></div><p class="sub">« Maîtrisé » : au moins 90 % de réussite avec un rythme sous la cible de la catégorie. Après deux séances à 90 % ou plus, la catégorie passe au niveau au-dessus ; sous 70 % deux fois de suite, elle redescend.</p>';
-  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Justes</th><th class="n">Réussite</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n">' + x.c + " sur " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
+  if (crow.length) h += '<h3>Évaluation par catégorie</h3><div class="scroll"><table class="t"><tr><th>Catégorie</th><th class="n">Séances</th><th class="n">Score</th><th class="n">Justes</th><th class="n">Par calcul</th><th>Niveau</th></tr>' + crow.join("") + '</table></div><p class="sub">Le score tient compte des bonnes réponses et du nombre de calculs faits dans le temps : un seul calcul juste en 5 minutes ne donne presque rien. « Maîtrisé » : au moins 90 % de justes et un score d\'au moins 90 %. « Solide » : 75 % de justes et un score d\'au moins 65 %. Après deux séances à 90 % de justes et un score d\'au moins 70 %, la catégorie passe au niveau au-dessus ; sous 70 % deux fois de suite, elle redescend.</p>';
+  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Score</th><th class="n">Justes</th><th class="n">% justes</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n"><b>' + cmScore(x) + ' %</b></td><td class="n">' + x.c + " sur " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
   return h;
 }
 function vStats() {
