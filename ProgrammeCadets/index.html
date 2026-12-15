@@ -708,7 +708,7 @@ function planWeek(mon, S, L, t0) {
     d.blocks.forEach(function (b) {
       if (b.k !== "t") return;
       b.tests = pickTests(b, ph, ctx, used, false);
-      b.tests.forEach(function (t) { t.done = L.some(function (r) { return r.at.slice(0, 10) === d.date && r.rt.id === t.id; }); });
+      b.tests.forEach(function (t) { t.need = Math.max(1, Math.round(t.min / 8)); t.runs = L.filter(function (r) { return r.at.slice(0, 10) === d.date && r.rt.id === t.id; }).length; t.done = t.runs >= t.need; });
     });
     d.doneTests = L.filter(function (r) { return r.at.slice(0, 10) === d.date; }).length;
   });
@@ -967,7 +967,7 @@ function blockHtml(b, date) {
     var h = '<section class="blk ' + fam + '"><h3><span><span class="tag ' + fam + '">' + (fam === "cu" ? "CUT-E · Ryanair" : "Air France") + "</span> " + esc(THEME_NAME[b.th] + (b.th === "weak" ? " : " + APT[weakNow] : "")) + '</span><span class="sub">' + hm(b.min) + "</span></h3>";
     if (!b.tests || !b.tests.length) return h + '<p class="sub">Aucun test disponible pour ce thème.</p></section>';
     h += '<div class="tl">' + b.tests.map(function (t) {
-      return '<a class="test' + (t.done ? " done" : "") + '" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span class="ck">' + (t.done ? "✓" : "") + "</span><span>" + esc(t.name) + (t.en ? ' <span class="sub">(' + esc(t.en) + ")</span>" : "") + '</span><span class="m">~' + t.min + " min</span></a>";
+      return '<a class="test' + (t.done ? " done" : "") + '" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span class="ck">' + (t.done ? "✓" : "") + "</span><span>" + esc(t.name) + (t.en ? ' <span class="sub">(' + esc(t.en) + ")</span>" : "") + '</span><span class="m">' + (t.need > 1 ? t.runs + " sur " + t.need + " passages · " : "") + "~" + t.min + " min</span></a>";
     }).join("") + "</div></section>";
     return h;
   }
@@ -1056,7 +1056,7 @@ function lateDays() {
   var t = today(); if (t < START) return [];
   var pl = planWeek(monday(t), S, L, t), ts = iso(t);
   return pl.days.filter(function (d) { var q = S.d[d.date]; return d.planned && d.date >= iso(START) && d.date < ts && !(q && !q.x); }).map(function (d) {
-    d.blocks.forEach(function (b) { if (b.tests) b.tests.forEach(function (x) { x.done = L.some(function (r) { return r.at.slice(0, 10) >= d.date && r.rt.id === x.id; }); }); });
+    d.blocks.forEach(function (b) { if (b.tests) b.tests.forEach(function (x) { x.runs = L.filter(function (r) { return r.at.slice(0, 10) >= d.date && r.rt.id === x.id; }).length; x.done = x.runs >= x.need; }); });
     return d;
   });
 }
