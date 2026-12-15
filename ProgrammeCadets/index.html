@@ -1238,17 +1238,17 @@ function sApt(latest, obj) {
   var keys = APT_KEYS.filter(function (a) { return m[a]; });
   if (!keys.length) return '<section class="card">' + noData("Aucune aptitude mesurée pour l'instant.") + "</section>";
   var gm = setMean(latest, ""), h = "";
-  var tone = function (v) { return v >= obj ? "ok" : v >= obj - 1 ? "warn" : "bad"; };
+  var tone = function (v) { return v >= obj ? "ok" : v >= obj - 2 ? "warn" : "bad"; };
   var arrow = function (e) { return e == null ? "" : e > 0.15 ? "↑" : e < -0.15 ? "↓" : "→"; };
   var wk = keys.slice().sort(function (a, b) { return m[a].mean - m[b].mean; }).slice(0, 3);
   if (gm) h += '<section class="card now"><h3>Où j\'en suis</h3><div class="big ' + tone(gm.mean) + '">' + fmtN(gm.mean) + ' <span class="sub">sur ' + obj + '</span></div><p>' + (gm.mean >= obj ? "Objectif atteint en moyenne. Continue pour le garder." : "Il te manque " + fmtN(obj - gm.mean) + " point" + (obj - gm.mean >= 1.5 ? "s" : "") + " de stanine pour atteindre ton objectif.") + "</p></section>";
   h += '<section class="card"><h3>Mes aptitudes</h3><div class="aps">' + keys.map(function (a) {
     var e = evoOf(ser[a]), v = m[a].mean;
     return '<div class="ap ' + tone(v) + '"><b>' + APT[a] + '</b><span class="av">' + fmtN(v) + '</span><span class="ar">' + arrow(e) + '</span><small>' + (v >= obj ? "objectif atteint" : "il manque " + fmtN(obj - v)) + (e == null ? "" : " · " + (e > 0.15 ? "monte" : e < -0.15 ? "baisse" : "stable")) + "</small></div>";
-  }).join("") + '</div><p class="sub">Vert : objectif atteint. Orange : à moins de 1 point. Rouge : plus loin. La flèche montre l\'évolution depuis le départ.</p></section>';
+  }).join("") + '</div><p class="sub">Vert : objectif atteint. Orange : à moins de 2 points. Rouge : plus loin. La flèche montre l\'évolution depuis le départ.</p></section>';
   if (wk.length) h += '<section class="card"><h3>À travailler en premier</h3><p>' + wk.map(function (a) { return "<b>" + APT[a] + "</b> (" + fmtN(m[a].mean) + ")"; }).join(" · ") + '</p><button class="btn sec sm" data-go="week">Voir ma semaine</button></section>';
   h += '<section class="card"><h3>Stanine moyen par aptitude</h3>' + cvs("cApt", "sm");
-  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: cssv("--acc") }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
+  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: keys.map(function (a) { return cssv(tone(m[a].mean) === "ok" ? "--ok" : tone(m[a].mean) === "warn" ? "--warn" : "--bad"); }) }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
   h += "</section>";
   var days = ser[keys[0]].map(function (p) { return dayLabel(p.day); });
   h += '<section class="card"><h3>Évolution depuis le 11 décembre</h3>' + (days.length >= 3 ? cvs("cAptEvo") : noData("Pas encore assez de dates de passage depuis le départ (" + days.length + " sur 3).")) + "</section>";
