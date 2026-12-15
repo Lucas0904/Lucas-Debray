@@ -235,7 +235,8 @@ nav.tabbar{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-bac
 nav.tabbar button{font-family:var(--fm);font-size:10px;letter-spacing:.06em;text-transform:uppercase;position:relative}
 nav.tabbar button[aria-current="page"]:after{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:var(--acc);border-radius:0 0 2px 2px;box-shadow:0 0 12px var(--acc)}
 @media(min-width:1000px){
-nav.tabbar{padding-top:84px;background:var(--card)}
+nav.tabbar{padding-top:84px;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+nav.tabbar:before,nav.tabbar:after{z-index:2;pointer-events:none}
 nav.tabbar:before{content:"CADETS";position:absolute;top:26px;left:24px;font:800 18px var(--fm);letter-spacing:.32em;color:var(--ink)}
 nav.tabbar:after{content:"PSY0 · CUT-E";position:absolute;top:50px;left:24px;font:600 9.5px var(--fm);letter-spacing:.2em;color:var(--acc)}
 nav.tabbar button{font-size:12px;border-radius:8px;min-height:44px}
