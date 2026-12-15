@@ -1031,9 +1031,9 @@ function setProg() {
     DAYS.map(function (n, i) { return '<div class="wkd' + (set.wk.rest[i] ? " off" : "") + '"><b>' + cap(n) + '</b><label class="chk"><input type="checkbox" data-rest="' + i + '"' + (set.wk.rest[i] ? " checked" : "") + "> <span>Repos</span></label>" + '<label class="f">Max (min)<input type="number" min="0" max="600" step="5" data-cap="' + i + '" placeholder="libre" value="' + (set.wk.cap[i] || "") + '"' + (set.wk.rest[i] ? " disabled" : "") + "></label></div>"; }).join("") + '</div>' +
     '<button class="btn sec sm" data-act="wkreset">Revenir à la semaine type</button></section>';
   var cml = set.cml;
-  h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3><p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>" +
+  h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3>' + (cml ? "" : '<p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>") +
     '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
-    (cml ? '<p>Lien actif. Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><div class="row"><button class="btn sec grow" data-act="cmcopy">Copier le code</button><button class="btn bad grow" data-act="cmunlink">Délier</button></div>' + (calcLast() ? '<p class="sub">Dernier résultat reçu : ' + fdt(calcLast()) + "</p>" : '<p class="sub">Aucun résultat reçu pour l\'instant.</p>') :
+    (cml ? '<div class="okbox"><b>Lié ✓</b></div><button class="btn bad" data-act="cmunlink">Délier</button>' :
       '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
   return h;
 }
