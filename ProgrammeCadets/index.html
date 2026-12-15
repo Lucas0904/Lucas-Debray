@@ -152,17 +152,19 @@ nav.tabbar .bdg{position:static;margin-left:auto}
 nav.tabbar{top:0;bottom:auto;right:auto;width:210px;height:100vh;flex-direction:column;justify-content:flex-start;gap:4px;padding:22px 10px;border-top:0;border-right:1px solid var(--line)}
 nav.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;min-height:48px;padding:0 14px;border-radius:12px}
 nav.tabbar button[aria-current="page"]{background:var(--bg)}
-.wrap{max-width:none;margin:0 0 0 210px;padding:26px 34px 40px;display:block;columns:2;column-gap:20px}
-.wrap>*{break-inside:avoid;margin:0 0 16px}
-.wrap>header,.wrap>.week,.wrap>.sync,.wrap>.sect,.wrap>.seg,.wrap>.wksub,.wrap>.stats.wk{column-span:all}
+.wrap{max-width:none;margin:0 0 0 210px;padding:26px 34px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start;grid-auto-flow:row dense}
+.wrap>*{margin:0;min-width:0}
+.wrap>header,.wrap>.week,.wrap>.sync,.wrap>.sect,.wrap>.seg,.wrap>.wksub,.wrap>.stats.wk{grid-column:1/-1}
 .toast{bottom:28px}
 }
-@media(min-width:1500px){.wrap{columns:3}}
+@media(min-width:1500px){.wrap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.two{display:block}.two>div>*{margin:0 0 16px}
+@media(min-width:1000px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 20px;align-items:start}.wrap>.two{grid-column:1/-1}}
 
 /* semaine lisible */
 .wkhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wksub{margin-top:-4px}
-.stats.wk{max-width:620px}.stat .frac{font-size:22px;vertical-align:baseline}.week{max-width:1040px}
+.stats.wk{max-width:620px;grid-template-columns:repeat(3,1fr);gap:10px}.stat .frac{font-size:22px;vertical-align:baseline}.week{max-width:1040px}
 .week{gap:10px}
 .day{grid-template-columns:150px 1fr auto;gap:16px;padding:14px 16px;align-items:start}
 .day .dh{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
@@ -988,6 +990,7 @@ function vToday() {
   var tot = Math.max(1, dayDiff(START, PSY0)), prg = Math.max(0, Math.min(1, dayDiff(START, t) / tot)), CR = 2 * Math.PI * 54;
   var ring = '<div class="ring" role="img" aria-label="' + (dleft > 0 ? dleft + ' jours avant le PSY0' : 'PSY0 atteint') + '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="rb" cx="66" cy="66" r="54"/><circle class="rf" cx="66" cy="66" r="54" style="--c:' + CR.toFixed(1) + ';--o:' + (CR * (1 - prg)).toFixed(1) + '" stroke-dasharray="' + CR.toFixed(1) + '" stroke-dashoffset="' + (CR * (1 - prg)).toFixed(1) + '"/></svg><div class="rc"><b>' + (dleft > 0 ? "J-" + dleft : "J") + '</b><span>' + Math.round(prg * 100) + ' % du chemin</span></div></div>';
   var h = '<header class="hero"><div class="hl"><div class="eyebrow">Air France Cadets · Ryanair</div><h1>' + cap(dLong(t)) + '</h1><p class="sub">' + hdec(pl.total) + " de travail prévues cette semaine</p></div>" + ring + "</header>";
+  h += '<div class="two"><div class="c1">';
   h += '<section class="stats"><div class="stat"><b>' + (before ? "–" : wk) + '</b><span>semaine sur ' + WEEKS + '</span></div><div class="stat"><b>' + (dleft > 0 ? dleft : "–") + '</b><span>jours avant le PSY0</span></div></section>';
   if (before) h += '<div class="alert"><b>Le programme commence le ' + dLong(START) + ".</b> Voici la séance prévue ce jour-là.</div>";
   var days = Math.floor((Date.now() - S.imp) / 864e5);
@@ -997,6 +1000,7 @@ function vToday() {
   var lc = lateCount(); if (lc) h += '<div class="alert"><b>' + lc + " séance" + (lc > 1 ? "s" : "") + ' en retard cette semaine.</b> <a href="#late" data-go="late">Les rattraper</a>.</div>';
   if (rmDue()) h += '<div class="alert"><b>Rappel :</b> ta séance du jour n\'est pas encore faite.</div>';
   var sg = stagApts(); if (sg.length) h += '<div class="alert"><b>Stagnation :</b> ' + sg.map(function (a) { return APT[a]; }).join(", ") + ' ne progresse plus. <a href="#stats" data-go="stats">Voir les prévisions</a>.</div>';
+  h += '</div><div class="c2">';
   h += '<section class="card now"><span class="tag cur">Séance du jour</span><h2>' + esc(d.title) + (d.total ? ' · ' + hm(d.total) : "") + "</h2>";
   if (!d.blocks.length) h += '<p>' + (d.pre ? "Le programme n'a pas encore commencé." : "Jour de repos. Dors bien, la progression se fait aussi pendant les pauses.") + "</p>";
   else h += d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("");
@@ -1008,7 +1012,7 @@ function vToday() {
     '<p class="sub">Répartition choisie : Air France ' + set.split + " %, CUT-E " + (100 - set.split) + " %.</p></section>";
   if (t.getDay() === 0 && !before) h += reviewHtml(monday(t), t);
   var nx = pl.days[di + 1]; if (nx) h += '<p class="sub">Demain : ' + esc(nx.title) + (nx.total ? " · " + hm(nx.total) : "") + "</p>";
-  return h;
+  return h + "</div></div>";
 }
 function pending() {
   var o = {}; L.forEach(function (r) { if (!r.rt.known) o[r.rt.id] = r.rt; });
@@ -1574,7 +1578,7 @@ function render() {
   var nav = '<nav class="tabbar" aria-label="Navigation principale">' + NAV.filter(function (n) { return n[0] !== "admin" || isAdmin; }).map(function (n) {
     return '<button data-go="' + n[0] + '"' + (n[0] === view ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "late" && lateCount() ? '<b class="bdg">' + lateCount() + "</b>" : "") + "</button>";
   }).join("") + "</nav>";
-  app.innerHTML = '<main class="wrap">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
+  app.innerHTML = '<main class="wrap' + (view === "today" ? " tday" : "") + '">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
   post.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
   schedRm();
 }
