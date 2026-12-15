@@ -1055,7 +1055,7 @@ function dayBlock(b) {
 function lateDays() {
   var t = today(); if (t < START) return [];
   var pl = planWeek(monday(t), S, L, t), ts = iso(t);
-  return pl.days.filter(function (d) { var q = S.d[d.date]; return d.planned && d.date >= iso(START) && d.date < ts && !(q && !q.x); }).map(function (d) {
+  return pl.days.filter(function (d) { var q = S.d[d.date]; return d.planned && d.date >= iso(START) && d.date < ts && !(q && (!q.x || q.sk)); }).map(function (d) {
     d.blocks.forEach(function (b) { if (b.tests) b.tests.forEach(function (x) { x.runs = L.filter(function (r) { return r.at.slice(0, 10) >= d.date && r.rt.id === x.id; }).length; x.done = x.runs >= x.need; }); });
     return d;
   });
@@ -1066,11 +1066,11 @@ function vLate() {
   weakNow = pl.weak;
   var h = '<header><div class="eyebrow">Cette semaine</div><h1>En retard</h1></header>';
   if (!late.length) return h + '<section class="card now"><h2>Tu es à jour ✓</h2><p class="sub">Aucune séance en retard cette semaine. Continue avec la séance du jour.</p><button class="btn big" data-go="today">Voir la séance du jour</button></section>';
-  h += '<div class="alert"><b>' + late.length + " séance" + (late.length > 1 ? "s" : "") + " en retard</b> : " + hm(tot) + ' à rattraper. Fais les exercices ci-dessous, puis touche « Rattrapée » sur chaque jour.</div>';
+  h += '<div class="alert"><b>' + late.length + " séance" + (late.length > 1 ? "s" : "") + " en retard</b> : " + hm(tot) + ' à rattraper. Fais les exercices ci-dessous, puis touche « Rattrapée » sur chaque jour, ou « Laissée tomber » si tu abandonnes ce jour.</div>';
   late.forEach(function (d) {
     h += '<section class="card"><span class="tag">En retard</span><h2>' + cap(DAYS[d.idx]) + " " + dShort(pdate(d.date)) + " : " + esc(d.title) + " · " + hm(d.total) + "</h2>" +
       d.blocks.map(function (b) { return blockHtml(b, d.date); }).join("") +
-      '<button class="btn big" data-act="catch" data-date="' + d.date + '">Rattrapée</button></section>';
+      '<div class="row"><button class="btn big grow" data-act="catch" data-date="' + d.date + '">Rattrapée</button><button class="btn sec grow" data-act="skip" data-date="' + d.date + '">Laissée tomber</button></div></section>';
   });
   if (d0 && d0.planned) h += '<section class="card"><span class="tag cur">Aujourd\'hui</span><h2>' + esc(d0.title) + " · " + hm(d0.total) + '</h2><p class="sub">La séance du jour reste à faire après le rattrapage.</p><button class="btn sec" data-go="today">Ouvrir la séance du jour</button></section>';
   return h;
@@ -1583,6 +1583,7 @@ function rnd(n) { var a = "abcdefghijklmnopqrstuvwxyz0123456789", s = "", b = ne
 
 async function act(a, el) {
   if (a === "catch") { var cd = el.dataset.date, cp = planDay(pdate(cd), S); markDone(cd, cp.total); toast("Jour rattrapé"); return; }
+  if (a === "skip") { if (!confirm("Laisser tomber ce jour ? Il ne comptera plus comme retard, mais il restera non fait dans tes statistiques.")) return; S.d[el.dataset.date] = { min: 0, af: 0, cu: 0, at: Date.now(), x: 1, sk: 1 }; changed(); toast("Jour laissé de côté"); return; }
   if (a === "finish") return openSheet();
   if (a === "closesheet") { sheet = null; return render(); }
   if (a === "undo") return unmarkDone(iso(today()));
