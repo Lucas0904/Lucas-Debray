@@ -158,6 +158,10 @@ nav.tabbar button[aria-current="page"]{background:var(--bg)}
 .toast{bottom:28px}
 }
 @media(min-width:1500px){.wrap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.help{margin:0 0 12px}.help summary{cursor:pointer;font-weight:600;color:var(--acc)}.fold{margin:0 0 12px}.fold>summary{cursor:pointer;font-weight:700;padding:10px 2px}.say{font-size:16px;margin:8px 0}
+.big{font:800 44px/1 var(--fd)}.big.ok{color:var(--ok)}.big.warn{color:var(--warn)}.big.bad{color:var(--bad)}
+.aps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ap{border:1px solid var(--line);border-left:5px solid var(--grey);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:baseline}.ap small{grid-column:1/-1;color:var(--mute)}.ap .av{font:800 22px var(--fd);color:var(--ink)}.ap .ar{font:800 20px var(--fd);color:var(--ink)}.ap.ok{border-left-color:var(--ok)}.ap.warn{border-left-color:var(--warn)}.ap.bad{border-left-color:var(--bad)}
+.wrap.v-admin>*{grid-column:1/-1}
 .two{display:block}.two>div>*{margin:0 0 16px}
 @media(min-width:1000px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 20px;align-items:start}.wrap>.two{grid-column:1/-1}}
 
@@ -836,7 +840,7 @@ async function makeFirebase() {
 /* ---------- Application ---------- */
 var notConfigured = false, weakNow = "attention", B = null, user = null, isAdmin = false, S = emptyState(), L = [], offline = false;
 var syncMsg = "", dirtyState = false, dirtyR = {}, pushTimer = null, pulling = false;
-var view = "today", statsTab = "tests", statTest = "", weekOff = 0, authMode = "login", authErr = "", authBusy = false;
+var view = "today", statsTab = "apt", statTest = "", weekOff = 0, authMode = "login", authErr = "", authBusy = false;
 var friends = [], friendData = {}, adminUsers = null, calcHist = null, pendingInvite = null, lastRep = null, sheet = null, charts = [];
 var $ = function (id) { return document.getElementById(id); };
 var LS = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1180,15 +1184,16 @@ function cmStatsHtml() {
 }
 function vStats() {
   var t = today(), obj = cfg(S).obj, h = '<header><div class="eyebrow">' + L.length + " résultat" + (L.length > 1 ? "s" : "") + '</div><h1>Statistiques</h1></header>';
-  var tabs = [["tests", "Par test"], ["apt", "Aptitudes"], ["ens", "Ensembles"], ["train", "Entraînement"], ["prio", "Priorités"], ["prev", "Prévision"]];
+  var tabs = [["apt", "Aptitudes"], ["tests", "Par test"], ["prev", "Prévision"], ["train", "Rythme"]];
+  if (statsTab === "ens" || statsTab === "prio") statsTab = "apt";
+  h += '<details class="help"><summary>C\'est quoi un stanine ?</summary><p class="sub">Une note de 1 à 9 qui te compare aux autres candidats de Pilotest : 5 est la moyenne, plus c\'est haut mieux c\'est. Ton objectif est ' + obj + ' (indicatif, non officiel).</p></details>';
   h += '<div class="seg" role="group" aria-label="Type de statistiques">' + tabs.map(function (x) { return '<button data-stab="' + x[0] + '" aria-pressed="' + (statsTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
   var latest = latestAsOf(L, "9999");
   if (statsTab === "tests") return h + sTests(t, obj);
   if (statsTab === "apt") return h + sApt(latest, obj);
-  if (statsTab === "ens") return h + sEns(latest, obj);
   if (statsTab === "train") return h + sTrain(t) + cmStatsHtml();
   if (statsTab === "prev") return h + sPrev(t, obj);
-  return h + sPrio(t, latest);
+  return h + sApt(latest, obj);
 }
 function sTests(t, obj) {
   var g = byTest(L), ids = Object.keys(g).sort(function (a, b) { return g[a][0].rt.name.localeCompare(g[b][0].rt.name, "fr"); });
@@ -1197,17 +1202,19 @@ function sTests(t, obj) {
   var list = g[statTest], st = testStats(list, obj), rt = list[0].rt, old = function (r) { return ageDays(r, t) > OLD_DAYS; };
   var h = '<section class="card"><label class="f">Test<select id="selTest">' + ids.map(function (i) { return '<option value="' + esc(i) + '"' + (i === statTest ? " selected" : "") + ">" + esc(g[i][0].rt.name) + " (" + g[i].length + ")</option>"; }).join("") + "</select></label>";
   h += '<div class="row"><span class="tag">' + FAM[rt.fam] + '</span>' + (rt.status === "ancien" ? '<span class="tag old">plus posé</span>' : "") + rt.apts.map(function (a) { return '<span class="tag old">' + APT[a] + "</span>"; }).join("") + "</div>";
+  var gap = obj - st.last.st, trend = st.slope == null ? "" : st.slope > 0.1 ? " Ça monte sur les derniers passages." : st.slope < -0.1 ? " Ça baisse sur les derniers passages." : " C\'est stable sur les derniers passages.";
+  h += '<p class="say"><b>Dernier stanine : ' + st.last.st + '</b> (' + (gap > 0 ? "il manque " + gap + " point" + (gap > 1 ? "s" : "") + " pour l\'objectif" : "objectif atteint") + ")." + trend + "</p>";
   h += cvs("cTest");
   if (st.n < 3) h += noData("Pas encore assez de passages (" + st.n + " sur 3) pour tracer une courbe de tendance : seuls les points sont affichés.");
-  h += '<p class="sub">Points gris : résultat de plus de ' + OLD_DAYS + " jours (« ancien résultat »), qui peut être périmé. Pointillés : moyenne glissante sur 3 passages et objectif stanine " + obj + " (indicatif, non officiel).</p>";
+  h += '<p class="sub">Ligne orange : ton stanine à chaque passage. Ligne jaune : ton objectif (' + obj + '). Un point gris est un résultat de plus de ' + OLD_DAYS + " jours, peut-être périmé.</p>";
   h += '<div class="grid2"><div class="stat"><b>' + st.last.st + '</b><span>dernier stanine (' + fmtN(st.last.sc, 0) + ' %)</span></div><div class="stat"><b>' + st.best + '</b><span>meilleur stanine</span></div><div class="stat"><b>' + fmtN(st.mean) + '</b><span>stanine moyen · score moyen ' + fmtN(st.meanScore, 0) + ' %</span></div><div class="stat"><b>' + (st.roll == null ? "–" : fmtN(st.roll)) + '</b><span>moyenne glissante</span></div><div class="stat"><b>' + (st.slope == null ? "–" : sgn(st.slope, 2)) + '</b><span>pente (stanine par passage)</span></div><div class="stat"><b>' + sgn(st.last.st - obj, 0) + '</b><span>écart avec l\'objectif ' + obj + " (" + st.n + " passage" + (st.n > 1 ? "s" : "") + ")</span></div></div>";
   h += '<label class="f">Lien Pilotest exact de ce test (facultatif, mémorisé)<input id="testUrl" type="url" placeholder="https://www.pilotest.com/…" value="' + esc((S.k[rt.id] && S.k[rt.id].url) || "") + '"></label>';
   h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Stanine</th><th class="n">Score</th><th></th></tr>' + list.slice().reverse().map(function (r) {
     return "<tr><td>" + dShort(pdate(r.at)) + " " + r.at.slice(11) + "</td><td class=\"n\">" + r.st + '</td><td class="n">' + fmtN(r.sc, 0) + " %</td><td>" + (old(r) ? '<span class="tag old">ancien résultat</span> ' : "") + '<button class="btn sec sm" data-act="delres" data-id="' + r.id + '" aria-label="Supprimer ce résultat">Supprimer</button></td></tr>';
   }).join("") + "</table></div></section>";
-  h += '<section class="card"><h3>Tous les tests</h3><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Dernier</th><th class="n">Meill.</th><th class="n">Moy.</th><th class="n">Glissante</th><th class="n">Pente</th><th class="n">Passages</th><th class="n">Écart</th></tr>' + ids.map(function (i) {
+  h += '<section class="card"><h3>Tous les tests</h3><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Dernier</th><th class="n">Meilleur</th><th class="n">Moyenne</th><th class="n">Tendance</th><th class="n">Passages</th><th class="n">Manque</th></tr>' + ids.map(function (i) {
     var s = testStats(g[i], obj), r = g[i][0].rt;
-    return '<tr data-test="' + esc(i) + '" style="cursor:pointer"><td><b>' + esc(r.name) + "</b>" + (r.status === "ancien" ? ' <span class="tag old">plus posé</span>' : "") + (!r.known ? ' <span class="tag old">à classer</span>' : "") + '</td><td class="n">' + s.last.st + '</td><td class="n">' + s.best + '</td><td class="n">' + fmtN(s.mean) + '</td><td class="n">' + (s.roll == null ? "–" : fmtN(s.roll)) + '</td><td class="n">' + (s.slope == null ? "–" : sgn(s.slope, 2)) + '</td><td class="n">' + s.n + '</td><td class="n">' + sgn(s.last.st - obj, 0) + "</td></tr>";
+    return '<tr data-test="' + esc(i) + '" style="cursor:pointer"><td><b>' + esc(r.name) + "</b>" + (r.status === "ancien" ? ' <span class="tag old">plus posé</span>' : "") + (!r.known ? ' <span class="tag old">à classer</span>' : "") + '</td><td class="n">' + s.last.st + '</td><td class="n">' + s.best + '</td><td class="n">' + fmtN(s.mean) + '</td><td class="n">' + (s.slope == null ? "–" : s.slope > 0.1 ? "↑" : s.slope < -0.1 ? "↓" : "→") + '</td><td class="n">' + s.n + '</td><td class="n">' + (obj - s.last.st > 0 ? obj - s.last.st : "✓") + "</td></tr>";
   }).join("") + "</table></div></section>";
   post.push(function () {
     var cols = list.map(function (r) { return old(r) ? cssv("--grey") : cssv("--acc"); }), line = st.n >= 3;
@@ -1230,14 +1237,24 @@ function sApt(latest, obj) {
   var ser = {}; APT_KEYS.forEach(function (a) { ser[a] = seriesBy(L, function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; }, from); });
   var keys = APT_KEYS.filter(function (a) { return m[a]; });
   if (!keys.length) return '<section class="card">' + noData("Aucune aptitude mesurée pour l'instant.") + "</section>";
-  var h = '<section class="card"><h3>Stanine moyen par aptitude</h3><p class="sub">Moyenne des derniers résultats de chaque test, comme Pilotest. Les tests « plus posés » sont exclus.</p>' + cvs("cApt", "sm");
-  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: cssv("--acc") }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), borderDash: [4, 4], pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
-  h += '<div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th class="n">Tests</th><th class="n">Évolution</th><th class="n">Écart</th></tr>' + APT_KEYS.map(function (a) {
-    var e = evoOf(ser[a]); return "<tr><td>" + APT[a] + '</td><td class="n">' + (m[a] ? fmtN(m[a].mean) : "–") + '</td><td class="n">' + (m[a] ? m[a].n : 0) + '</td><td class="n">' + (e == null ? "–" : sgn(e, 1)) + '</td><td class="n">' + (m[a] ? sgn(m[a].mean - obj, 1) : "–") + "</td></tr>";
-  }).join("") + "</table></div></section>";
+  var gm = setMean(latest, ""), h = "";
+  var tone = function (v) { return v >= obj ? "ok" : v >= obj - 1 ? "warn" : "bad"; };
+  var arrow = function (e) { return e == null ? "" : e > 0.15 ? "↑" : e < -0.15 ? "↓" : "→"; };
+  var wk = keys.slice().sort(function (a, b) { return m[a].mean - m[b].mean; }).slice(0, 3);
+  if (gm) h += '<section class="card now"><h3>Où j\'en suis</h3><div class="big ' + tone(gm.mean) + '">' + fmtN(gm.mean) + ' <span class="sub">sur ' + obj + '</span></div><p>' + (gm.mean >= obj ? "Objectif atteint en moyenne. Continue pour le garder." : "Il te manque " + fmtN(obj - gm.mean) + " point" + (obj - gm.mean >= 1.5 ? "s" : "") + " de stanine pour atteindre ton objectif.") + "</p></section>";
+  h += '<section class="card"><h3>Mes aptitudes</h3><div class="aps">' + keys.map(function (a) {
+    var e = evoOf(ser[a]), v = m[a].mean;
+    return '<div class="ap ' + tone(v) + '"><b>' + APT[a] + '</b><span class="av">' + fmtN(v) + '</span><span class="ar">' + arrow(e) + '</span><small>' + (v >= obj ? "objectif atteint" : "il manque " + fmtN(obj - v)) + (e == null ? "" : " · " + (e > 0.15 ? "monte" : e < -0.15 ? "baisse" : "stable")) + "</small></div>";
+  }).join("") + '</div><p class="sub">Vert : objectif atteint. Orange : à moins de 1 point. Rouge : plus loin. La flèche montre l\'évolution depuis le départ.</p></section>';
+  if (wk.length) h += '<section class="card"><h3>À travailler en premier</h3><p>' + wk.map(function (a) { return "<b>" + APT[a] + "</b> (" + fmtN(m[a].mean) + ")"; }).join(" · ") + '</p><button class="btn sec sm" data-go="week">Voir ma semaine</button></section>';
+  h += '<section class="card"><h3>Stanine moyen par aptitude</h3>' + cvs("cApt", "sm");
+  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: cssv("--acc") }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
+  h += "</section>";
   var days = ser[keys[0]].map(function (p) { return dayLabel(p.day); });
   h += '<section class="card"><h3>Évolution depuis le 11 décembre</h3>' + (days.length >= 3 ? cvs("cAptEvo") : noData("Pas encore assez de dates de passage depuis le départ (" + days.length + " sur 3).")) + "</section>";
   if (days.length >= 3) lineSet(days, keys.map(function (a) { return { label: APT[a], data: ser[a].map(function (p) { return p.v == null ? null : Math.round(p.v * 100) / 100; }) }; }), "cAptEvo");
+  h += '<details class="fold"><summary>Détail par ensemble (Psy0, CUT-E)</summary>' + sEns(latest, obj) + "</details>";
+  h += '<details class="fold"><summary>Tests à travailler en premier</summary>' + sPrio(today(), latest) + "</details>";
   return h;
 }
 function sEns(latest, obj) {
@@ -1578,7 +1595,7 @@ function render() {
   var nav = '<nav class="tabbar" aria-label="Navigation principale">' + NAV.filter(function (n) { return n[0] !== "admin" || isAdmin; }).map(function (n) {
     return '<button data-go="' + n[0] + '"' + (n[0] === view ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "late" && lateCount() ? '<b class="bdg">' + lateCount() + "</b>" : "") + "</button>";
   }).join("") + "</nav>";
-  app.innerHTML = '<main class="wrap' + (view === "today" ? " tday" : "") + '">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
+  app.innerHTML = '<main class="wrap' + " v-" + view + '">' + (offline ? '<div class="alert">Mode hors ligne : tes modifications seront envoyées au retour de la connexion.</div>' : "") + body + (view !== "acct" ? '<p class="sync" id="syncmsg">' + esc(syncMsg) + "</p>" : "") + "</main>" + nav + (sheet ? sheetHtml() : "");
   post.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
   schedRm();
 }

@@ -99,7 +99,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("ÉCHEC :",
     ok((await p.innerText(".okbox")).includes("Lignes lues : 8"), tag + " : compte rendu d'import affiché");
     await p.screenshot({ path: `${out}/${tag}-import.png`, fullPage: true });
     await p.click("nav [data-go=stats]"); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${tag}-stats-tests.png`, fullPage: true });
-    for (const t of ["apt", "ens", "train", "prio"]) { await p.click(`[data-stab=${t}]`); await p.waitForTimeout(250); await slash(p, "stats " + t); await p.screenshot({ path: `${out}/${tag}-stats-${t}.png`, fullPage: true }); }
+    for (const t of ["apt", "tests", "prev", "train"]) { await p.click(`[data-stab=${t}]`); await p.waitForTimeout(250); await slash(p, "stats " + t); await p.screenshot({ path: `${out}/${tag}-stats-${t}.png`, fullPage: true }); }
     await p.click("nav [data-go=today]");
     await p.click("[data-act=finish]"); await p.waitForTimeout(150);
     await p.screenshot({ path: `${out}/${tag}-sheet.png` });
