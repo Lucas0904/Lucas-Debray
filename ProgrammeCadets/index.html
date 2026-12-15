@@ -1037,7 +1037,7 @@ function setProg() {
   var cml = set.cml;
   h += '<section class="card"><h3>Calcul mental dans l\'appli Calcul mental</h3>' + (cml ? "" : '<p class="sub">Une partie de ton programme se fait dans ' + link(CALC_URL, "ton appli Calcul mental") + ". Choisis combien de séances par semaine : leur résultat revient ici tout seul.</p>") +
     '<label class="f">Séances par semaine<select data-cmn>' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (set.cmn === n ? " selected" : "") + ">" + (n === 0 ? "Aucune" : n) + "</option>"; }).join("") + "</select></label>" +
-    (cml ? '<div class="okbox"><b>Lié ✓</b></div><button class="btn bad" data-act="cmunlink">Délier</button>' :
+    (cml ? '<div class="okbox"><b>Lié ✓</b></div><details class="fold"><summary>Lier un autre appareil (afficher le code)</summary><p class="sub">Dans Calcul mental, carte « Programme Cadets », touche <b>Coller</b> puis <b>Lier</b>, avec ce code :</p><code class="k">' + esc(cml) + '</code><a class="btn" href="' + CALC_URL + '#cad=' + esc(cml) + '" target="_blank" rel="noopener">Ouvrir Calcul mental et le lier tout seul</a><button class="btn sec" data-act="cmcopy">Copier le code</button></details><button class="btn bad" data-act="cmunlink">Délier</button>' :
       '<button class="btn" data-act="cmlink">Lier mon appli Calcul mental</button>') + "</section>";
   return h;
 }
