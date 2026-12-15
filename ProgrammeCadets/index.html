@@ -435,7 +435,7 @@ function parseCsvText(text) {
     var stan = /^\d$/.test(st) ? +st : NaN, when = parseFrDate(at);
     if (!name) bad.push({ line: no, why: "nom de test vide", raw: line });
     else if (isNaN(score) || score > 100) bad.push({ line: no, why: "score illisible", raw: line });
-    else if (isNaN(stan) || stan < 1 || stan > 9) bad.push({ line: no, why: "stanine hors de 1 à 9", raw: line });
+    else if (isNaN(stan) || stan < 1 || stan > 9) bad.push({ line: no, why: "classe hors de 1 à 9", raw: line });
     else if (!when) bad.push({ line: no, why: "date illisible", raw: line });
     else rows.push({ line: no, t: name, sc: score, st: stan, at: when });
   });
@@ -666,7 +666,7 @@ function weakApt(latest) {
   APT_KEYS.forEach(function (a) { if (a === "anglais" || a === "culture" || !m[a]) return; if (!best || m[a].mean < m[best].mean) best = a; });
   return best || "attention";
 }
-/* progression depuis le départ : moyenne, sur les tests passés au moins deux fois, de (dernier stanine moins premier stanine) */
+/* progression depuis le départ : moyenne, sur les tests passés au moins deux fois, de (dernière classe moins premier stanine) */
 function progression(L) {
   var g = byTest(L), d = [];
   Object.keys(g).forEach(function (id) { var l = g[id]; if (l.length >= 2 && counts(l[0].rt)) d.push(l[l.length - 1].st - l[0].st); });
@@ -957,7 +957,7 @@ function mk(id, cfg) {
 }
 var cvs = function (id, cls) { return '<div class="chart ' + (cls || "") + '"><canvas id="' + id + '" role="img" aria-label="Graphique"></canvas></div>'; };
 var noData = function (m) { return '<p class="sub">' + esc(m || "Pas encore assez de passages pour tracer une courbe fiable.") + "</p>"; };
-function stanPts() { return { min: 0, max: 10, ticks: { stepSize: 1, callback: function (v) { return v >= 1 && v <= 9 ? v : ""; } }, title: { display: true, text: "Stanine" } }; }
+function stanPts() { return { min: 0, max: 10, ticks: { stepSize: 1, callback: function (v) { return v >= 1 && v <= 9 ? v : ""; } }, title: { display: true, text: "Classe" } }; }
 
 /* ---------- Vues ---------- */
 var NAV = [["today", "Accueil", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
@@ -982,7 +982,7 @@ function blockHtml(b, date) {
   if (b.k === "a") {
     var best = cmBest(b.id), lk = !!cfg(S).cml;
     return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + "</span></h3>" +
-      (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " · " + hm(Math.round(best.ms / 60000)) + "</div>" :
+      (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " (" + (best.t ? Math.round(100 * best.c / best.t) : 0) + " %) · " + hm(Math.round(best.ms / 60000)) + "</div>" :
         '<p class="sub">À faire dans l\'appli Calcul mental (carte « Programme Cadets »). ' + (lk ? "Le résultat revient ici tout seul." : 'Lien non activé : <a href="#acct" data-go="acct" data-at="prog">l\'activer dans Réglages</a>.') + "</p>") +
       '<a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir Calcul mental</a></section>';
   }
@@ -1043,7 +1043,7 @@ function setProg() {
 }
 function setRappels() {
   var set = cfg(S), h = "";
-  h += '<section class="card"><h3>Objectifs de stanine</h3><label class="f">Objectif global (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label><p class="sub">Un objectif par aptitude, si tu veux. Vide : l\'objectif global.</p><div class="grid2">' + APT_KEYS.map(function (a) { return '<label class="f">' + APT[a] + '<input type="number" min="1" max="9" data-ao="' + a + '" placeholder="' + set.obj + '" value="' + (set.ao[a] || "") + '"></label>'; }).join("") + "</div></section>";
+  h += '<section class="card"><h3>Objectifs de classe</h3><label class="f">Objectif global (indicatif, non officiel)<input id="obj" type="number" min="1" max="9" value="' + set.obj + '"></label><p class="sub">Un objectif par aptitude, si tu veux. Vide : l\'objectif global.</p><div class="grid2">' + APT_KEYS.map(function (a) { return '<label class="f">' + APT[a] + '<input type="number" min="1" max="9" data-ao="' + a + '" placeholder="' + set.obj + '" value="' + (set.ao[a] || "") + '"></label>'; }).join("") + "</div></section>";
   var rm = set.rm, np = typeof Notification !== "undefined" ? Notification.permission : "denied";
   h += '<section class="card"><h3>Rappels</h3><p class="sub">Un rappel par notification, une seule fois par jour, même quand l\'appli est fermée. Il faut que l\'appli soit installée sur l\'écran d\'accueil (téléphone) et que tu autorises les notifications. Le rappel arrive dans les 15 minutes qui suivent l\'heure choisie. Il apparaît aussi en haut de l\'Accueil.</p>' +
     '<label class="chk"><input type="checkbox" data-rm="on"' + (rm.on ? " checked" : "") + "> <span>Activer le rappel quotidien</span></label>" +
@@ -1131,7 +1131,7 @@ function fcLine(f) {
 function sPrev(t, obj) {
   var from = iso(START), ao = cfg(S).ao, mk0 = function (fn, o) { return forecast(seriesBy(L, fn, from), o || obj, t); };
   var g = mk0(function (lt) { var x = setMean(lt); return x ? x.mean : null; });
-  var h = '<section class="card now"><h3>Objectif global : stanine ' + obj + '</h3><p>' + fcLine(g) + "</p>" + (g.cur != null ? '<p class="sub">Moyenne actuelle ' + fmtN(g.cur) + (g.sl ? " · " + sgn(g.sl * 30, 2) + " stanine par mois" : "") + "</p>" : "") +
+  var h = '<section class="card now"><h3>Objectif global : classe ' + obj + '</h3><p>' + fcLine(g) + "</p>" + (g.cur != null ? '<p class="sub">Moyenne actuelle ' + fmtN(g.cur) + (g.sl ? " · " + sgn(g.sl * 30, 2) + " classe par mois" : "") + "</p>" : "") +
     '<p class="sub">Estimation indicative : elle suppose que tu gardes le même rythme et le même type d\'entraînement. Elle se précise à chaque import.</p></section>';
   var rows = APT_KEYS.map(function (a) { return [a, mk0(function (lt) { var x = aptMeans(lt)[a]; return x ? x.mean : null; }, ao[a])]; }).filter(function (r) { return r[1].st !== "data" || r[1].n > 0; });
   if (rows.length) h += '<section class="card"><h3>Par aptitude</h3><div class="scroll"><table class="t"><tr><th>Aptitude</th><th class="n">Moyenne</th><th>Prévision</th></tr>' + rows.map(function (r) { return "<tr><td>" + APT[r[0]] + (ao[r[0]] ? ' <span class="pill">objectif ' + ao[r[0]] + "</span>" : "") + '</td><td class="n">' + (r[1].cur != null ? fmtN(r[1].cur) : "–") + "</td><td>" + fcLine(r[1]) + "</td></tr>"; }).join("") + "</table></div></section>";
@@ -1158,8 +1158,8 @@ function reviewHtml(mon, t) {
   var h = '<section class="card"><h3>Bilan de la semaine du ' + dShort(mon) + '</h3><p><b>' + msg + "</b></p><ul class=\"bil\">" +
     "<li>Temps : <b>" + hm(r.min) + "</b> sur " + hm(r.pl.total) + " prévues</li>" +
     "<li>Séances : <b>" + r.sd + "</b> sur " + r.sp + "</li>" +
-    "<li>Tests passés : <b>" + r.n + "</b>" + (r.best ? " · meilleur stanine " + r.best.st + " (" + esc(r.best.rt.name || r.best.t) + ")" : "") + "</li>" +
-    (r.top ? "<li>Plus forte progression : <b>" + APT[r.top.k] + "</b> (" + sgn(r.top.d, 2) + " stanine)</li>" : "") +
+    "<li>Tests passés : <b>" + r.n + "</b>" + (r.best ? " · meilleure classe " + r.best.st + " (" + esc(r.best.rt.name || r.best.t) + ")" : "") + "</li>" +
+    (r.top ? "<li>Plus forte progression : <b>" + APT[r.top.k] + "</b> (" + sgn(r.top.d, 2) + " classe)</li>" : "") +
     "<li>Série en cours : <b>" + r.st + " jour" + (r.st > 1 ? "s" : "") + "</b></li></ul>";
   h += '<h3>Semaine suivante</h3><p class="sub">' + hm(r.nx.total) + " prévues" + (r.fo.length ? " · accent sur " + r.fo.join(" et ").toLowerCase() : "") + ". Point faible à surveiller : " + APT[r.weak].toLowerCase() + ".</p>";
   if (r.sim) h += '<div class="alert"><b>Simulation PSY0 le ' + dLong(pdate(r.sim.date)) + ".</b> Prépare le matériel et dors bien la veille.</div>";
@@ -1179,14 +1179,14 @@ function cmStatsHtml() {
     return "<tr><td>" + CATS[c].name + '</td><td class="n">' + l.length + '</td><td class="n">' + acc + " %" + tr + '</td><td class="n">' + (pace ? pace.toFixed(1).replace(".", ",") + " s" : "–") + '</td><td><span class="pill ' + lab[1] + '">' + lab[0] + "</span></td></tr>";
   });
   if (crow.length) h += '<h3>Évaluation par catégorie</h3><div class="scroll"><table class="t"><tr><th>Catégorie</th><th class="n">Séances</th><th class="n">Réussite</th><th class="n">Par calcul</th><th>Niveau</th></tr>' + crow.join("") + '</table></div><p class="sub">« Maîtrisé » : au moins 90 % de réussite avec un rythme sous la cible de la catégorie. Après deux séances à 90 % ou plus, la catégorie passe au niveau au-dessus ; sous 70 % deux fois de suite, elle redescend.</p>';
-  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Justes</th><th class="n">Réussite</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n">' + x.c + " / " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
+  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Justes</th><th class="n">Réussite</th><th class="n">Rythme</th></tr>' + ks.slice(-10).reverse().map(function (x) { return "<tr><td>" + fdt(x.at) + '</td><td class="n">' + x.c + " sur " + x.t + '</td><td class="n">' + (x.t ? Math.round(100 * x.c / x.t) : 0) + ' %</td><td class="n">' + (x.ms ? fmtN(x.c / (x.ms / 60000), 1) : "–") + "</td></tr>"; }).join("") + "</table></div></section>";
   return h;
 }
 function vStats() {
   var t = today(), obj = cfg(S).obj, h = '<header><div class="eyebrow">' + L.length + " résultat" + (L.length > 1 ? "s" : "") + '</div><h1>Statistiques</h1></header>';
   var tabs = [["apt", "Aptitudes"], ["tests", "Par test"], ["prev", "Prévision"], ["train", "Rythme"]];
   if (statsTab === "ens" || statsTab === "prio") statsTab = "apt";
-  h += '<details class="help"><summary>C\'est quoi un stanine ?</summary><p class="sub">Une note de 1 à 9 qui te compare aux autres candidats de Pilotest : 5 est la moyenne, plus c\'est haut mieux c\'est. Ton objectif est ' + obj + ' (indicatif, non officiel).</p></details>';
+  h += '<details class="help"><summary>C\'est quoi une classe ?</summary><p class="sub">Une note de 1 à 9 qui te compare aux autres candidats de Pilotest : 5 est la moyenne, plus c\'est haut mieux c\'est. Ton objectif est ' + obj + ' (indicatif, non officiel).</p></details>';
   h += '<div class="seg" role="group" aria-label="Type de statistiques">' + tabs.map(function (x) { return '<button data-stab="' + x[0] + '" aria-pressed="' + (statsTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
   var latest = latestAsOf(L, "9999");
   if (statsTab === "tests") return h + sTests(t, obj);
@@ -1203,13 +1203,13 @@ function sTests(t, obj) {
   var h = '<section class="card"><label class="f">Test<select id="selTest">' + ids.map(function (i) { return '<option value="' + esc(i) + '"' + (i === statTest ? " selected" : "") + ">" + esc(g[i][0].rt.name) + " (" + g[i].length + ")</option>"; }).join("") + "</select></label>";
   h += '<div class="row"><span class="tag">' + FAM[rt.fam] + '</span>' + (rt.status === "ancien" ? '<span class="tag old">plus posé</span>' : "") + rt.apts.map(function (a) { return '<span class="tag old">' + APT[a] + "</span>"; }).join("") + "</div>";
   var gap = obj - st.last.st, trend = st.slope == null ? "" : st.slope > 0.1 ? " Ça monte sur les derniers passages." : st.slope < -0.1 ? " Ça baisse sur les derniers passages." : " C\'est stable sur les derniers passages.";
-  h += '<p class="say"><b>Dernier stanine : ' + st.last.st + '</b> (' + (gap > 0 ? "il manque " + gap + " point" + (gap > 1 ? "s" : "") + " pour l\'objectif" : "objectif atteint") + ")." + trend + "</p>";
+  h += '<p class="say"><b>Dernière classe : ' + st.last.st + '</b> (' + (gap > 0 ? "il manque " + gap + " point" + (gap > 1 ? "s" : "") + " pour l\'objectif" : "objectif atteint") + ")." + trend + "</p>";
   h += cvs("cTest");
   if (st.n < 3) h += noData("Pas encore assez de passages (" + st.n + " sur 3) pour tracer une courbe de tendance : seuls les points sont affichés.");
-  h += '<p class="sub">Ligne orange : ton stanine à chaque passage. Ligne jaune : ton objectif (' + obj + '). Un point gris est un résultat de plus de ' + OLD_DAYS + " jours, peut-être périmé.</p>";
-  h += '<div class="grid2"><div class="stat"><b>' + st.last.st + '</b><span>dernier stanine (' + fmtN(st.last.sc, 0) + ' %)</span></div><div class="stat"><b>' + st.best + '</b><span>meilleur stanine</span></div><div class="stat"><b>' + fmtN(st.mean) + '</b><span>stanine moyen · score moyen ' + fmtN(st.meanScore, 0) + ' %</span></div><div class="stat"><b>' + (st.roll == null ? "–" : fmtN(st.roll)) + '</b><span>moyenne glissante</span></div><div class="stat"><b>' + (st.slope == null ? "–" : sgn(st.slope, 2)) + '</b><span>pente (stanine par passage)</span></div><div class="stat"><b>' + sgn(st.last.st - obj, 0) + '</b><span>écart avec l\'objectif ' + obj + " (" + st.n + " passage" + (st.n > 1 ? "s" : "") + ")</span></div></div>";
+  h += '<p class="sub">Ligne orange : ta classe à chaque passage. Ligne jaune : ton objectif (' + obj + '). Un point gris est un résultat de plus de ' + OLD_DAYS + " jours, peut-être périmé.</p>";
+  h += '<div class="grid2"><div class="stat"><b>' + st.last.st + '</b><span>dernière classe (' + fmtN(st.last.sc, 0) + ' %)</span></div><div class="stat"><b>' + st.best + '</b><span>meilleure classe</span></div><div class="stat"><b>' + fmtN(st.mean) + '</b><span>classe moyenne · score moyen ' + fmtN(st.meanScore, 0) + ' %</span></div><div class="stat"><b>' + (st.roll == null ? "–" : fmtN(st.roll)) + '</b><span>moyenne glissante</span></div><div class="stat"><b>' + (st.slope == null ? "–" : sgn(st.slope, 2)) + '</b><span>pente (stanine par passage)</span></div><div class="stat"><b>' + sgn(st.last.st - obj, 0) + '</b><span>écart avec l\'objectif ' + obj + " (" + st.n + " passage" + (st.n > 1 ? "s" : "") + ")</span></div></div>";
   h += '<label class="f">Lien Pilotest exact de ce test (facultatif, mémorisé)<input id="testUrl" type="url" placeholder="https://www.pilotest.com/…" value="' + esc((S.k[rt.id] && S.k[rt.id].url) || "") + '"></label>';
-  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Stanine</th><th class="n">Score</th><th></th></tr>' + list.slice().reverse().map(function (r) {
+  h += '<div class="scroll"><table class="t"><tr><th>Date</th><th class="n">Classe</th><th class="n">Score</th><th></th></tr>' + list.slice().reverse().map(function (r) {
     return "<tr><td>" + dShort(pdate(r.at)) + " " + r.at.slice(11) + "</td><td class=\"n\">" + r.st + '</td><td class="n">' + fmtN(r.sc, 0) + " %</td><td>" + (old(r) ? '<span class="tag old">ancien résultat</span> ' : "") + '<button class="btn sec sm" data-act="delres" data-id="' + r.id + '" aria-label="Supprimer ce résultat">Supprimer</button></td></tr>';
   }).join("") + "</table></div></section>";
   h += '<section class="card"><h3>Tous les tests</h3><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Dernier</th><th class="n">Meilleur</th><th class="n">Moyenne</th><th class="n">Tendance</th><th class="n">Passages</th><th class="n">Manque</th></tr>' + ids.map(function (i) {
@@ -1219,7 +1219,7 @@ function sTests(t, obj) {
   post.push(function () {
     var cols = list.map(function (r) { return old(r) ? cssv("--grey") : cssv("--acc"); }), line = st.n >= 3;
     mk("cTest", { type: "line", data: { labels: list.map(function (r) { return dayLabel(r.at) + " " + r.at.slice(11); }), datasets: [
-      { label: "Stanine", data: list.map(function (r) { return r.st; }), yAxisID: "y", borderColor: cssv("--acc"), pointBackgroundColor: cols, pointBorderColor: cols, pointRadius: 5, showLine: line, tension: 0 },
+      { label: "Classe", data: list.map(function (r) { return r.st; }), yAxisID: "y", borderColor: cssv("--acc"), pointBackgroundColor: cols, pointBorderColor: cols, pointRadius: 5, showLine: line, tension: 0 },
       { label: "Objectif " + obj, data: list.map(function () { return obj; }), yAxisID: "y", borderColor: cssv("--warn"), pointRadius: 0, borderWidth: 2 }] },
       options: { scales: { y: stanPts(), x: { ticks: { maxRotation: 50, autoSkip: true } } }, plugins: { legend: { position: "bottom" } } } });
   });
@@ -1241,14 +1241,14 @@ function sApt(latest, obj) {
   var tone = function (v) { return v >= obj ? "ok" : v >= obj - 2 ? "warn" : "bad"; };
   var arrow = function (e) { return e == null ? "" : e > 0.15 ? "↑" : e < -0.15 ? "↓" : "→"; };
   var wk = keys.slice().sort(function (a, b) { return m[a].mean - m[b].mean; }).slice(0, 3);
-  if (gm) h += '<section class="card now"><h3>Où j\'en suis</h3><div class="big ' + tone(gm.mean) + '">' + fmtN(gm.mean) + ' <span class="sub">sur ' + obj + '</span></div><p>' + (gm.mean >= obj ? "Objectif atteint en moyenne. Continue pour le garder." : "Il te manque " + fmtN(obj - gm.mean) + " point" + (obj - gm.mean >= 1.5 ? "s" : "") + " de stanine pour atteindre ton objectif.") + "</p></section>";
+  if (gm) h += '<section class="card now"><h3>Où j\'en suis</h3><div class="big ' + tone(gm.mean) + '">' + fmtN(gm.mean) + ' <span class="sub">sur ' + obj + '</span></div><p>' + (gm.mean >= obj ? "Objectif atteint en moyenne. Continue pour le garder." : "Il te manque " + fmtN(obj - gm.mean) + " point" + (obj - gm.mean >= 1.5 ? "s" : "") + " de classe pour atteindre ton objectif.") + "</p></section>";
   h += '<section class="card"><h3>Mes aptitudes</h3><div class="aps">' + keys.map(function (a) {
     var e = evoOf(ser[a]), v = m[a].mean;
     return '<div class="ap ' + tone(v) + '"><b>' + APT[a] + '</b><span class="av">' + fmtN(v) + '</span><span class="ar">' + arrow(e) + '</span><small>' + (v >= obj ? "objectif atteint" : "il manque " + fmtN(obj - v)) + (e == null ? "" : " · " + (e > 0.15 ? "monte" : e < -0.15 ? "baisse" : "stable")) + "</small></div>";
   }).join("") + '</div><p class="sub">Vert : objectif atteint. Orange : à moins de 2 points. Rouge : plus loin. La flèche montre l\'évolution depuis le départ.</p></section>';
   if (wk.length) h += '<section class="card"><h3>À travailler en premier</h3><p>' + wk.map(function (a) { return "<b>" + APT[a] + "</b> (" + fmtN(m[a].mean) + ")"; }).join(" · ") + '</p><button class="btn sec sm" data-go="week">Voir ma semaine</button></section>';
-  h += '<section class="card"><h3>Stanine moyen par aptitude</h3>' + cvs("cApt", "sm");
-  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Stanine moyen", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: keys.map(function (a) { return cssv(tone(m[a].mean) === "ok" ? "--ok" : tone(m[a].mean) === "warn" ? "--warn" : "--bad"); }) }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
+  h += '<section class="card"><h3>Classe moyenne par aptitude</h3>' + cvs("cApt", "sm");
+  post.push(function () { mk("cApt", { type: "bar", data: { labels: keys.map(function (a) { return APT[a]; }), datasets: [{ label: "Classe moyenne", data: keys.map(function (a) { return Math.round(m[a].mean * 100) / 100; }), backgroundColor: keys.map(function (a) { return cssv(tone(m[a].mean) === "ok" ? "--ok" : tone(m[a].mean) === "warn" ? "--warn" : "--bad"); }) }, { type: "line", label: "Objectif " + obj, data: keys.map(function () { return obj; }), borderColor: cssv("--warn"), pointRadius: 0 }] }, options: { scales: { y: stanPts() }, plugins: { legend: { position: "bottom" } } } }); });
   h += "</section>";
   var days = ser[keys[0]].map(function (p) { return dayLabel(p.day); });
   h += '<section class="card"><h3>Évolution depuis le 11 décembre</h3>' + (days.length >= 3 ? cvs("cAptEvo") : noData("Pas encore assez de dates de passage depuis le départ (" + days.length + " sur 3).")) + "</section>";
@@ -1294,7 +1294,7 @@ function sPrio(t, latest) {
   var stale = seen.filter(function (x) { return ageDays(x.r, t) > OLD_DAYS; });
   var h = "";
   if (stale.length) h += '<div class="alert"><b>' + stale.length + " résultat" + (stale.length > 1 ? "s" : "") + ' trop ancien' + (stale.length > 1 ? "s" : "") + " (plus de " + OLD_DAYS + " jours) :</b> " + stale.slice(0, 8).map(function (x) { return esc(x.rt.name); }).join(", ") + (stale.length > 8 ? "…" : "") + ". À refaire pour connaître ton niveau actuel.</div>";
-  h += '<section class="card"><h3>À travailler en premier</h3><p class="sub">Tests classés du plus faible au plus fort, d\'après le dernier stanine.</p><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Stanine</th><th class="n">Écart</th><th>Dernier passage</th></tr>' + seen.map(function (x) {
+  h += '<section class="card"><h3>À travailler en premier</h3><p class="sub">Tests classés du plus faible au plus fort, d\'après le dernière classe.</p><div class="scroll"><table class="t"><tr><th>Test</th><th class="n">Classe</th><th class="n">Écart</th><th>Dernier passage</th></tr>' + seen.map(function (x) {
     var a = ageDays(x.r, t);
     return "<tr><td><b>" + esc(x.rt.name) + '</b></td><td class="n">' + x.r.st + '</td><td class="n">' + sgn(x.r.st - obj, 0) + "</td><td>" + (a > OLD_DAYS ? '<span class="pill warn">ancien résultat</span> ' : "") + "il y a " + a + " j</td></tr>";
   }).join("") + "</table></div></section>";
@@ -1307,7 +1307,7 @@ function sPrio(t, latest) {
 function vDuo() {
   var t = today(), set = cfg(S), h = '<header><div class="eyebrow">Avec un ami</div><h1>Duo</h1></header>';
   h += '<section class="card"><h3>Ce que je montre à mon ami</h3><p class="sub">Rien n\'est partagé par défaut. Tu peux changer ces choix quand tu veux.</p><ul class="chk nostrike">' +
-    [["h", "Mes heures d'entraînement par semaine"], ["r", "Ma régularité"], ["a", "Mon stanine moyen par aptitude"], ["p", "Ma progression depuis le départ"], ["s", "Ma série de jours et mes tests de la semaine"]].map(function (x) { return '<li><label><input type="checkbox" data-share="' + x[0] + '"' + (set.share[x[0]] ? " checked" : "") + "><span>" + x[1] + "</span></label></li>"; }).join("") + "</ul></section>";
+    [["h", "Mes heures d'entraînement par semaine"], ["r", "Ma régularité"], ["a", "Ma classe moyenne par aptitude"], ["p", "Ma progression depuis le départ"], ["s", "Ma série de jours et mes tests de la semaine"]].map(function (x) { return '<li><label><input type="checkbox" data-share="' + x[0] + '"' + (set.share[x[0]] ? " checked" : "") + "><span>" + x[1] + "</span></label></li>"; }).join("") + "</ul></section>";
   if (pendingInvite) h += '<section class="card now"><h3>Invitation reçue</h3><p>' + esc(pendingInvite.inv.name || "Un ami") + " t'invite à comparer vos entraînements.</p><div class=\"row\"><button class=\"btn grow\" data-act=\"accept\">Accepter</button><button class=\"btn sec grow\" data-act=\"declineinv\">Ignorer</button></div></section>";
   var code = LS("pc.inv." + user.uid), url = code ? location.href.split(/[?#]/)[0] + "#invite=" + code : "";
   h += '<section class="card"><h3>J\'ai un lien d\'invitation</h3><label class="f">Colle ici le lien reçu<input id="joinIn" placeholder="https://…#invite=…" autocapitalize="off"></label><button class="btn sec" data-act="joininv">Rejoindre</button></section>';
@@ -1324,7 +1324,7 @@ function vDuo() {
     if (d.weeks) rounds.push(["Heures cette semaine", hm(mw), hm(fw), mw, fw]);
     if (d.reg) rounds.push(["Régularité", Math.round(pct(me.reg) * 100) + " %", Math.round(pct(d.reg) * 100) + " %", pct(me.reg), pct(d.reg)]);
     if (d.st != null) rounds.push(["Série de jours", me.st + " j", d.st + " j", me.st, d.st]);
-    if (d.prog) rounds.push(["Progression (stanine)", me.prog ? sgn(me.prog.v, 2) : "–", sgn(d.prog.v, 2), me.prog ? me.prog.v : -99, d.prog.v]);
+    if (d.prog) rounds.push(["Progression (classe)", me.prog ? sgn(me.prog.v, 2) : "–", sgn(d.prog.v, 2), me.prog ? me.prog.v : -99, d.prog.v]);
     var aw = 0, al = 0; if (d.apt) APT_KEYS.forEach(function (k) { if (d.apt[k] != null && me.apt && me.apt[k] != null) { if (me.apt[k] > d.apt[k] + 0.04) aw++; else if (d.apt[k] > me.apt[k] + 0.04) al++; } });
     if (d.apt && aw + al > 0) rounds.push(["Aptitudes menées", aw + " sur " + (aw + al), al + " sur " + (aw + al), aw, al]);
     var wm = 0, wf = 0; rounds.forEach(function (r) { if (r[3] > r[4] + 1e-9) wm++; else if (r[4] > r[3] + 1e-9) wf++; });
@@ -1349,7 +1349,7 @@ function vDuo() {
       }).join("") + "</div>";
     }
     if (d.apt) {
-      h += "<h3>Aptitudes : stanine moyen</h3>" + APT_KEYS.filter(function (k) { return d.apt[k] != null || (me.apt && me.apt[k] != null); }).map(function (k) {
+      h += "<h3>Aptitudes : classe moyenne</h3>" + APT_KEYS.filter(function (k) { return d.apt[k] != null || (me.apt && me.apt[k] != null); }).map(function (k) {
         var a = me.apt && me.apt[k] != null ? me.apt[k] : null, b = d.apt[k] != null ? d.apt[k] : null;
         var lead = a != null && b != null ? (a > b + 0.04 ? "m" : b > a + 0.04 ? "f" : "") : "";
         return '<div class="ap"><div class="row"><span class="grow">' + APT[k] + '</span><span class="sub">' + (a != null ? fmtN(a) : "–") + " · " + (b != null ? fmtN(b) : "–") + (lead === "m" ? " · tu mènes" : lead === "f" ? " · " + nm + " mène" : a != null && b != null ? " · égalité" : "") + '</span></div><div class="bb"><i class="m" style="width:' + (a != null ? Math.round(a * 100 / 9) : 0) + '%"></i></div><div class="bb"><i class="f" style="width:' + (b != null ? Math.round(b * 100 / 9) : 0) + '%"></i></div></div>';
@@ -1437,7 +1437,7 @@ function sheetHtml() {
   if (sheet.ok) h += '<div class="okbox">' + esc(sheet.ok) + "</div>";
   if (sheet.tests.length) h += '<div class="chips" role="group" aria-label="Tests du jour">' + sheet.tests.map(function (n) { return '<button data-pick="' + esc(n) + '" aria-pressed="' + (sheet.test === n) + '">' + esc(n) + "</button>"; }).join("") + "</div>";
   h += '<label class="f">Test<input id="shTest" list="shList" value="' + esc(sheet.test) + '" placeholder="Nom du test" autocomplete="off"><datalist id="shList">' + all.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist></label>";
-  h += '<div><div class="sub" style="margin-bottom:4px">Stanine</div><div class="stn">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-stn="' + n + '" aria-pressed="' + (sheet.st === n) + '">' + n + "</button>"; }).join("") + "</div></div>";
+  h += '<div><div class="sub" style="margin-bottom:4px">Classe</div><div class="stn">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-stn="' + n + '" aria-pressed="' + (sheet.st === n) + '">' + n + "</button>"; }).join("") + "</div></div>";
   h += '<label class="f">Score (pourcentage)<input id="shSc" type="number" inputmode="numeric" min="0" max="100" value="' + esc(sheet.sc) + '" placeholder="Ex. 72"></label>';
   h += '<details><summary>Date et durée de la séance</summary><div class="grid2"><label class="f">Date et heure<input id="shAt" type="datetime-local" value="' + esc(sheet.at) + '"></label><label class="f">Durée de la séance (minutes)<input id="shDur" type="number" inputmode="numeric" min="0" max="600" value="' + esc(sheet.dur) + '"></label></div></details>';
   h += '<div class="row"><button class="btn grow" data-act="saveres">Enregistrer ce résultat</button><button class="btn sec grow" data-act="endsession">Terminer la séance</button></div></div></div>';
@@ -1617,12 +1617,12 @@ async function act(a, el) {
     readSheet();
     var raw = rawFor(sheet.test), sc = parseFloat(String(sheet.sc).replace(",", "."));
     if (!raw) return toast("Choisis un test.");
-    if (!sheet.st) return toast("Choisis un stanine de 1 à 9.");
+    if (!sheet.st) return toast("Choisis une classe de 1 à 9.");
     if (isNaN(sc) || sc < 0 || sc > 100) return toast("Score : un pourcentage de 0 à 100.");
     var at = sheet.at.slice(0, 16), name = resolveTest(raw, S.k).name;
     addResult(raw, sheet.st, sc, at);
     var left = sheet.tests.filter(function (n) { return n !== sheet.test; });
-    sheet = Object.assign(sheet, { ok: "Enregistré : " + name + ", stanine " + sheet.st + ", " + fmtN(sc, 0) + " %.", tests: left, test: left[0] || "", st: 0, sc: "" });
+    sheet = Object.assign(sheet, { ok: "Enregistré : " + name + ", classe " + sheet.st + ", " + fmtN(sc, 0) + " %.", tests: left, test: left[0] || "", st: 0, sc: "" });
     render(); return;
   }
   if (a === "endsession") {
