@@ -162,6 +162,7 @@ nav.tabbar button[aria-current="page"]{background:var(--bg)}
 .big{font:800 44px/1 var(--fd)}.big.ok{color:var(--ok)}.big.warn{color:var(--warn)}.big.bad{color:var(--bad)}
 .aps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ap{border:1px solid var(--line);border-left:5px solid var(--grey);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:baseline}.ap small{grid-column:1/-1;color:var(--mute)}.ap .av{font:800 22px var(--fd);color:var(--ink)}.ap .ar{font:800 20px var(--fd);color:var(--ink)}.ap.ok{border-left-color:var(--ok)}.ap.warn{border-left-color:var(--warn)}.ap.bad{border-left-color:var(--bad)}
 .wrap.v-admin>*{grid-column:1/-1}
+@media(min-width:1000px){.wrap.v-late>*,.wrap.v-stats>*,.wrap.v-acct>*,.wrap.v-duo>*{grid-column:1/-1;max-width:820px}.wrap.v-admin>*{max-width:none}}
 .two{display:block}.two>div>*{margin:0 0 16px}
 @media(min-width:1000px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 20px;align-items:start}.wrap>.two{grid-column:1/-1}}
 
@@ -983,7 +984,7 @@ function blockHtml(b, date) {
     var best = cmBest(b.id), lk = !!cfg(S).cml;
     return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + hm(b.min) + "</span></h3>" +
       (best ? '<div class="okbox"><b>Fait dans Calcul mental</b> : ' + best.c + " justes sur " + best.t + " (" + (best.t ? Math.round(100 * best.c / best.t) : 0) + " %) · " + hm(Math.round(best.ms / 60000)) + "</div>" :
-        '<p class="sub">À faire dans l\'appli Calcul mental (carte « Programme Cadets »). ' + (lk ? "Le résultat revient ici tout seul." : 'Lien non activé : <a href="#acct" data-go="acct" data-at="prog">l\'activer dans Réglages</a>.') + "</p>") +
+        '<p class="sub">' + (lk ? "À faire dans l\'appli Calcul mental : le résultat revient ici tout seul." : 'À faire dans l\'appli Calcul mental. <a href="#acct" data-go="acct" data-at="prog">Lier l\'appli</a>') + "</p>") +
       '<a class="btn sec sm" href="' + CALC_URL + '" target="_blank" rel="noopener">Ouvrir Calcul mental</a></section>';
   }
   return '<section class="blk fx"><h3><span>' + esc(b.label) + '</span><span class="sub">' + (b.min ? hm(b.min) : "") + (b.opt ? " · facultatif" : "") + "</span></h3>" + (b.desc ? "<p>" + rich(b.desc) + "</p>" : "") + (b.url ? '<a class="btn sec sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Ouvrir Pilotest</a>' : "") + "</section>";
