@@ -58,7 +58,7 @@ function recuInvite(m){
 }
 
 /* ---------- Arbitre ---------- */
-const LONGUEURS={normal:{t:'Normale · environ 15 min',p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:1},
+const LONGUEURS={normal:{t:'Normale · environ 15 min',p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:2},
   long:{t:'Longue · environ 30 min',p:8,c:10,n:[5,6,5],w:9,e:6,d:6,jnj:8,pb:2,fam:3,qod:2,des:4,jau:4,cla:4},
   enorme:{t:'Marathon · 1 h et plus',p:16,c:18,n:[10,12,10],w:18,e:12,d:9,jnj:16,pb:4,fam:6,qod:4,des:6,jau:6,cla:6}};
 const pref = L => tirer('pref',PREF.map((o,i)=>({id:'t'+i,o})),L.p).map(x=>({type:'pref',o:x.o}));
@@ -113,14 +113,14 @@ function suivante(){
 }
 function corriger(){
   const q=S.q, R=S.rep, pts={L:0,M:0};
-  const vitesse=r=>S.fin&&R[r]?Math.round(50*Math.max(0,R[r].reste||0)/20000):0;
+  const vitesse=r=>S.fin&&R[r]?Math.round(20*Math.max(0,R[r].reste||0)/20000):0;
   const F=FORMATS[q.type];
   if(F){ S.res={pts,juge:{}}; if(F.corriger) F.corriger(q,R,pts) }
   else if(q.type==='culture'||q.type==='duel'){
-    for(const r of ['L','M']){ const bon=q.type==='duel'?q.pour[r].bon:q.bon; if(R[r]&&R[r].v===bon) pts[r]=[0,100,150,200][q.n]+vitesse(r) }
+    for(const r of ['L','M']){ const bon=q.type==='duel'?q.pour[r].bon:q.bon; if(R[r]&&R[r].v===bon) pts[r]=[0,60,80,100][q.n]+vitesse(r) }
   } else if(q.type==='estim'){
     const e=r=>R[r]?Math.abs(R[r].v-q.v):Infinity, m=Math.min(e('L'),e('M'));
-    for(const r of ['L','M']) if(R[r]&&e(r)===m) pts[r]=150+vitesse(r);
+    for(const r of ['L','M']) if(R[r]&&e(r)===m) pts[r]=80+vitesse(r);
   } else if(q.type==='qui'){
     if(R.L&&R.M&&R.L.v===R.M.v){ pts.L=pts.M=50; S.complicite++ }
   } else if(q.type==='couple'){
@@ -153,6 +153,8 @@ function recuHote(m){
 }
 
 /* ---------- Écrans ---------- */
+// Barème : autour de 100 points par question, quelle que soit la manche
+const maxi = q => q.type==='pref'||q.type==='jamais' ? 0 : q.type==='culture'||q.type==='duel' ? [0,80,100,120][q.n] : q.type==='qui' ? 50 : q.type==='quitte' ? 150 : 100;
 const nombre = (n,u) => u ? n.toLocaleString('fr-FR') : String(n); // sans unité = une année
 function pave(u){
   const v=saisie['num'+S.i]||'';
@@ -216,7 +218,7 @@ function jeu(){
   const titres={couple:'Tu connais '+NOMS[autre(moi)]+' ?',qui:'Qui de nous deux ?',culture:'Culture générale · '+(q.th||''),duel:'Duel droit contre aéro · '+(ma.th||''),pref:'Tu préfères ? · sans point',estim:'Au plus proche'};
   const texte=F?F.texte(q):q.type==='couple'?q.g.replaceAll('{n}',NOMS[autre(moi)]):q.type==='qui'?'Qui de nous deux '+q.q+' ?':q.type==='pref'?'Tu préfères…':ma.q;
   let h=`<div class="haut"><span>${S.i+1} sur ${S.total}</span><span>Lucas ${S.scores.L} · Margaux ${S.scores.M}</span></div>
-  <p class="centre"><span class="badge">${esc(F?F.titre(q):titres[q.type])}${q.n?' · '+['','facile','moyen','difficile'][q.n]:''}</span></p><h2>${esc(texte)}</h2>`;
+  <p class="centre"><span class="badge">${esc(F?F.titre(q):titres[q.type])}${q.n?' · '+['','facile','moyen','difficile'][q.n]:''}${maxi(q)?' · '+maxi(q)+' pts max':''}</span></p><h2>${esc(texte)}</h2>`;
   const res=S.etape==='resultat';
   if(!res){
     if(S.passe){

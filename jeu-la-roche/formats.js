@@ -102,7 +102,7 @@ const FORMATS = {
     bonne:(q,m) => !!m && norme(m).startsWith(q.lettre.toLowerCase()),
     corriger(q,R,pts){ S.non={}; S.valide={}; FORMATS.petitbac.calcul(q,R,pts) },
     calcul(q,R,pts){ for(const r of ['L','M']){ pts[r]=0; q.cats.forEach((_,k)=>{ const a=R[r]&&R[r].v[k], b=R[autre(r)]&&R[autre(r)].v[k];
-          if(FORMATS.petitbac.bonne(q,a) && !S.non[r+k]) pts[r]+= b&&norme(a)===norme(b) ? 25 : 50 }) } },
+          if(FORMATS.petitbac.bonne(q,a) && !S.non[r+k]) pts[r]+= b&&norme(a)===norme(b) ? 15 : 25 }) } },
     resultat:(q) => q.cats.map((c,k)=>`<div class="carte"><p class="doux">${esc(c)}</p>${['L','M'].map(r=>{ const m=(S.rep[r]&&S.rep[r].v[k])||'', ok=FORMATS.petitbac.bonne(q,m)&&!S.non[r+k];
         return `<p class="ligne"><span><b>${NOMS[r]}</b> : ${esc(m||'—')} ${ok?'✅':'❌'}</span>${r!==moi&&FORMATS.petitbac.bonne(q,m)&&!S.valide[moi]?bouton(S.non[r+k]?'Accepter':'Refuser','f','mini',`data-f="non" data-v="${r+k}"`):''}</p>` }).join('')}</div>`).join('')
         + (S.valide[moi]?(FORMATS.petitbac.attend()?`<p class="doux">En attente de ${NOMS[autre(moi)]}…</p>`:''):bouton('Je valide les réponses','f','fort','data-f="valide"')),
@@ -121,14 +121,14 @@ const FORMATS = {
     liste:q => q.r.split('|').map(x=>{ const [noms,p]=x.split(':'); return {noms:noms.split('/'),p:+p} }),
     trouve(q,m){ const n=' '+norme(m||'')+' '; if(n.trim().length<3) return -1;
       return FORMATS.famille.liste(q).findIndex(x=>x.noms.some(a=>{ const b=norme(a); return n.includes(' '+b+' ') || n.trim()===b })) },
-    corriger(q,R,pts){ for(const r of ['L','M']){ const t=new Set(((R[r]&&R[r].v)||[]).map(m=>FORMATS.famille.trouve(q,m)).filter(i=>i>=0)); t.forEach(i=>pts[r]+=FORMATS.famille.liste(q)[i].p*3) } },
+    corriger(q,R,pts){ for(const r of ['L','M']){ const t=new Set(((R[r]&&R[r].v)||[]).map(m=>FORMATS.famille.trouve(q,m)).filter(i=>i>=0)); t.forEach(i=>pts[r]+=FORMATS.famille.liste(q)[i].p); pts[r]=Math.min(100,Math.round(pts[r]*1.2)) } },
     resultat(q){ const f=FORMATS.famille, qui=i=>['L','M'].filter(r=>((S.rep[r]&&S.rep[r].v)||[]).some(m=>f.trouve(q,m)===i));
       return `<div class="tableau">${f.liste(q).map((x,i)=>`<p style="animation-delay:${(5-i)*.25}s" class="${qui(i).length?'trouve':''}"><span>${i+1}. ${esc(x.noms[0])}</span><span>${qui(i).map(r=>`<i class="pion ${r}">${r==='L'?'Lu':'Ma'}</i>`).join('')}<b>${x.p}</b></span></p>`).join('')}</div>`
         + ['L','M'].map(r=>`<p class="doux">${NOMS[r]} : ${((S.rep[r]&&S.rep[r].v)||[]).filter(Boolean).map(esc).join(', ')||'aucune réponse'}</p>`).join('') } },
 
   quitte: { titre:q => 'Quitte ou double · ' + q.th, texte:q => S.phase==='mise' ? 'Combien mises-tu sur ce thème : ' + q.th + ' ?' : q.q, phase:'mise',
     avant:() => { if(S.mises[moi]!==undefined) return `<p class="doux">Mise enregistrée : ${S.mises[moi]}. ${NOMS[autre(moi)]} réfléchit…</p>`;
-      const t=S.scores[moi]; return [['Petite mise',100],['La moitié',Math.max(150,Math.round(t/2))],['Tout ou rien',Math.max(200,t)]].map(([n,m])=>bouton(`${n} · ${m} points`,'f',n==='Tout ou rien'?'fort':'',`data-f="mise" data-v="${m}"`)).join('') },
+      return [['Prudent',50],['Confiant',100],['Quitte ou double',150]].map(([n,m])=>bouton(`${n} · gagne ou perds ${m}`,'f',m===150?'fort':'',`data-f="mise" data-v="${m}"`)).join('') },
     clic:(f,v) => agir({a:'f',i:S.i,f,v:+v}),
     message(m){ if(m.f!=='mise'||S.phase!=='mise'||S.mises[m.r]!==undefined) return; S.mises[m.r]=m.v; if(S.mises.L!==undefined&&S.mises.M!==undefined) lancer() },
     saisie:q => q.o.map(o=>bouton(esc(o),'rep','',`data-v="${esc(o)}"`)).join(''),
@@ -144,7 +144,7 @@ const FORMATS = {
     message(m){ if(S.etape!=='question') return; const q=S.q;
       const juste = m.f==='trouve'&&m.r===q.de || m.f==='devine'&&m.r!==q.de&&norme(m.v).replace(/ /g,'')===norme(q.mot).replace(/ /g,'');
       if(juste){ S.trouve=true; corriger() } else if(m.f==='devine'&&m.r!==q.de) S.essais=[...S.essais,m.v].slice(-8) },
-    corriger(q,R,pts){ if(S.trouve){ pts[autre(q.de)]=150+Math.round(50*Math.max(0,S.fin-Date.now())/90000); pts[q.de]=100 } },
+    corriger(q,R,pts){ if(S.trouve){ pts[autre(q.de)]=80+Math.round(20*Math.max(0,S.fin-Date.now())/90000) } },
     resultat:q => `<p class="centre">${S.trouve?'Trouvé 🎉':'Pas trouvé…'} C’était : <b>${esc(q.mot)}</b></p><div id="toile-ici"></div>` },
 
   jauge: { titre:q => 'La jauge · ' + NOMS[q.de] + ' donne l’indice', phase:'indice', texte:q => S.phase==='indice' ? (moi===q.de?'Donne un exemple qui tombe pile sur la cible':NOMS[q.de]+' cherche un exemple…') : 'Indice : « ' + S.indice + ' »',
@@ -155,21 +155,22 @@ const FORMATS = {
     clic(f){ if(f==='indice'){ const t=(saisie['ind'+S.i]||'').trim(); if(t) agir({a:'f',i:S.i,f,v:t}) } else envoi(+(saisie['jg'+S.i]||50)) },
     message(m){ if(m.f==='indice'&&S.phase==='indice'&&m.r===S.q.de){ S.indice=m.v; lancer() } },
     seul:true,
-    corriger(q,R,pts){ const g=R[autre(q.de)]; if(!g) return; const e=Math.abs(g.v-q.cible), p=e<=5?150:e<=12?100:e<=22?50:0; pts.L=pts.M=p },
+    corriger(q,R,pts){ const g=R[autre(q.de)]; if(!g) return; const e=Math.abs(g.v-q.cible), p=e<=5?100:e<=12?70:e<=22?40:0; pts[autre(q.de)]=p },
     resultat:(q,v) => FORMATS.jauge.ligne(q,q.cible,v(autre(q.de))) + `<p class="centre">${v(autre(q.de))===null?'Pas de réponse':'Écart : '+Math.abs(v(autre(q.de))-q.cible)+' sur 100'}</p>` },
 
   classe: { titre:q => 'Classe-les · les goûts de ' + NOMS[q.de], texte:q => S.etape==='resultat' ? 'Le classement' : moi===q.de ? 'Classe de ton préféré au moins aimé' : 'Devine le classement de ' + NOMS[q.de],
     saisie(q){ const c=saisie['cl'+S.i]||[];
       return q.o.map((o,k)=>bouton((c.includes(k)?`<i class="rang">${c.indexOf(k)+1}</i> `:'')+esc(o),'f',c.includes(k)?'choisi':'',`data-f="rang" data-v="${k}"`)).join('') + `<div class="deux">${bouton('Recommencer','f','','data-f="raz"')}${bouton('Valider','f','fort',`data-f="ok"${c.length<4?' disabled':''}`)}</div>` },
     clic(f,v){ const k='cl'+S.i, c=saisie[k]||[]; if(f==='rang'){ if(!c.includes(+v)) saisie[k]=[...c,+v] } else if(f==='raz') saisie[k]=[]; else if(c.length===4) envoi(c) },
-    corriger(q,R,pts){ const a=R[q.de], b=R[autre(q.de)]; if(!a||!b) return; const n=a.v.filter((x,i)=>b.v[i]===x).length; pts[autre(q.de)]=n*40+(n===4?40:0) },
+    corriger(q,R,pts){ const a=R[q.de], b=R[autre(q.de)]; if(!a||!b) return; const n=a.v.filter((x,i)=>b.v[i]===x).length; pts[autre(q.de)]=n*25 },
     resultat:(q) => `<div class="duo">${[q.de,autre(q.de)].map(r=>`<div class="joueur ${r}"><span>${r===q.de?'Le vrai classement de '+NOMS[r]:'Deviné par '+NOMS[r]}</span>${S.rep[r]?S.rep[r].v.map((k,i)=>`<p>${i+1}. ${esc(q.o[k])} ${r!==q.de&&S.rep[q.de]?(S.rep[q.de].v[i]===k?'✅':''):''}</p>`).join(''):'<p>—</p>'}</div>`).join('')}</div>` }
 };
 
 // Les questions de ces formats pour une partie (appelé par le téléphone arbitre)
 function manches(L, tons){
   const prendre=(k,liste,n)=>tirer(k,liste.map((x,i)=>({id:k+i,x})),n).map(o=>o.x);
-  const alterne=i=>i%2?'M':'L';
+  // Les rôles alternent, et celui qui commence est tiré au sort
+  const debut=Math.random()<.5?0:1, alterne=i=>(i+debut)%2?'M':'L';
   const jamais=JAMAIS.filter(t=>tons.includes('coquin')||t[0]!=='*').map(t=>t.replace(/^\*/,''));
   const lettres=melange([...LETTRES]);
   return [
