@@ -62,8 +62,8 @@ i.rang{display:inline-flex;width:26px;height:26px;border-radius:50%;background:v
 <body><main id="ecran"></main>
 <script>
 // Va chercher la dernière version même si le téléphone garde l'ancienne page en mémoire
-const VERSION=17;
+const VERSION=18;
 fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{ v=+v; if(v>VERSION&&sessionStorage.lr_maj!=v){ sessionStorage.lr_maj=v; location.replace('?v='+v) } }).catch(()=>{});
 </script>
-<script src="mqtt.min.js"></script><script src="questions.js?v=17"></script><script src="questions2.js?v=17"></script><script src="questions3.js?v=17"></script><script src="preferes.js?v=17"></script><script src="formats.js?v=17"></script><script src="extras.js?v=17"></script><script src="test.js?v=17"></script><script src="jeu.js?v=17"></script>
+<script src="mqtt.min.js"></script><script src="questions.js?v=18"></script><script src="questions2.js?v=18"></script><script src="questions3.js?v=18"></script><script src="preferes.js?v=18"></script><script src="formats.js?v=18"></script><script src="extras.js?v=18"></script><script src="test.js?v=18"></script><script src="jeu.js?v=18"></script>
 </body></html>

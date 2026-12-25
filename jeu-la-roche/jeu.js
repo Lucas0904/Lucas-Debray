@@ -84,6 +84,7 @@ function banques(){
   return {c,k,w};
 }
 function preparer(){
+  if(S.test){ S.couple=[]; S.liste=questionsTest(); S.nbQui=0; S.corr=[]; suivante(); return }
   const {k}=banques();
   const dispo=k.filter(x=>x.t==='perso'||S.tons.includes(x.t));
   const nb=LONGUEURS[S.longueur||'normal'].c, maison=melange(dispo.filter(x=>x.t==='perso')).slice(0,Math.ceil(nb/3));
@@ -130,7 +131,7 @@ function corriger(){
   } else if(q.type==='couple'){
     for(const r of ['L','M']){ const secret=S.secrets[autre(r)][q.id]; if(q.o&&R[r]&&R[r].v===secret) pts[r]=100 }
   }
-  S.res={pts,juge:{}}; noter(); S.scores.L+=pts.L; S.scores.M+=pts.M; S.etape='resultat';
+  S.res={pts,juge:{}}; noter(); if(q.test) S.corr=[...S.corr,{t:q.th,q:q.q,bon:q.bon,L:!!R.L&&R.L.v===q.bon,M:!!R.M&&R.M.v===q.bon}]; S.scores.L+=pts.L; S.scores.M+=pts.M; S.etape='resultat';
 }
 function verifierChrono(){ if(S&&S.etape==='question'&&S.fin&&Date.now()>S.fin+2000){ corriger(); diffuser(); rendre() } }
 function recuHote(m){
@@ -153,7 +154,7 @@ function recuHote(m){
   }
   else if(m.a==='legende'&&S.etape==='resultat'&&m.i===S.i&&S.q.type==='photo'&&m.r===S.q.de) S.legende=m.v;
   else if(m.a==='suite'&&S.etape==='resultat'&&m.i===S.i) suivante();
-  else if(m.a==='rejouer'&&S.etape==='fin'){ const t=S.tons, l=S.longueur, x=S.sans, n=S.nbPhotos; nouvellePartie(); S.tons=t; S.longueur=l; S.sans=x; S.nbPhotos=n; S.la=true; preparer() }
+  else if(m.a==='rejouer'&&S.etape==='fin'){ const t=S.tons, l=S.longueur, x=S.sans, n=S.nbPhotos, test=S.test; nouvellePartie(); S.test=test; S.tons=t; S.longueur=l; S.sans=x; S.nbPhotos=n; S.la=true; preparer() }
   else return;
   diffuser(); rendre();
 }
@@ -185,7 +186,6 @@ function rendre(){
   else if(vue==='photos') h=ecranPhotos();
   else if(vue==='manches') h=ecranManches();
   else if(vue==='histo') h=ecranHisto();
-  else if(vue==='test') h=ecranTest();
   else h=jeu();
   if(vue==='jeu') feter();
   if(e.dataset.h===h) return;
@@ -199,7 +199,7 @@ function accueil(){
   return `<h1>Jeu<br>La Roche-sur-Yon</h1><p class="doux">Deux téléphones, un duel, beaucoup d’amour ♥</p>
   <div class="carte"><p class="centre">Qui tient ce téléphone ?</p>${bouton('Lucas','qui',moi==='L'?'choisi':'','data-v="L"')}${bouton('Margaux','qui',moi==='M'?'choisi':'','data-v="M"')}</div>
   <div class="carte"><p class="centre">Durée de la partie (celui qui crée choisit)</p>${Object.entries(LONGUEURS).map(([k,x])=>bouton(x.t,'longueur',lire('longueur','normal')===k?'choisi':'',`data-v="${k}"`)).join('')}</div>
-  ${bouton('Test de culture générale (30 questions, en solo)','test-go')}
+  ${bouton('Test de culture générale à 2 (30 questions)','creer-test','fort',moi?'':'disabled')}
   ${bouton('Nos soirées','vers-histo')}${bouton(sonActif()?'Sons : activés':'Sons : coupés','son','mini')}
   ${bouton('Choisir les manches','vers-manches')}${moi?bouton('Mes photos souvenirs ('+mesPhotos().length+')','vers-photos'):''}
   ${bouton('Créer une partie','creer','fort',moi?'':'disabled')}${bouton('Rejoindre avec un code','vers-rejoindre','',moi?'':'disabled')}
@@ -227,6 +227,7 @@ function jeu(){
   }
   if(S.etape==='fin'){
     const {L,M}=S.scores, g=L===M?'Égalité parfaite ♥':(L>M?'Lucas':'Margaux')+' gagne !';
+    if(S.test) return `<h1>${g}</h1>${scores()}${ecranResultatTest()}${bouton('Refaire un test','rejouer','fort')}${quit}`;
     return `<h1>${g}</h1>${scores()}${ecranBilan()}${S.nbQui?`<p class="doux">« Qui de nous deux » : d’accord ${S.complicite} fois sur ${S.nbQui}</p>`:''}${bouton('Rejouer (nouvelles questions)','rejouer','fort')}${quit}`;
   }
   const q=S.q, ma=q.type==='duel'?q.pour[moi]:q, mienne=S.rep[moi], F=FORMATS[q.type];
@@ -297,12 +298,11 @@ document.addEventListener('click',async ev=>{
   if(a==='qui'){ moi=v; ecrire('moi',v) }
   else if(a==='longueur') ecrire('longueur',v);
   else if(a==='accueil'){ couper(); S=null; saisie={}; vue='accueil' }
-  else if(a==='creer'){ hote=true; const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; code=[...crypto.getRandomValues(new Uint32Array(5))].map(n=>A[n%A.length]).join(''); saisie={}; nouvellePartie(); vue='jeu'; ecrire('partie',{code,moi,S}); connecter() }
+  else if(a==='creer'||a==='creer-test'){ hote=true; const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; code=[...crypto.getRandomValues(new Uint32Array(5))].map(n=>A[n%A.length]).join(''); saisie={}; nouvellePartie(); S.test=a==='creer-test'; vue='jeu'; ecrire('partie',{code,moi,S}); connecter() }
   else if(a==='vers-rejoindre') vue='rejoindre';
   else if(a==='vers-photos') vue='photos';
   else if(a==='vers-manches') vue='manches';
   else if(a==='maj') location.replace('?maj='+Date.now());
-  else if(a.startsWith('test-')) clicTest(a,v);
   else if(a==='vers-histo'){ vue='histo'; razDemande=false }
   else if(a==='son') ecrire('son',!sonActif());
   else if(a==='histo-raz'){ if(razDemande){ ecrire('histo',[]); razDemande=false } else razDemande=true }

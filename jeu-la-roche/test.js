@@ -1,5 +1,5 @@
 'use strict';
-// Test de culture générale : 30 QCM, 15 thèmes (2 chacun), 10 faciles, 10 moyennes, 10 difficiles.
+// Test de culture générale à deux : 30 QCM, 15 thèmes (2 chacun), 10 faciles, 10 moyennes, 10 difficiles.
 // Chaque ligne : niveau|question|bonne réponse|trois mauvaises
 const TEST={
 'Antiquité et Moyen Âge':`1|Quel peuple a construit les pyramides de Gizeh ?|Les Égyptiens|Les Romains|Les Grecs|Les Perses
@@ -138,31 +138,18 @@ const TEST={
 3|Qui a écrit « La Richesse des nations » ?|Adam Smith|Karl Marx|John Keynes|David Ricardo
 3|Qui a mis au point le premier vaccin contre la rage ?|Louis Pasteur|Edward Jenner|Robert Koch|Alexander Fleming`
 };
-const NIV=['','facile','moyenne','difficile'];
-function nouveauTest(){
+// Les 30 questions du test, pour une partie à deux
+function questionsTest(){
   const themes=melange(Object.keys(TEST)), paires=[[1,2],[2,3],[1,3]];
-  const q=themes.flatMap((t,k)=>paires[k%3].map(n=>{
+  return melange(themes.flatMap((t,k)=>paires[k%3].map(n=>{
     const liste=TEST[t].split('\n').map((l,i)=>({id:t+i,x:l.split('|')})).filter(o=>+o.x[0]===n);
     const [,enonce,bon,...faux]=tirer('test_'+t+n,liste,1)[0].x;
-    return {t,n,q:enonce,bon,o:melange([bon,...faux])};
-  }));
-  ecrire('test',{q:melange(q),r:[]});
+    return {type:'culture',test:true,n,th:t,q:enonce,bon,o:melange([bon,...faux])};
+  })));
 }
-function ecranTest(){
-  const T=lire('test',null); if(!T) return '';
-  const i=T.r.length;
-  if(i<30){ const x=T.q[i];
-    return `<div class="haut"><span>${i+1} sur 30</span><span>${esc(x.t)}</span></div><p class="centre"><span class="badge">Question ${NIV[x.n]}</span></p><h2>${esc(x.q)}</h2>${x.o.map((o,k)=>bouton(esc(o),'test-rep','',`data-v="${i}:${k}"`)).join('')}${bouton('Arrêter (je reprendrai plus tard)','accueil','mini')}` }
-  const juste=(x,k)=>T.r[k]===x.bon, total=T.q.filter(juste).length;
-  const par=n=>T.q.filter((x,k)=>x.n===n&&juste(x,k)).length+' sur '+T.q.filter(x=>x.n===n).length;
-  return `<div class="reveal"><p class="etiquette">Culture générale</p><p class="vraie">${total} / 30</p><p>Faciles ${par(1)} · Moyennes ${par(2)} · Difficiles ${par(3)}</p></div>
-  <div class="carte">${Object.keys(TEST).map(t=>`<p>${esc(t)} : <b>${T.q.filter((x,k)=>x.t===t&&juste(x,k)).length} sur 2</b></p>`).join('')}</div>
-  <h2>La correction</h2>${T.q.map((x,k)=>`<div class="carte"><p><b>${k+1}. ${esc(x.q)}</b></p><p>${juste(x,k)?'✅':'❌'} Ta réponse : ${esc(T.r[k])}</p>${juste(x,k)?'':`<p>La bonne : <b>${esc(x.bon)}</b></p>`}</div>`).join('')}
-  ${bouton('Refaire un test','test-neuf','fort')}${bouton('Retour','accueil')}`;
-}
-function clicTest(a,v){
-  if(a==='test-go'){ const T=lire('test',null); if(!T||T.r.length>=30) nouveauTest(); vue='test' }
-  else if(a==='test-neuf') nouveauTest();
-  else if(a==='test-rep'){ const T=lire('test',null), [i,k]=v.split(':').map(Number); if(T&&T.r.length===i){ T.r.push(T.q[i].o[k]); ecrire('test',T) } }
-  scrollTo(0,0);
+function ecranResultatTest(){
+  const c=S.corr, nb=(r,f)=>c.filter(x=>x[r]&&f(x)).length, noms=['L','M'];
+  return `<div class="duo">${noms.map(r=>`<div class="joueur ${r}"><span>${NOMS[r]}</span><b>${nb(r,()=>true)} / ${c.length}</b><small>bonnes réponses</small></div>`).join('')}</div>
+  <div class="carte"><p class="centre"><b>Par thème (Lucas · Margaux)</b></p>${Object.keys(TEST).filter(t=>c.some(x=>x.t===t)).map(t=>`<p>${esc(t)} : <b>${nb('L',x=>x.t===t)} · ${nb('M',x=>x.t===t)}</b> sur ${c.filter(x=>x.t===t).length}</p>`).join('')}</div>
+  <h2>La correction</h2>${c.map((x,k)=>`<div class="carte"><p><b>${k+1}. ${esc(x.q)}</b></p><p>${esc(x.bon)}</p><p>Lucas ${x.L?'✅':'❌'} · Margaux ${x.M?'✅':'❌'}</p></div>`).join('')}`;
 }
