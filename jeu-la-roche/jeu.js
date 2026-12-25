@@ -42,7 +42,7 @@ async function envoyer(vers,obj){
   const m=new Uint8Array(12+d.length); m.set(iv); m.set(d,12);
   for(const c of clients) if(c.connected) c.publish(sujet+vers, window.Buffer?Buffer.from(m):m);
 }
-const bonjour = () => envoyer('/h',{a:'bonjour',r:moi});
+const bonjour = () => envoyer('/h',{a:'bonjour',r:moi,photos:mesPhotos().length});
 const leger = () => ({a:'etat',S:{...S,liste:undefined}});
 function diffuser(){ ecrire('partie',{code,moi,S}); envoyer('/i',leger()) }
 function agir(action){ action.r=moi; if(hote) recuHote(action); else envoyer('/h',action) }
@@ -50,6 +50,7 @@ setInterval(()=>{ if(!client||!S&&hote) return; if(hote){ verifierChrono(); envo
 
 function recuInvite(m){
   if(m.a==='dessin') return recevoirDessin(m);
+  if(m.a==='photo') return recevoirPhoto(m);
   if(m.a!=='etat'||!m.S) return;
   if(m.S.hoteRole===moi){ erreur='L’autre téléphone a déjà choisi '+NOMS[moi]+'. Reviens en arrière.'; return rendre() }
   const change=JSON.stringify(S)!==JSON.stringify(m.S);
@@ -58,13 +59,14 @@ function recuInvite(m){
 }
 
 /* ---------- Arbitre ---------- */
-const LONGUEURS={normal:{t:'Normale · environ 15 min',p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:2},
-  long:{t:'Longue · environ 30 min',p:8,c:10,n:[5,6,5],w:9,e:6,d:6,jnj:8,pb:2,fam:3,qod:2,des:4,jau:4,cla:4},
-  enorme:{t:'Marathon · 1 h et plus',p:16,c:18,n:[10,12,10],w:18,e:12,d:9,jnj:16,pb:4,fam:6,qod:4,des:6,jau:6,cla:6}};
+const LONGUEURS={normal:{t:'Normale · environ 20 min',emo:3,vf:3,ph:2,p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:2},
+  long:{t:'Longue · environ 40 min',emo:6,vf:6,ph:4,p:8,c:10,n:[5,6,5],w:9,e:6,d:6,jnj:8,pb:2,fam:3,qod:2,des:4,jau:4,cla:4},
+  enorme:{t:'Marathon · 1 h 30 et plus',emo:12,vf:12,ph:6,p:16,c:18,n:[10,12,10],w:18,e:12,d:9,jnj:16,pb:4,fam:6,qod:4,des:6,jau:6,cla:6}};
 const pref = L => tirer('pref',PREF.map((o,i)=>({id:'t'+i,o})),L.p).map(x=>({type:'pref',o:x.o}));
 function nouvellePartie(){
   const o=lire('options',{tons:['drole','romantique','souvenirs','coquin']});
-  S={hoteRole:moi, etape:'attente', la:false, secrets:{L:null,M:null}, i:-1, q:null, rep:{}, res:null, scores:{L:0,M:0}, complicite:0, tons:o.tons, longueur:lire('longueur','normal')};
+  S={hoteRole:moi, etape:'attente', la:false, secrets:{L:null,M:null}, i:-1, q:null, rep:{}, res:null, scores:{L:0,M:0}, complicite:0, tons:o.tons, longueur:lire('longueur','normal'), sans:sans(), nbPhotos:{L:0,M:0}, bilan:{ok:0,sur:0,accords:[]}};
+  S.nbPhotos[moi]=mesPhotos().length;
 }
 function tirer(cleMem, liste, n){
   let vus=lire('vus_'+cleMem,[]);
@@ -87,6 +89,7 @@ function preparer(){
   const nb=LONGUEURS[S.longueur||'normal'].c, maison=melange(dispo.filter(x=>x.t==='perso')).slice(0,Math.ceil(nb/3));
   S.couple=melange([...maison,...tirer('couple',dispo.filter(x=>x.t!=='perso'),nb-maison.length)]);
   S.etape='secret';
+  if(S.sans.includes('couple')){ S.couple=[]; construire(); suivante() }
 }
 function construire(){
   const {c,w}=banques(), L=LONGUEURS[S.longueur||'normal'];
@@ -98,14 +101,15 @@ function construire(){
     d.forEach((x,i)=>duel.push({type:'duel',n,pour:{L:{q:x.q,o:melange(x.o),bon:x.o[0],th:'Droit'},M:{q:a[i].q,o:melange(a[i].o),bon:a[i].o[0],th:'Aéro'}}})) }
   const qcm=x=>({type:'culture',n:x.n,th:x.th,q:x.q,o:melange(x.o),bon:x.o[0]});
   // Manches alternées : chaque catégorie est répartie sur toute la partie
-  const groupes=[S.couple.map(x=>({type:'couple',...x})), melange(cult).map(qcm), tirer('qui',w,L.w).map(x=>({type:'qui',q:x.q})), est.map(x=>({type:'estim',q:x.q,v:x.v,u:x.u})), duel, pref(L), ...manches(L,S.tons)];
+  const groupes=[S.couple.map(x=>({type:'couple',...x})), melange(cult).map(qcm), tirer('qui',w,L.w).map(x=>({type:'qui',q:x.q})), est.map(x=>({type:'estim',q:x.q,v:x.v,u:x.u})), duel, pref(L), ...manches(L,S.tons), ...extras(L)];
   S.liste=groupes.flatMap(g=>g.map((q,i)=>({q,p:(i+Math.random()*.9)/g.length}))).sort((x,y)=>x.p-y.p).map(x=>x.q);
-  S.nbQui=L.w;
+  { const garde=S.liste.filter(x=>!S.sans.includes(x.type)); if(garde.length) S.liste=garde; } // rien de jouable : tout est gardé
+  S.nbQui=S.liste.filter(x=>x.type==='qui').length;
 }
 const chrono = q => (q.type==='culture'||q.type==='duel'||q.type==='estim'||q.type==='quitte') ? 20000 : (FORMATS[q.type]||{}).duree||0;
 function lancer(){ S.phase=''; S.reste=chrono(S.q); S.fin=S.reste?Date.now()+S.reste:0 }
 function suivante(){
-  S.i++; S.rep={}; S.res=null; S.passe=null; S.proposes={}; S.mises={}; S.essais=[]; S.indice=''; S.non={}; S.valide={}; S.trouve=false;
+  S.i++; S.rep={}; S.res=null; S.passe=null; S.proposes={}; S.mises={}; S.essais=[]; S.indice=''; S.non={}; S.valide={}; S.trouve=false; S.gagnant=null; S.rates={}; S.juge=null; S.legende='';
   if(S.i>=S.liste.length){ S.etape='fin'; S.q=null; return }
   S.q=S.liste[S.i]; S.total=S.liste.length; S.etape='question';
   lancer();
@@ -126,14 +130,15 @@ function corriger(){
   } else if(q.type==='couple'){
     for(const r of ['L','M']){ const secret=S.secrets[autre(r)][q.id]; if(q.o&&R[r]&&R[r].v===secret) pts[r]=100 }
   }
-  S.res={pts,juge:{}}; S.scores.L+=pts.L; S.scores.M+=pts.M; S.etape='resultat';
+  S.res={pts,juge:{}}; noter(); S.scores.L+=pts.L; S.scores.M+=pts.M; S.etape='resultat';
 }
 function verifierChrono(){ if(S&&S.etape==='question'&&S.fin&&Date.now()>S.fin+2000){ corriger(); diffuser(); rendre() } }
 function recuHote(m){
   if(!S) return;
   if(m.a==='dessin'){ recevoirDessin(m); return }
+  if(m.a==='photo'){ recevoirPhoto(m); return }
   if(m.r!==S.hoteRole && m.r!==autre(S.hoteRole)) return;
-  if(m.a==='bonjour'){ if(m.r===S.hoteRole) return; if(!S.la){S.la=true; if(S.etape==='attente') preparer(); diffuser(); rendre()} else envoyer('/i',leger()); return }
+  if(m.a==='bonjour'){ if(m.r===S.hoteRole) return; if(S.nbPhotos) S.nbPhotos[m.r]=m.photos||0; if(!S.la){S.la=true; if(S.etape==='attente') preparer(); diffuser(); rendre()} else envoyer('/i',leger()); return }
   if(m.a==='secrets'&&S.etape==='secret'){ S.secrets[m.r]=m.v; if(S.secrets.L&&S.secrets.M){ construire(); suivante() } }
   else if(m.a==='rep'&&S.etape==='question'&&!S.passe&&!S.phase&&S.q.type!=='dessin'&&m.i===S.i&&!S.rep[m.r]&&!((FORMATS[S.q.type]||{}).seul&&m.r===S.q.de)){ S.rep[m.r]={v:m.v,reste:S.fin?S.fin-Date.now():0}; if((FORMATS[S.q.type]||{}).seul||S.rep.L&&S.rep.M) corriger() }
   else if(m.a==='f'&&m.i===S.i&&!S.passe&&(FORMATS[S.q&&S.q.type]||{}).message) FORMATS[S.q.type].message(m)
@@ -144,17 +149,18 @@ function recuHote(m){
     if(m.ok){ if(S.q.type==='qui') S.nbQui--; suivante() } else { S.passe=null; if(chrono(S.q)&&!S.phase) S.fin=Date.now()+S.reste } }
   else if(m.a==='juge'&&S.etape==='resultat'&&m.i===S.i&&S.q.type==='couple'&&!S.q.o){
     const devineur=autre(m.r); if(S.res.juge[devineur]!==undefined) return;
-    S.res.juge[devineur]=!!m.ok; if(m.ok){S.res.pts[devineur]=100; S.scores[devineur]+=100}
+    S.res.juge[devineur]=!!m.ok; S.bilan.sur++; if(m.ok) S.bilan.ok++; if(m.ok){S.res.pts[devineur]=100; S.scores[devineur]+=100}
   }
+  else if(m.a==='legende'&&S.etape==='resultat'&&m.i===S.i&&S.q.type==='photo'&&m.r===S.q.de) S.legende=m.v;
   else if(m.a==='suite'&&S.etape==='resultat'&&m.i===S.i) suivante();
-  else if(m.a==='rejouer'&&S.etape==='fin'){ const t=S.tons, l=S.longueur; nouvellePartie(); S.tons=t; S.longueur=l; S.la=true; preparer() }
+  else if(m.a==='rejouer'&&S.etape==='fin'){ const t=S.tons, l=S.longueur, x=S.sans, n=S.nbPhotos; nouvellePartie(); S.tons=t; S.longueur=l; S.sans=x; S.nbPhotos=n; S.la=true; preparer() }
   else return;
   diffuser(); rendre();
 }
 
 /* ---------- Écrans ---------- */
 // Barème : autour de 100 points par question, quelle que soit la manche
-const maxi = q => q.type==='pref'||q.type==='jamais' ? 0 : q.type==='culture'||q.type==='duel' ? [0,80,100,120][q.n] : q.type==='qui' ? 0 : q.type==='quitte' ? 150 : 100;
+const maxi = q => q.type==='vraifaux' ? 80 : q.type==='pref'||q.type==='jamais' ? 0 : q.type==='culture'||q.type==='duel' ? [0,80,100,120][q.n] : q.type==='qui' ? 0 : q.type==='quitte' ? 150 : 100;
 const nombre = (n,u) => u ? n.toLocaleString('fr-FR') : String(n); // sans unité = une année
 function pave(u){
   const v=saisie['num'+S.i]||'';
@@ -176,9 +182,11 @@ function rendre(){
   if(vue==='accueil') h=accueil();
   else if(vue==='rejoindre') h=rejoindre();
   else if(vue==='admin') h=admin();
+  else if(vue==='photos') h=ecranPhotos();
+  else if(vue==='manches') h=ecranManches();
   else h=jeu();
   if(e.dataset.h===h) return;
-  e.dataset.h=h; e.innerHTML=h; poserToile(); jauge(); e.classList.toggle('estim',!!(vue==='jeu'&&S&&S.q&&S.q.type==='estim'&&S.etape!=='fin'));
+  e.dataset.h=h; e.innerHTML=h; poserToile(); jauge(); poserPhoto(); e.classList.toggle('estim',!!(vue==='jeu'&&S&&S.q&&S.q.type==='estim'&&S.etape!=='fin'));
   e.querySelectorAll('[data-s]').forEach(c=>{ if(saisie[c.dataset.s]!==undefined) c.value=saisie[c.dataset.s]; c.oninput=()=>{ saisie[c.dataset.s]=c.value; const k=$('#curseur'); if(c.type==='range'&&k) k.style.left=c.value+'%' } });
   if(garde&&document.getElementById(garde)) document.getElementById(garde).focus();
 }
@@ -188,6 +196,7 @@ function accueil(){
   return `<h1>Jeu<br>La Roche-sur-Yon</h1><p class="doux">Deux téléphones, un duel, beaucoup d’amour ♥</p>
   <div class="carte"><p class="centre">Qui tient ce téléphone ?</p>${bouton('Lucas','qui',moi==='L'?'choisi':'','data-v="L"')}${bouton('Margaux','qui',moi==='M'?'choisi':'','data-v="M"')}</div>
   <div class="carte"><p class="centre">Durée de la partie (celui qui crée choisit)</p>${Object.entries(LONGUEURS).map(([k,x])=>bouton(x.t,'longueur',lire('longueur','normal')===k?'choisi':'',`data-v="${k}"`)).join('')}</div>
+  ${bouton('Choisir les manches','vers-manches')}${moi?bouton('Mes photos souvenirs ('+mesPhotos().length+')','vers-photos'):''}
   ${bouton('Créer une partie','creer','fort',moi?'':'disabled')}${bouton('Rejoindre avec un code','vers-rejoindre','',moi?'':'disabled')}
   ${p&&p.moi===moi?bouton('Reprendre la partie '+esc(p.code),'reprendre'):''}
   ${moi==='L'?bouton('Administration','vers-admin'):''}`;
@@ -212,7 +221,7 @@ function jeu(){
   }
   if(S.etape==='fin'){
     const {L,M}=S.scores, g=L===M?'Égalité parfaite ♥':(L>M?'Lucas':'Margaux')+' gagne !';
-    return `<h1>${g}</h1>${scores()}<p class="doux">Complicité : ${S.complicite} « Qui de nous deux » d’accord sur ${S.nbQui}</p>${bouton('Rejouer (nouvelles questions)','rejouer','fort')}${quit}`;
+    return `<h1>${g}</h1>${scores()}${ecranBilan()}${S.nbQui?`<p class="doux">« Qui de nous deux » : d’accord ${S.complicite} fois sur ${S.nbQui}</p>`:''}${bouton('Rejouer (nouvelles questions)','rejouer','fort')}${quit}`;
   }
   const q=S.q, ma=q.type==='duel'?q.pour[moi]:q, mienne=S.rep[moi], F=FORMATS[q.type];
   const titres={couple:'Tu connais '+NOMS[autre(moi)]+' ?',qui:'Qui de nous deux ? · sans point',culture:'Culture générale · '+(q.th||''),duel:'Duel droit contre aéro · '+(ma.th||''),pref:'Tu préfères ? · sans point',estim:'Au plus proche'};
@@ -284,6 +293,11 @@ document.addEventListener('click',async ev=>{
   else if(a==='accueil'){ couper(); S=null; saisie={}; vue='accueil' }
   else if(a==='creer'){ hote=true; const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; code=[...crypto.getRandomValues(new Uint32Array(5))].map(n=>A[n%A.length]).join(''); saisie={}; nouvellePartie(); vue='jeu'; ecrire('partie',{code,moi,S}); connecter() }
   else if(a==='vers-rejoindre') vue='rejoindre';
+  else if(a==='vers-photos') vue='photos';
+  else if(a==='vers-manches') vue='manches';
+  else if(a==='manche'){ const x=sans(), y=x.includes(v)?x.filter(k=>k!==v):[...x,v]; if(y.length<Object.keys(MANCHES).length) ecrire('sans',y); else erreur='Garde au moins une manche.' }
+  else if(a==='photo-ajout'){ const f=$('#fichier').files[0], l=(saisie.leg||'').trim(); if(!f||!l) erreur='Choisis une photo et écris la légende.'; else { ajouterPhoto(f,l,msg=>{ erreur=msg; if(!msg) saisie.leg=''; $('#ecran').dataset.h=''; rendre() }); return } }
+  else if(a==='photo-suppr') ecrire('photos',mesPhotos().filter((_,k)=>k!==+v));
   else if(a==='entrer'){ const c=(saisie.code||'').toUpperCase().trim(); if(c.length!==5) return; code=c; hote=false; S=null; saisie={}; vue='jeu'; connecter() }
   else if(a==='reprendre'){ const p=lire('partie'); code=p.code; hote=!p.invite; S=hote?p.S:null; vue='jeu'; connecter() }
   else if(a==='secret'||a==='secret-libre'){ const s=saisie.sec, q=S.couple[s.n], val=a==='secret'?v:(saisie.libre||'').trim(); if(!val) return; s.v[q.id]=val; saisie.libre=''; s.n++;
