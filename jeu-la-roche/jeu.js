@@ -122,7 +122,7 @@ function corriger(){
     const e=r=>R[r]?Math.abs(R[r].v-q.v):Infinity, m=Math.min(e('L'),e('M'));
     for(const r of ['L','M']) if(R[r]&&e(r)===m) pts[r]=80+vitesse(r);
   } else if(q.type==='qui'){
-    if(R.L&&R.M&&R.L.v===R.M.v){ pts.L=pts.M=50; S.complicite++ }
+    if(R.L&&R.M&&R.L.v===R.M.v) S.complicite++; // sans point
   } else if(q.type==='couple'){
     for(const r of ['L','M']){ const secret=S.secrets[autre(r)][q.id]; if(q.o&&R[r]&&R[r].v===secret) pts[r]=100 }
   }
@@ -154,7 +154,7 @@ function recuHote(m){
 
 /* ---------- Écrans ---------- */
 // Barème : autour de 100 points par question, quelle que soit la manche
-const maxi = q => q.type==='pref'||q.type==='jamais' ? 0 : q.type==='culture'||q.type==='duel' ? [0,80,100,120][q.n] : q.type==='qui' ? 50 : q.type==='quitte' ? 150 : 100;
+const maxi = q => q.type==='pref'||q.type==='jamais' ? 0 : q.type==='culture'||q.type==='duel' ? [0,80,100,120][q.n] : q.type==='qui' ? 0 : q.type==='quitte' ? 150 : 100;
 const nombre = (n,u) => u ? n.toLocaleString('fr-FR') : String(n); // sans unité = une année
 function pave(u){
   const v=saisie['num'+S.i]||'';
@@ -215,7 +215,7 @@ function jeu(){
     return `<h1>${g}</h1>${scores()}<p class="doux">Complicité : ${S.complicite} « Qui de nous deux » d’accord sur ${S.nbQui}</p>${bouton('Rejouer (nouvelles questions)','rejouer','fort')}${quit}`;
   }
   const q=S.q, ma=q.type==='duel'?q.pour[moi]:q, mienne=S.rep[moi], F=FORMATS[q.type];
-  const titres={couple:'Tu connais '+NOMS[autre(moi)]+' ?',qui:'Qui de nous deux ?',culture:'Culture générale · '+(q.th||''),duel:'Duel droit contre aéro · '+(ma.th||''),pref:'Tu préfères ? · sans point',estim:'Au plus proche'};
+  const titres={couple:'Tu connais '+NOMS[autre(moi)]+' ?',qui:'Qui de nous deux ? · sans point',culture:'Culture générale · '+(q.th||''),duel:'Duel droit contre aéro · '+(ma.th||''),pref:'Tu préfères ? · sans point',estim:'Au plus proche'};
   const texte=F?F.texte(q):q.type==='couple'?q.g.replaceAll('{n}',NOMS[autre(moi)]):q.type==='qui'?'Qui de nous deux '+q.q+' ?':q.type==='pref'?'Tu préfères…':ma.q;
   let h=`<div class="haut"><span>${S.i+1} sur ${S.total}</span><span>Lucas ${S.scores.L} · Margaux ${S.scores.M}</span></div>
   <p class="centre"><span class="badge">${esc(F?F.titre(q):titres[q.type])}${q.n?' · '+['','facile','moyen','difficile'][q.n]:''}${maxi(q)?' · '+maxi(q)+' pts max':''}</span></p><h2>${esc(texte)}</h2>`;
@@ -248,7 +248,7 @@ function jeu(){
       h+='</div>';
     }
   } else if(q.type==='qui'){
-    h+=`<div class="carte">${['L','M'].map(r=>`<p>${NOMS[r]} a voté : <b>${v(r)?NOMS[v(r)]:'rien'}</b></p>`).join('')}<p class="centre">${P.L?'Vous êtes d’accord ♥':'Débat ouvert !'}</p></div>`;
+    h+=`<div class="carte">${['L','M'].map(r=>`<p>${NOMS[r]} a voté : <b>${v(r)?NOMS[v(r)]:'rien'}</b></p>`).join('')}<p class="centre">${v('L')&&v('L')===v('M')?'Vous êtes d’accord ♥':'Débat ouvert !'}</p></div>`;
   } else if(q.type==='pref'){
     h+=`<div class="carte">${['L','M'].map(r=>`<p>${NOMS[r]} préfère : <b>${dit(v(r))}</b></p>`).join('')}<p class="centre">${v('L')===v('M')?'Même choix ♥':'Expliquez-vous !'}</p></div>`;
   } else if(q.type==='estim'){
@@ -258,7 +258,7 @@ function jeu(){
     const o=autre(moi), lui=q.type==='duel'?q.pour[o]:q;
     h+=`<div class="carte">${q.type==='duel'?`<p class="doux">${esc(lui.q)}<br>Bonne réponse : ${esc(lui.bon)}</p>`:''}<p class="centre">${NOMS[o]} : ${dit(v(o))} ${v(o)===lui.bon?'✅':'❌'}</p></div>`;
   }
-  if(q.type!=='pref'&&!(F&&F.sansPoint)) h+=`<p class="centre">${P[moi]<0?'':'+'}${P[moi]} pour toi, ${P[autre(moi)]<0?'':'+'}${P[autre(moi)]} pour ${NOMS[autre(moi)]}</p>`;
+  if(q.type!=='pref'&&q.type!=='qui'&&!(F&&F.sansPoint)) h+=`<p class="centre">${P[moi]<0?'':'+'}${P[moi]} pour toi, ${P[autre(moi)]<0?'':'+'}${P[autre(moi)]} pour ${NOMS[autre(moi)]}</p>`;
   if(pret) h+=bouton('Question suivante','suite','fort');
   return h+bandeau;
 }
