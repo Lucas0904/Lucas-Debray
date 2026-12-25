@@ -105,3 +105,55 @@ function ecranBilan(){
   const p=Math.round(100*b.ok/b.sur), mot=p>=75?'Vous vous connaissez par cœur ♥':p>=50?'Belle complicité !':p>=25?'Encore des choses à découvrir':'Il va falloir refaire une partie…';
   return `<div class="reveal"><p class="etiquette">Votre complicité</p><p class="vraie">${p} %</p><p>${mot}</p></div>${b.accords.length?`<div class="carte"><p class="centre"><b>Vos plus beaux accords</b></p>${melange(b.accords).slice(0,5).map(a=>`<p>♥ ${esc(a)}</p>`).join('')}</div>`:''}`;
 }
+
+/* ---------- Avant ou après ? ---------- */
+const DATES=[["Le sacre de Charlemagne",800],["La conquête de l’Angleterre par Guillaume le Conquérant",1066],["La découverte de l’Amérique par Christophe Colomb",1492],["La bataille de Marignan",1515],["La mort de Louis XIV",1715],["La prise de la Bastille",1789],["Le sacre de Napoléon",1804],["L’inauguration de la tour Eiffel",1889],["Le premier vol des frères Wright",1903],["La traversée de la Manche en avion par Blériot",1909],["Le naufrage du Titanic",1912],["Le début de la Première Guerre mondiale",1914],["Les Jeux olympiques de Paris d’avant 2024",1924],["La traversée de l’Atlantique par Lindbergh",1927],["Le droit de vote des femmes en France",1944],["Le lancement de Spoutnik",1957],["Le premier pas sur la Lune",1969],["Les premiers vols commerciaux du Concorde",1976],["Le premier film Star Wars",1977],["L’abolition de la peine de mort en France",1981],["La chute du mur de Berlin",1989],["Le premier SMS",1992],["L’ouverture du tunnel sous la Manche",1994],["La sortie du film Titanic",1997],["La France championne du monde de football pour la première fois",1998],["Les premiers billets en euros",2002],["La création de Facebook",2004],["La création de YouTube",2005],["La présentation du premier iPhone",2007],["La sortie de La Reine des neiges",2013],["La sortie de la Nintendo Switch",2017]];
+MANCHES.ordre='Avant ou après ?';
+FORMATS.ordre={ titre:() => 'Avant ou après ?', texte:() => S.etape==='resultat' ? 'Le bon ordre' : 'Du plus ancien au plus récent',
+  saisie(q){ const c=saisie['or'+S.i]||[];
+    return q.o.map((e,k)=>bouton((c.includes(k)?`<i class="rang">${c.indexOf(k)+1}</i> `:'')+esc(e[0]),'f',c.includes(k)?'choisi':'',`data-f="rang" data-v="${k}"`)).join('') + `<div class="deux">${bouton('Recommencer','f','','data-f="raz"')}${bouton('Valider','f','fort',`data-f="ok"${c.length<4?' disabled':''}`)}</div>` },
+  clic(f,v){ const k='or'+S.i, c=saisie[k]||[]; if(f==='rang'){ if(!c.includes(+v)) saisie[k]=[...c,+v] } else if(f==='raz') saisie[k]=[]; else if(c.length===4) envoi(c) },
+  bon:q => q.o.map((_,k)=>k).sort((a,b)=>q.o[a][1]-q.o[b][1]),
+  corriger(q,R,pts){ const bon=FORMATS.ordre.bon(q); for(const r of ['L','M']) if(R[r]) pts[r]=25*R[r].v.filter((x,i)=>bon[i]===x).length },
+  resultat(q,v){ const bon=FORMATS.ordre.bon(q);
+    return `<div class="carte">${bon.map(k=>`<p><b>${q.o[k][1]}</b> · ${esc(q.o[k][0])}</p>`).join('')}</div><div class="duo">${['L','M'].map(r=>`<div class="joueur ${r}"><span>${NOMS[r]}</span><b>${v(r)?v(r).filter((x,i)=>bon[i]===x).length:0} sur 4 bien placés</b></div>`).join('')}</div>` } };
+function ordres(n){
+  return Array.from({length:n},()=>{ const o=[]; for(const e of melange([...DATES])){ if(!o.some(x=>x[1]===e[1])) o.push(e); if(o.length===4) break } return {type:'ordre',o} });
+}
+
+/* ---------- Historique des soirées (gardé sur chaque téléphone) ---------- */
+const histo = () => lire('histo',[]);
+function noterSoiree(){
+  if(!S.pid||histo().some(h=>h.id===S.pid)) return;
+  ecrire('histo',[...histo(),{id:S.pid,L:S.scores.L,M:S.scores.M}]);
+}
+let razDemande=false;
+function ecranHisto(){
+  const h=histo(), n=f=>h.filter(f).length;
+  return `<h2>Nos soirées</h2><div class="duo"><div class="joueur L"><span>Victoires de Lucas</span><b>${n(x=>x.L>x.M)}</b></div><div class="joueur M"><span>Victoires de Margaux</span><b>${n(x=>x.M>x.L)}</b></div></div>
+  <p class="doux">${h.length} partie${h.length>1?'s':''} terminée${h.length>1?'s':''} · ${n(x=>x.L===x.M)} égalité(s)</p>
+  ${h.slice(-10).reverse().map(x=>`<div class="carte"><p class="centre">${new Date(x.id).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}<br><b>Lucas ${x.L} · Margaux ${x.M}</b></p></div>`).join('')}
+  ${bouton('Retour','accueil','fort')}${h.length?bouton(razDemande?'Touche encore pour tout effacer':'Remettre à zéro','histo-raz','mini'):''}`;
+}
+
+/* ---------- Sons et animations ---------- */
+let audio=null, dejaFete='';
+const sonActif = () => lire('son',true);
+addEventListener('pointerdown',()=>{ try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state!=='running') audio.resume() }catch{} });
+function jouer(notes){
+  if(!audio||!sonActif()) return;
+  notes.forEach((f,k)=>{ const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+k*.11; o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+.25); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.26) });
+}
+function pluie(n){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for(let k=0;k<n;k++){ const c=document.createElement('span'); c.className='chute'; c.textContent=['♥','💕','✨'][k%3];
+    c.style.left=Math.random()*94+'vw'; c.style.animationDelay=Math.random()*.6+'s'; c.style.fontSize=18+Math.random()*18+'px'; document.body.appendChild(c); setTimeout(()=>c.remove(),3200) }
+}
+function feter(){
+  if(!S) return;
+  if(S.etape==='fin'){ noterSoiree(); if(dejaFete!=='fin'+S.pid){ dejaFete='fin'+S.pid; jouer([523,659,784,1047,784,1047]); pluie(40) } return }
+  if(S.etape!=='resultat'||!S.res) return;
+  const p=S.res.pts[moi]||0, cle=S.pid+':'+S.i+':'+p; if(dejaFete===cle) return; dejaFete=cle;
+  const accord=['qui','pref','jamais'].includes(S.q.type)&&S.rep.L&&S.rep.M&&S.rep.L.v===S.rep.M.v;
+  if(accord){ jouer([659,880,1047]); pluie(14) } else if(p>0) jouer([660,990]); else if(p<0) jouer([300,200]);
+}

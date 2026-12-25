@@ -59,13 +59,13 @@ function recuInvite(m){
 }
 
 /* ---------- Arbitre ---------- */
-const LONGUEURS={normal:{t:'Normale · environ 20 min',emo:3,vf:3,ph:2,p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:2},
-  long:{t:'Longue · environ 40 min',emo:6,vf:6,ph:4,p:8,c:10,n:[5,6,5],w:9,e:6,d:6,jnj:8,pb:2,fam:3,qod:2,des:4,jau:4,cla:4},
-  enorme:{t:'Marathon · 1 h 30 et plus',emo:12,vf:12,ph:6,p:16,c:18,n:[10,12,10],w:18,e:12,d:9,jnj:16,pb:4,fam:6,qod:4,des:6,jau:6,cla:6}};
+const LONGUEURS={normal:{t:'Normale · environ 20 min',ord:2,emo:3,vf:3,ph:2,p:3,c:5,n:[2,3,2],w:4,e:3,d:3,jnj:3,pb:1,fam:1,qod:1,des:2,jau:2,cla:2},
+  long:{t:'Longue · environ 40 min',ord:4,emo:6,vf:6,ph:4,p:8,c:10,n:[5,6,5],w:9,e:6,d:6,jnj:8,pb:2,fam:3,qod:2,des:4,jau:4,cla:4},
+  enorme:{t:'Marathon · 1 h 30 et plus',ord:7,emo:12,vf:12,ph:6,p:16,c:18,n:[10,12,10],w:18,e:12,d:9,jnj:16,pb:4,fam:6,qod:4,des:6,jau:6,cla:6}};
 const pref = L => tirer('pref',PREF.map((o,i)=>({id:'t'+i,o})),L.p).map(x=>({type:'pref',o:x.o}));
 function nouvellePartie(){
   const o=lire('options',{tons:['drole','romantique','souvenirs','coquin']});
-  S={hoteRole:moi, etape:'attente', la:false, secrets:{L:null,M:null}, i:-1, q:null, rep:{}, res:null, scores:{L:0,M:0}, complicite:0, tons:o.tons, longueur:lire('longueur','normal'), sans:sans(), nbPhotos:{L:0,M:0}, bilan:{ok:0,sur:0,accords:[]}};
+  S={pid:Date.now(), hoteRole:moi, etape:'attente', la:false, secrets:{L:null,M:null}, i:-1, q:null, rep:{}, res:null, scores:{L:0,M:0}, complicite:0, tons:o.tons, longueur:lire('longueur','normal'), sans:sans(), nbPhotos:{L:0,M:0}, bilan:{ok:0,sur:0,accords:[]}};
   S.nbPhotos[moi]=mesPhotos().length;
 }
 function tirer(cleMem, liste, n){
@@ -101,7 +101,7 @@ function construire(){
     d.forEach((x,i)=>duel.push({type:'duel',n,pour:{L:{q:x.q,o:melange(x.o),bon:x.o[0],th:'Droit'},M:{q:a[i].q,o:melange(a[i].o),bon:a[i].o[0],th:'Aéro'}}})) }
   const qcm=x=>({type:'culture',n:x.n,th:x.th,q:x.q,o:melange(x.o),bon:x.o[0]});
   // Manches alternées : chaque catégorie est répartie sur toute la partie
-  const groupes=[S.couple.map(x=>({type:'couple',...x})), melange(cult).map(qcm), tirer('qui',w,L.w).map(x=>({type:'qui',q:x.q})), est.map(x=>({type:'estim',q:x.q,v:x.v,u:x.u})), duel, pref(L), ...manches(L,S.tons), ...extras(L)];
+  const groupes=[S.couple.map(x=>({type:'couple',...x})), melange(cult).map(qcm), tirer('qui',w,L.w).map(x=>({type:'qui',q:x.q})), est.map(x=>({type:'estim',q:x.q,v:x.v,u:x.u})), duel, pref(L), ...manches(L,S.tons), ...extras(L), ordres(L.ord)];
   S.liste=groupes.flatMap(g=>g.map((q,i)=>({q,p:(i+Math.random()*.9)/g.length}))).sort((x,y)=>x.p-y.p).map(x=>x.q);
   { const garde=S.liste.filter(x=>!S.sans.includes(x.type)); if(garde.length) S.liste=garde; } // rien de jouable : tout est gardé
   S.nbQui=S.liste.filter(x=>x.type==='qui').length;
@@ -184,7 +184,9 @@ function rendre(){
   else if(vue==='admin') h=admin();
   else if(vue==='photos') h=ecranPhotos();
   else if(vue==='manches') h=ecranManches();
+  else if(vue==='histo') h=ecranHisto();
   else h=jeu();
+  if(vue==='jeu') feter();
   if(e.dataset.h===h) return;
   e.dataset.h=h; e.innerHTML=h; poserToile(); jauge(); poserPhoto(); e.classList.toggle('estim',!!(vue==='jeu'&&S&&S.q&&S.q.type==='estim'&&S.etape!=='fin'));
   e.querySelectorAll('[data-s]').forEach(c=>{ if(saisie[c.dataset.s]!==undefined) c.value=saisie[c.dataset.s]; c.oninput=()=>{ saisie[c.dataset.s]=c.value; const k=$('#curseur'); if(c.type==='range'&&k) k.style.left=c.value+'%' } });
@@ -196,6 +198,7 @@ function accueil(){
   return `<h1>Jeu<br>La Roche-sur-Yon</h1><p class="doux">Deux téléphones, un duel, beaucoup d’amour ♥</p>
   <div class="carte"><p class="centre">Qui tient ce téléphone ?</p>${bouton('Lucas','qui',moi==='L'?'choisi':'','data-v="L"')}${bouton('Margaux','qui',moi==='M'?'choisi':'','data-v="M"')}</div>
   <div class="carte"><p class="centre">Durée de la partie (celui qui crée choisit)</p>${Object.entries(LONGUEURS).map(([k,x])=>bouton(x.t,'longueur',lire('longueur','normal')===k?'choisi':'',`data-v="${k}"`)).join('')}</div>
+  ${bouton('Nos soirées','vers-histo')}${bouton(sonActif()?'Sons : activés':'Sons : coupés','son','mini')}
   ${bouton('Choisir les manches','vers-manches')}${moi?bouton('Mes photos souvenirs ('+mesPhotos().length+')','vers-photos'):''}
   ${bouton('Créer une partie','creer','fort',moi?'':'disabled')}${bouton('Rejoindre avec un code','vers-rejoindre','',moi?'':'disabled')}
   ${p&&p.moi===moi?bouton('Reprendre la partie '+esc(p.code),'reprendre'):''}
@@ -295,6 +298,9 @@ document.addEventListener('click',async ev=>{
   else if(a==='vers-rejoindre') vue='rejoindre';
   else if(a==='vers-photos') vue='photos';
   else if(a==='vers-manches') vue='manches';
+  else if(a==='vers-histo'){ vue='histo'; razDemande=false }
+  else if(a==='son') ecrire('son',!sonActif());
+  else if(a==='histo-raz'){ if(razDemande){ ecrire('histo',[]); razDemande=false } else razDemande=true }
   else if(a==='manche'){ const x=sans(), y=x.includes(v)?x.filter(k=>k!==v):[...x,v]; if(y.length<Object.keys(MANCHES).length) ecrire('sans',y); else erreur='Garde au moins une manche.' }
   else if(a==='photo-ajout'){ const f=$('#fichier').files[0], l=(saisie.leg||'').trim(); if(!f||!l) erreur='Choisis une photo et écris la légende.'; else { ajouterPhoto(f,l,msg=>{ erreur=msg; if(!msg) saisie.leg=''; $('#ecran').dataset.h=''; rendre() }); return } }
   else if(a==='photo-suppr') ecrire('photos',mesPhotos().filter((_,k)=>k!==+v));
