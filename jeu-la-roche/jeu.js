@@ -204,7 +204,8 @@ function accueil(){
   ${bouton('Choisir les manches','vers-manches')}${moi?bouton('Mes photos souvenirs ('+mesPhotos().length+')','vers-photos'):''}
   ${bouton('Créer une partie','creer','fort',moi?'':'disabled')}${bouton('Rejoindre avec un code','vers-rejoindre','',moi?'':'disabled')}
   ${p&&p.moi===moi?bouton('Reprendre la partie '+esc(p.code),'reprendre'):''}
-  ${moi==='L'?bouton('Administration','vers-admin'):''}`;
+  ${moi==='L'?bouton('Administration','vers-admin'):''}
+  ${bouton('Mettre à jour le jeu','maj','mini')}<p class="doux">Version ${VERSION}</p>`;
 }
 function rejoindre(){
   return `<h2>Rejoindre la partie</h2><input id="c" data-s="code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code à 5 lettres">
@@ -300,6 +301,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='vers-rejoindre') vue='rejoindre';
   else if(a==='vers-photos') vue='photos';
   else if(a==='vers-manches') vue='manches';
+  else if(a==='maj') location.replace('?maj='+Date.now());
   else if(a.startsWith('test-')) clicTest(a,v);
   else if(a==='vers-histo'){ vue='histo'; razDemande=false }
   else if(a==='son') ecrire('son',!sonActif());
