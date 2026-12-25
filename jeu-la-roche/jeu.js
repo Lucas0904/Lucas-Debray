@@ -1,0 +1,256 @@
+'use strict';
+// Le téléphone qui crée la partie arbitre ; l'autre envoie ses réponses. Messages chiffrés avec le code.
+const SERVEURS = window.SERVEURS_TEST || ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const NOMS = {L:'Lucas', M:'Margaux'};
+const autre = r => r==='L' ? 'M' : 'L';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lire = (k,d) => { try { return JSON.parse(localStorage.getItem('lr_'+k)) ?? d } catch { return d } };
+const ecrire = (k,v) => { try { localStorage.setItem('lr_'+k, JSON.stringify(v)) } catch {} };
+const melange = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
+
+let moi=null, hote=false, code='', client=null, cle=null, sujet='', S=null, vue='accueil', enLigne=false, debutLocal={}, saisie={}, erreur='';
+
+/* ---------- Réseau ---------- */
+async function connecter(){
+  const enc=new TextEncoder();
+  const base=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+  cle=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('jeu-la-roche'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const h=await crypto.subtle.digest('SHA-256',enc.encode('sujet-'+code));
+  sujet='jlr/'+[...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(client) client.end(true);
+  client=mqtt.connect(SERVEURS[code.charCodeAt(0)%SERVEURS.length],{reconnectPeriod:2000,connectTimeout:8000});
+  client.on('connect',()=>{enLigne=true; client.subscribe(sujet+(hote?'/h':'/i'),()=>{ hote?diffuser():bonjour() }); rendre()});
+  client.on('close',()=>{enLigne=false; rendre()});
+  client.on('message',async(_,m)=>{
+    try{ const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},cle,m.slice(12));
+      const msg=JSON.parse(new TextDecoder().decode(d)); hote?recuHote(msg):recuInvite(msg) }catch(e){console.warn(e)}
+  });
+}
+async function envoyer(vers,obj){
+  if(!client||!enLigne) return;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},cle,new TextEncoder().encode(JSON.stringify(obj))));
+  const m=new Uint8Array(12+d.length); m.set(iv); m.set(d,12);
+  client.publish(sujet+vers, window.Buffer?Buffer.from(m):m);
+}
+const bonjour = () => envoyer('/h',{a:'bonjour',r:moi});
+function diffuser(){ ecrire('partie',{code,moi,S}); envoyer('/i',{a:'etat',S,maintenant:Date.now()}) }
+function agir(action){ action.r=moi; if(hote) recuHote(action); else envoyer('/h',action) }
+setInterval(()=>{ if(!client||!S&&hote) return; if(hote){ verifierChrono(); envoyer('/i',{a:'etat',S,maintenant:Date.now()}) } else if(!S||!enLigne) bonjour(); else bonjour() },2500);
+
+function recuInvite(m){
+  if(m.a!=='etat'||!m.S) return;
+  if(m.S.hoteRole===moi){ erreur='L’autre téléphone a déjà choisi '+NOMS[moi]+'. Reviens en arrière.'; return rendre() }
+  const change=JSON.stringify(S)!==JSON.stringify(m.S);
+  S=m.S; erreur=''; ecrire('partie',{code,moi,invite:true});
+  if(change) rendre();
+}
+
+/* ---------- Arbitre ---------- */
+function nouvellePartie(){
+  const o=lire('options',{tons:['drole','romantique','souvenirs','coquin']});
+  S={hoteRole:moi, etape:'attente', la:false, secrets:{L:null,M:null}, i:-1, q:null, rep:{}, res:null, scores:{L:0,M:0}, complicite:0, tons:o.tons};
+}
+function tirer(cleMem, liste, n){
+  let vus=lire('vus_'+cleMem,[]);
+  let libres=liste.filter(x=>!vus.includes(x.id));
+  if(libres.length<n){ vus=[]; libres=liste }
+  const t=melange(libres).slice(0,n);
+  ecrire('vus_'+cleMem,[...vus,...t.map(x=>x.id)]); return t;
+}
+function banques(){
+  const p=lire('perso',[]);
+  const c=CULTURE.map((q,i)=>({id:'c'+i,n:q[0],th:q[1],q:q[2],o:q.slice(3)}))
+    .concat(p.filter(x=>x.type==='culture').map(x=>({id:x.id,n:2,th:'Question maison',q:x.q,o:x.o})));
+  const k=COUPLE.map((x,i)=>({id:'k'+i,...x})).concat(p.filter(x=>x.type==='couple').map(x=>({id:x.id,t:'perso',q:x.q,g:'Qu’a répondu {n} à : « '+x.q+' » ?',o:x.o.length?x.o:undefined})));
+  const w=QUI.map((q,i)=>({id:'w'+i,q})).concat(p.filter(x=>x.type==='qui').map(x=>({id:x.id,q:x.q})));
+  return {c,k,w};
+}
+function preparer(){
+  const {k}=banques();
+  const dispo=k.filter(x=>x.t==='perso'||S.tons.includes(x.t));
+  const maison=dispo.filter(x=>x.t==='perso').slice(0,2);
+  S.couple=melange([...maison,...tirer('couple',dispo.filter(x=>x.t!=='perso'),7-maison.length)]);
+  S.etape='secret';
+}
+function construire(){
+  const {c,w}=banques();
+  const cult=[1,2,3].flatMap(n=>tirer('cult'+n,c.filter(x=>x.n===n),n===2?4:3));
+  const est=tirer('est',ESTIM.map((e,i)=>({id:'e'+i,q:e[0],v:e[1],u:e[2]})),2);
+  const duel=[1,2,3].map(n=>{const f=(L,p)=>tirer(p+n,L.map((q,i)=>({id:p+i,n:q[0],q:q[1],o:q.slice(2)})).filter(x=>x.n===n),1)[0];
+    const d=f(DROIT,'d'),a=f(AERO,'a'); return {type:'duel',n,pour:{L:{q:d.q,o:melange(d.o),bon:d.o[0],th:'Droit'},M:{q:a.q,o:melange(a.o),bon:a.o[0],th:'Aéro'}}}});
+  const qcm=x=>({type:'culture',n:x.n,th:x.th,q:x.q,o:melange(x.o),bon:x.o[0]});
+  const couple=S.couple.map(x=>({type:'couple',...x}));
+  const qui=tirer('qui',w,6).map(x=>({type:'qui',q:x.q}));
+  const e=est.map(x=>({type:'estim',q:x.q,v:x.v,u:x.u}));
+  const cu=cult.map(qcm);
+  // Manches alternées
+  S.liste=[...couple.slice(0,4),...cu.slice(0,4),duel[0],...qui.slice(0,3),...cu.slice(4,7),e[0],duel[1],...couple.slice(4),...qui.slice(3),...cu.slice(7),e[1],duel[2]];
+}
+const chrono = q => (q.type==='culture'||q.type==='duel'||q.type==='estim') ? 20000 : 0;
+function suivante(){
+  S.i++; S.rep={}; S.res=null;
+  if(S.i>=S.liste.length){ S.etape='fin'; S.q=null; return }
+  S.q=S.liste[S.i]; S.total=S.liste.length; S.etape='question';
+  S.fin=chrono(S.q)?Date.now()+chrono(S.q):0;
+}
+function corriger(){
+  const q=S.q, R=S.rep, pts={L:0,M:0};
+  const vitesse=r=>S.fin&&R[r]?Math.round(50*Math.max(0,S.fin-R[r].t)/20000):0;
+  if(q.type==='culture'||q.type==='duel'){
+    for(const r of ['L','M']){ const bon=q.type==='duel'?q.pour[r].bon:q.bon; if(R[r]&&R[r].v===bon) pts[r]=[0,100,150,200][q.n]+vitesse(r) }
+  } else if(q.type==='estim'){
+    const e=r=>R[r]?Math.abs(R[r].v-q.v):Infinity, m=Math.min(e('L'),e('M'));
+    for(const r of ['L','M']) if(R[r]&&e(r)===m) pts[r]=150+vitesse(r);
+  } else if(q.type==='qui'){
+    if(R.L&&R.M&&R.L.v===R.M.v){ pts.L=pts.M=50; S.complicite++ }
+  } else {
+    for(const r of ['L','M']){ const secret=S.secrets[autre(r)][q.id]; if(q.o&&R[r]&&R[r].v===secret) pts[r]=100 }
+  }
+  S.res={pts,juge:{}}; S.scores.L+=pts.L; S.scores.M+=pts.M; S.etape='resultat';
+}
+function verifierChrono(){ if(S&&S.etape==='question'&&S.fin&&Date.now()>S.fin+600){ corriger(); diffuser(); rendre() } }
+function recuHote(m){
+  if(!S) return;
+  if(m.r!==S.hoteRole && m.r!==autre(S.hoteRole)) return;
+  if(m.a==='bonjour'){ if(m.r===S.hoteRole) return; if(!S.la){S.la=true; if(S.etape==='attente') preparer(); diffuser(); rendre()} else envoyer('/i',{a:'etat',S,maintenant:Date.now()}); return }
+  if(m.a==='secrets'&&S.etape==='secret'){ S.secrets[m.r]=m.v; if(S.secrets.L&&S.secrets.M){ construire(); suivante() } }
+  else if(m.a==='rep'&&S.etape==='question'&&m.i===S.i&&!S.rep[m.r]){ S.rep[m.r]={v:m.v,t:Date.now()}; if(S.rep.L&&S.rep.M) corriger() }
+  else if(m.a==='juge'&&S.etape==='resultat'&&m.i===S.i&&S.q.type==='couple'&&!S.q.o){
+    const devineur=autre(m.r); if(S.res.juge[devineur]!==undefined) return;
+    S.res.juge[devineur]=!!m.ok; if(m.ok){S.res.pts[devineur]=100; S.scores[devineur]+=100}
+  }
+  else if(m.a==='suite'&&S.etape==='resultat'&&m.i===S.i) suivante();
+  else if(m.a==='rejouer'&&S.etape==='fin'){ const t=S.tons; nouvellePartie(); S.tons=t; S.la=true; preparer() }
+  else return;
+  diffuser(); rendre();
+}
+
+/* ---------- Écrans ---------- */
+function rendre(){
+  const e=$('#ecran'); const garde=document.activeElement&&document.activeElement.id;
+  let h='';
+  if(vue==='accueil') h=accueil();
+  else if(vue==='rejoindre') h=rejoindre();
+  else if(vue==='admin') h=admin();
+  else h=jeu();
+  if(e.dataset.h===h) return;
+  e.dataset.h=h; e.innerHTML=h;
+  e.querySelectorAll('[data-s]').forEach(c=>{ if(saisie[c.dataset.s]!==undefined) c.value=saisie[c.dataset.s]; c.oninput=()=>saisie[c.dataset.s]=c.value });
+  if(garde&&document.getElementById(garde)) document.getElementById(garde).focus();
+}
+const bouton=(t,a,c='',plus='')=>`<button class="${c}" data-a="${a}" ${plus}>${t}</button>`;
+function accueil(){
+  const p=lire('partie',null);
+  return `<h1>Jeu<br>La Roche-sur-Yon</h1><p class="doux">Deux téléphones, un duel, beaucoup d’amour ♥</p>
+  <div class="carte"><p class="centre">Qui tient ce téléphone ?</p>${bouton('Lucas','qui',moi==='L'?'choisi':'','data-v="L"')}${bouton('Margaux','qui',moi==='M'?'choisi':'','data-v="M"')}</div>
+  ${bouton('Créer une partie','creer','fort',moi?'':'disabled')}${bouton('Rejoindre avec un code','vers-rejoindre','',moi?'':'disabled')}
+  ${p&&p.moi===moi?bouton('Reprendre la partie '+esc(p.code),'reprendre'):''}
+  ${moi==='L'?bouton('Administration','vers-admin'):''}`;
+}
+function rejoindre(){
+  return `<h2>Rejoindre la partie</h2><input id="c" data-s="code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code à 5 lettres">
+  ${bouton('Entrer','entrer','fort')}${bouton('Retour','accueil')}`;
+}
+function scores(){ return `<div class="scores carte">${['L','M'].map(r=>`<div>${NOMS[r]}<b>${S.scores[r]}</b></div>`).join('')}</div>` }
+function jeu(){
+  const bandeau=(enLigne?'':'<p class="doux">Connexion en cours… gardez internet activé.</p>')+(erreur?`<p class="doux">${esc(erreur)}</p>`:'');
+  const quit=bouton('Quitter','accueil');
+  if(!S) return `<h2>Recherche de la partie ${esc(code)}…</h2>${bandeau}<p class="doux">L’autre téléphone doit rester ouvert sur le jeu.</p>${quit}`;
+  if(S.etape==='attente') return `<h2>Ton code</h2><div class="code">${esc(code)}</div><p class="doux">${NOMS[autre(moi)]} ouvre le jeu, choisit son prénom puis « Rejoindre ». Laisse cet écran ouvert.</p>${bandeau}${quit}`;
+  if(S.etape==='secret'){
+    if(S.secrets[moi]) return `<h2>C’est dans la boîte ♥</h2><p class="doux">En attente de ${NOMS[autre(moi)]}…</p>${bandeau}`;
+    saisie.sec=saisie.sec||{n:0,v:{}};
+    if(saisie.sec.id!==S.couple.map(x=>x.id).join()) saisie.sec={n:0,v:{},id:S.couple.map(x=>x.id).join()};
+    const n=saisie.sec.n,q=S.couple[n];
+    return `<div class="haut"><span>En secret, ne montre pas !</span><span>${n+1} sur ${S.couple.length}</span></div><h2>${esc(q.q)}</h2>
+    ${q.o?q.o.map(o=>bouton(esc(o),'secret','',`data-v="${esc(o)}"`)).join(''):`<input id="t" data-s="libre" maxlength="120" placeholder="Ta réponse">${bouton('Valider','secret-libre','fort')}`}${bandeau}`;
+  }
+  if(S.etape==='fin'){
+    const {L,M}=S.scores, g=L===M?'Égalité parfaite ♥':(L>M?'Lucas':'Margaux')+' gagne !';
+    return `<h1>${g}</h1>${scores()}<p class="doux">Complicité : ${S.complicite} « Qui de nous deux » d’accord sur 6</p>${bouton('Rejouer (nouvelles questions)','rejouer','fort')}${quit}`;
+  }
+  const q=S.q, ma=q.type==='duel'?q.pour[moi]:q, mienne=S.rep[moi];
+  const titres={couple:'Tu connais '+NOMS[autre(moi)]+' ?',qui:'Qui de nous deux ?',culture:'Culture générale · '+(q.th||''),duel:'Duel droit contre aéro · '+(ma.th||''),estim:'Au plus proche'};
+  const texte=q.type==='couple'?q.g.replaceAll('{n}',NOMS[autre(moi)]):q.type==='qui'?'Qui de nous deux '+q.q+' ?':ma.q;
+  let h=`<div class="haut"><span>${S.i+1} sur ${S.total}</span><span>Lucas ${S.scores.L} · Margaux ${S.scores.M}</span></div>
+  <p class="centre"><span class="badge">${esc(titres[q.type])}${q.n?' · '+['','facile','moyen','difficile'][q.n]:''}</span></p><h2>${esc(texte)}</h2>`;
+  const res=S.etape==='resultat';
+  if(!res){
+    if(S.fin){ if(debutLocal.i!==S.i) debutLocal={i:S.i,t:Date.now()}; h+=`<div class="barre"><i id="temps"></i></div>` }
+    if(mienne) return h+`<p class="doux">Réponse envoyée. ${NOMS[autre(moi)]} réfléchit…</p>${bandeau}`;
+    if(q.type==='qui') h+=['L','M'].map(r=>bouton(NOMS[r],'rep','',`data-v="${r}"`)).join('');
+    else if(q.type==='estim') h+=`<input id="n" data-s="num${S.i}" inputmode="numeric" placeholder="Ton estimation ${esc(q.u)}">${bouton('Valider','rep-num','fort')}`;
+    else if(ma.o) h+=ma.o.map(o=>bouton(esc(o),'rep','',`data-v="${esc(o)}"`)).join('');
+    else h+=`<input id="t" data-s="rep${S.i}" maxlength="120" placeholder="Devine sa réponse">${bouton('Valider','rep-libre','fort')}`;
+    return h+bandeau;
+  }
+  const P=S.res.pts, v=r=>S.rep[r]?S.rep[r].v:null, dit=x=>x===null?'pas de réponse':esc(x);
+  let pret=true;
+  if(q.type==='couple'){
+    for(const r of [autre(moi),moi]){ const s=autre(r), vrai=S.secrets[s][q.id], j=S.res.juge[r];
+      const ok=q.o?v(r)===vrai:j;
+      h+=`<div class="carte"><p><b>${NOMS[s]} a répondu :</b> ${esc(vrai)}</p><p>${NOMS[r]} a deviné : ${dit(v(r))} ${ok===true?'✅':ok===false?'❌':''}</p>`;
+      if(!q.o&&j===undefined){ pret=false; h+= s===moi?bouton('C’est juste','juge','bon','data-v="1"')+bouton('Raté','juge','faux','data-v="0"'):`<p class="doux">${NOMS[s]} décide si c’est juste…</p>` }
+      h+='</div>';
+    }
+  } else if(q.type==='qui'){
+    h+=`<div class="carte">${['L','M'].map(r=>`<p>${NOMS[r]} a voté : <b>${v(r)?NOMS[v(r)]:'rien'}</b></p>`).join('')}<p class="centre">${P.L?'Vous êtes d’accord ♥':'Débat ouvert !'}</p></div>`;
+  } else if(q.type==='estim'){
+    h+=`<div class="carte"><p class="centre">Réponse : <b>${q.v} ${esc(q.u)}</b></p>${['L','M'].map(r=>`<p>${NOMS[r]} : ${dit(v(r))}</p>`).join('')}</div>`;
+  } else {
+    h+=ma.o.map(o=>bouton(esc(o),'rien',o===ma.bon?'bon':o===v(moi)?'faux':'','disabled')).join('');
+    const o=autre(moi), lui=q.type==='duel'?q.pour[o]:q;
+    h+=`<div class="carte">${q.type==='duel'?`<p class="doux">${esc(lui.q)}<br>Bonne réponse : ${esc(lui.bon)}</p>`:''}<p class="centre">${NOMS[o]} : ${dit(v(o))} ${v(o)===lui.bon?'✅':'❌'}</p></div>`;
+  }
+  h+=`<p class="centre">+${P[moi]} pour toi, +${P[autre(moi)]} pour ${NOMS[autre(moi)]}</p>`;
+  if(pret) h+=bouton('Question suivante','suite','fort');
+  return h+bandeau;
+}
+function admin(){
+  const pin=lire('pin',null);
+  if(!saisie.ouvert) return `<h2>Administration</h2><input id="p" data-s="pin" type="password" inputmode="numeric" placeholder="${pin?'Ton code admin':'Choisis un code admin'}">${bouton('Ouvrir','pin','fort')}<p class="doux">${esc(erreur)}</p>${bouton('Retour','accueil')}`;
+  const o=lire('options',{tons:['drole','romantique','souvenirs','coquin']}), p=lire('perso',[]);
+  const tons={drole:'Drôle',romantique:'Romantique',souvenirs:'Souvenirs',coquin:'Un peu coquin'};
+  return `<h2>Administration</h2><div class="carte"><p><b>Tons des questions de couple</b></p>${Object.entries(tons).map(([k,t])=>bouton((o.tons.includes(k)?'✓ ':'')+t,'ton',o.tons.includes(k)?'choisi':'',`data-v="${k}"`)).join('')}</div>
+  <div class="carte"><p><b>Ajouter une question</b></p><select id="ty" data-s="type"><option value="couple">Couple</option><option value="qui">Qui de nous deux…</option><option value="culture">Culture générale</option></select>
+  <input id="q" data-s="q" placeholder="La question (ou la fin de « Qui de nous deux… »)">
+  <textarea id="o" data-s="o" rows="4" placeholder="Choix, un par ligne. Culture : la bonne réponse en premier (4 lignes). Couple : vide = réponse libre."></textarea>${bouton('Ajouter','ajouter','fort')}<p class="doux">${esc(erreur)}</p></div>
+  <div class="carte"><p><b>Tes questions (${p.length})</b></p>${p.map(x=>`<p>${esc(x.q)}</p>${bouton('Supprimer','suppr','',`data-v="${x.id}"`)}`).join('')||'<p class="doux">Aucune pour l’instant.</p>'}</div>
+  <p class="doux">Tes questions servent quand c’est toi qui crées la partie.</p>${bouton('Effacer l’historique des questions vues','oubli')}${bouton('Retour','accueil')}`;
+}
+
+/* ---------- Touches ---------- */
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-a]'); if(!b||b.disabled) return;
+  const a=b.dataset.a, v=b.dataset.v; erreur='';
+  if(a==='qui'){ moi=v; ecrire('moi',v) }
+  else if(a==='accueil'){ if(client){client.end(true); client=null} S=null; enLigne=false; saisie={}; vue='accueil' }
+  else if(a==='creer'){ hote=true; const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; code=[...crypto.getRandomValues(new Uint32Array(5))].map(n=>A[n%A.length]).join(''); saisie={}; nouvellePartie(); vue='jeu'; ecrire('partie',{code,moi,S}); connecter() }
+  else if(a==='vers-rejoindre') vue='rejoindre';
+  else if(a==='entrer'){ const c=(saisie.code||'').toUpperCase().trim(); if(c.length!==5) return; code=c; hote=false; S=null; saisie={}; vue='jeu'; connecter() }
+  else if(a==='reprendre'){ const p=lire('partie'); code=p.code; hote=!p.invite; S=hote?p.S:null; vue='jeu'; connecter() }
+  else if(a==='secret'||a==='secret-libre'){ const s=saisie.sec, q=S.couple[s.n], val=a==='secret'?v:(saisie.libre||'').trim(); if(!val) return; s.v[q.id]=val; saisie.libre=''; s.n++;
+    if(s.n>=S.couple.length){ const rep=s.v; s.n=0; saisie.envoi=rep; if(!hote) S.secrets[moi]=rep; agir({a:'secrets',v:rep}) } }
+  else if(a==='rep') agir({a:'rep',i:S.i,v});
+  else if(a==='rep-libre'){ const t=(saisie['rep'+S.i]||'').trim(); if(!t) return; agir({a:'rep',i:S.i,v:t}) }
+  else if(a==='rep-num'){ const n=parseFloat((saisie['num'+S.i]||'').replace(/\s/g,'').replace(',','.')); if(!isFinite(n)) return; agir({a:'rep',i:S.i,v:n}) }
+  else if(a==='juge') agir({a:'juge',i:S.i,ok:v==='1'});
+  else if(a==='suite') agir({a:'suite',i:S.i});
+  else if(a==='rejouer'){ saisie={}; agir({a:'rejouer'}) }
+  else if(a==='vers-admin'){ vue='admin'; saisie={} }
+  else if(a==='pin'){ const p=(saisie.pin||'').trim(), ref=lire('pin',null); if(p.length<4) erreur='Au moins 4 chiffres.'; else if(!ref){ecrire('pin',p); saisie.ouvert=true} else if(p===ref) saisie.ouvert=true; else erreur='Code incorrect.' }
+  else if(a==='ton'){ const o=lire('options',{tons:['drole','romantique','souvenirs','coquin']}); o.tons=o.tons.includes(v)?o.tons.filter(t=>t!==v):[...o.tons,v]; if(o.tons.length) ecrire('options',o) }
+  else if(a==='ajouter'){ const type=saisie.type||'couple', q=(saisie.q||'').trim(), o=(saisie.o||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!q) erreur='Écris la question.'; else if(type==='culture'&&o.length!==4) erreur='Il faut 4 réponses, la bonne en premier.'; else if(type==='couple'&&o.length===1) erreur='Au moins 2 choix, ou aucun.';
+    else { ecrire('perso',[...lire('perso',[]),{id:'p'+Date.now(),type,q,o}]); saisie.q=''; saisie.o='' } }
+  else if(a==='suppr') ecrire('perso',lire('perso',[]).filter(x=>x.id!==v));
+  else if(a==='oubli'){ Object.keys(localStorage).filter(k=>k.startsWith('lr_vus_')).forEach(k=>localStorage.removeItem(k)); erreur='Historique effacé.' }
+  rendre();
+});
+// Renvoi des réponses secrètes tant que l'arbitre ne les a pas reçues
+setInterval(()=>{ if(!hote&&S&&S.etape==='secret'&&saisie.envoi&&enLigne) agir({a:'secrets',v:saisie.envoi}); if(S&&S.etape!=='secret') delete saisie.envoi },3000);
+setInterval(()=>{ const t=$('#temps'); if(t&&S&&S.q) t.style.width=Math.max(0,100-(Date.now()-debutLocal.t)/200)+'%' },200);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&client){ if(!enLigne) client.reconnect(); else hote?diffuser():bonjour() } });
+moi=lire('moi',null); rendre();
