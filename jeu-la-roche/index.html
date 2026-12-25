@@ -25,7 +25,24 @@ input,select,textarea{width:100%;font:inherit;padding:14px;border-radius:14px;bo
 .badge{display:inline-block;background:var(--pale);color:var(--rose);border-radius:99px;padding:3px 12px;font-size:14px}
 .centre{text-align:center}.code{font-size:44px;letter-spacing:10px;text-align:center;color:var(--rose);font-weight:700}
 .scores{display:flex;gap:12px}.scores div{flex:1;text-align:center}.scores b{display:block;font-size:30px;color:var(--rose)}
+/* Estimations */
+.estim h2{background:linear-gradient(135deg,#a8415b,#7a3a78);color:#fff;border-radius:24px;padding:28px 18px;box-shadow:0 12px 28px #7a3a7840}
+.afficheur{text-align:center;margin:6px 0 10px}.afficheur b{display:inline-block;min-width:200px;font-size:52px;line-height:1.2;color:var(--rose);border-bottom:4px solid var(--rose);font-variant-numeric:tabular-nums}
+.afficheur b.vide{color:#d9b7bd;border-color:var(--pale)}.afficheur span{display:block;color:var(--doux)}
+.pave{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pave button{margin:0;font-size:26px;font-weight:600;padding:12px;touch-action:manipulation;box-shadow:0 4px 0 var(--pale)}
+.pave button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pale)}.pave button.ok{background:var(--vert);border-color:var(--vert);color:#fff;box-shadow:0 4px 0 #1f5a41}.pave button.ok:disabled{opacity:.35;color:#fff}
+.reveal{background:var(--carte);border:1px solid var(--pale);border-radius:24px;padding:16px 14px 6px;text-align:center;box-shadow:0 8px 24px #a8415b14}
+.etiquette{margin:0;color:var(--doux);font-size:14px}.vraie{margin:0;font-size:52px;font-weight:800;color:var(--rose);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}.vraie small{font-size:18px;font-weight:600}
+.regle{position:relative;height:8px;margin:46px 4px 42px;border-radius:9px;background:linear-gradient(90deg,#f3cbd3,#d9c2ea)}
+.regle i{position:absolute;font-style:normal;transform:translateX(-50%);animation:glisse 1s .3s cubic-bezier(.2,.9,.3,1) both}
+.regle .cible{top:-12px;font-size:26px;z-index:2}.regle .pion{width:34px;height:34px;border-radius:50%;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.regle .pion.L{top:-42px;background:#3f6fa8}.regle .pion.M{top:16px;background:#a8415b}
+.duo{display:flex;gap:10px;margin:12px 0}.joueur{flex:1;text-align:center;border-radius:20px;padding:12px 6px;background:var(--carte);border:2px solid var(--pale)}
+.joueur b{display:block;font-size:28px}.joueur.L b{color:#3f6fa8}.joueur.M b{color:var(--rose)}.joueur small{color:var(--doux)}
+.joueur.gagne{border-color:#e0a82e;background:#fff5da;animation:pop .6s .9s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes glisse{from{left:50%;opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
 <body><main id="ecran"></main>
-<script src="mqtt.min.js"></script><script src="questions.js?v=5"></script><script src="questions2.js?v=5"></script><script src="questions3.js?v=5"></script><script src="jeu.js?v=5"></script>
+<script src="mqtt.min.js"></script><script src="questions.js?v=8"></script><script src="questions2.js?v=8"></script><script src="questions3.js?v=8"></script><script src="preferes.js?v=8"></script><script src="jeu.js?v=8"></script>
 </body></html>
