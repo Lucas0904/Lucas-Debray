@@ -1,6 +1,6 @@
 'use strict';
 // Le téléphone qui crée la partie arbitre ; l'autre envoie ses réponses. Messages chiffrés avec le code.
-const SERVEURS = window.SERVEURS_TEST || ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const SERVEURS = window.SERVEURS_TEST || ['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const NOMS = {L:'Lucas', M:'Margaux'};
 const autre = r => r==='L' ? 'M' : 'L';
 const $ = s => document.querySelector(s);
@@ -9,7 +9,7 @@ const lire = (k,d) => { try { return JSON.parse(localStorage.getItem('lr_'+k)) ?
 const ecrire = (k,v) => { try { localStorage.setItem('lr_'+k, JSON.stringify(v)) } catch {} };
 const melange = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
 
-let moi=null, hote=false, code='', client=null, cle=null, sujet='', S=null, vue='accueil', enLigne=false, debutLocal={}, saisie={}, erreur='';
+let clients=[], deja=new Set(), moi=null, hote=false, code='', client=null, cle=null, sujet='', S=null, vue='accueil', enLigne=false, debutLocal={}, saisie={}, erreur='';
 
 /* ---------- Réseau ---------- */
 async function connecter(){
@@ -18,21 +18,29 @@ async function connecter(){
   cle=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('jeu-la-roche'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   const h=await crypto.subtle.digest('SHA-256',enc.encode('sujet-'+code));
   sujet='jlr/'+[...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
-  if(client) client.end(true);
-  client=mqtt.connect(SERVEURS[code.charCodeAt(0)%SERVEURS.length],{reconnectPeriod:2000,connectTimeout:8000});
-  client.on('connect',()=>{enLigne=true; client.subscribe(sujet+(hote?'/h':'/i'),()=>{ hote?diffuser():bonjour() }); rendre()});
-  client.on('close',()=>{enLigne=false; rendre()});
-  client.on('message',async(_,m)=>{
-    try{ const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},cle,m.slice(12));
-      const msg=JSON.parse(new TextDecoder().decode(d)); hote?recuHote(msg):recuInvite(msg) }catch(e){console.warn(e)}
+  couper();
+  // Trois relais en parallèle : il suffit qu'un seul réponde.
+  clients=SERVEURS.map(url=>{
+    const c=mqtt.connect(url,{reconnectPeriod:2000,connectTimeout:8000});
+    c.on('connect',()=>{ enLigne=true; c.subscribe(sujet+(hote?'/h':'/i'),()=>{ hote?diffuser():bonjour() }); rendre() });
+    c.on('close',()=>{ enLigne=clients.some(x=>x.connected); rendre() });
+    c.on('error',()=>{});
+    c.on('message',async(_,m)=>{
+      const id=[...m.slice(0,12)].join(); if(deja.has(id)) return; deja.add(id); if(deja.size>500) deja.delete(deja.values().next().value);
+      try{ const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},cle,m.slice(12));
+        const msg=JSON.parse(new TextDecoder().decode(d)); hote?recuHote(msg):recuInvite(msg) }catch(e){console.warn(e)}
+    });
+    return c;
   });
+  client=clients[0];
 }
+function couper(){ clients.forEach(c=>c.end(true)); clients=[]; client=null; enLigne=false }
 async function envoyer(vers,obj){
   if(!client||!enLigne) return;
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},cle,new TextEncoder().encode(JSON.stringify(obj))));
   const m=new Uint8Array(12+d.length); m.set(iv); m.set(d,12);
-  client.publish(sujet+vers, window.Buffer?Buffer.from(m):m);
+  for(const c of clients) if(c.connected) c.publish(sujet+vers, window.Buffer?Buffer.from(m):m);
 }
 const bonjour = () => envoyer('/h',{a:'bonjour',r:moi});
 function diffuser(){ ecrire('partie',{code,moi,S}); envoyer('/i',{a:'etat',S,maintenant:Date.now()}) }
@@ -226,7 +234,7 @@ document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-a]'); if(!b||b.disabled) return;
   const a=b.dataset.a, v=b.dataset.v; erreur='';
   if(a==='qui'){ moi=v; ecrire('moi',v) }
-  else if(a==='accueil'){ if(client){client.end(true); client=null} S=null; enLigne=false; saisie={}; vue='accueil' }
+  else if(a==='accueil'){ couper(); S=null; saisie={}; vue='accueil' }
   else if(a==='creer'){ hote=true; const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; code=[...crypto.getRandomValues(new Uint32Array(5))].map(n=>A[n%A.length]).join(''); saisie={}; nouvellePartie(); vue='jeu'; ecrire('partie',{code,moi,S}); connecter() }
   else if(a==='vers-rejoindre') vue='rejoindre';
   else if(a==='entrer'){ const c=(saisie.code||'').toUpperCase().trim(); if(c.length!==5) return; code=c; hote=false; S=null; saisie={}; vue='jeu'; connecter() }
@@ -252,5 +260,5 @@ document.addEventListener('click',async ev=>{
 // Renvoi des réponses secrètes tant que l'arbitre ne les a pas reçues
 setInterval(()=>{ if(!hote&&S&&S.etape==='secret'&&saisie.envoi&&enLigne) agir({a:'secrets',v:saisie.envoi}); if(S&&S.etape!=='secret') delete saisie.envoi },3000);
 setInterval(()=>{ const t=$('#temps'); if(t&&S&&S.q) t.style.width=Math.max(0,100-(Date.now()-debutLocal.t)/200)+'%' },200);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&client){ if(!enLigne) client.reconnect(); else hote?diffuser():bonjour() } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&client){ clients.forEach(c=>{ if(!c.connected) c.reconnect() }); if(enLigne) hote?diffuser():bonjour() } });
 moi=lire('moi',null); rendre();

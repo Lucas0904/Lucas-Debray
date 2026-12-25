@@ -30,3 +30,5 @@ Chaque appli garde son propre compte et sa propre base : seul un petit espace pr
 ## Autres dépôts du compte
 
 Description à compléter : `notre-carte-3`, `Rami`, `panier`, `RevisionDroit`, `PrevolDR400`, `PrepaVFR`.
+
+- `jeu-la-roche/` : quiz à deux sur deux téléphones.
