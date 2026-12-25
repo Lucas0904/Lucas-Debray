@@ -100,14 +100,14 @@ function construire(){
 }
 const chrono = q => (q.type==='culture'||q.type==='duel'||q.type==='estim') ? 20000 : 0;
 function suivante(){
-  S.i++; S.rep={}; S.res=null;
+  S.i++; S.rep={}; S.res=null; S.passe=null; S.proposes={}; S.reste=20000;
   if(S.i>=S.liste.length){ S.etape='fin'; S.q=null; return }
   S.q=S.liste[S.i]; S.total=S.liste.length; S.etape='question';
   S.fin=chrono(S.q)?Date.now()+chrono(S.q):0;
 }
 function corriger(){
   const q=S.q, R=S.rep, pts={L:0,M:0};
-  const vitesse=r=>S.fin&&R[r]?Math.round(50*Math.max(0,S.fin-R[r].t)/20000):0;
+  const vitesse=r=>S.fin&&R[r]?Math.round(50*Math.max(0,R[r].reste||0)/20000):0;
   if(q.type==='culture'||q.type==='duel'){
     for(const r of ['L','M']){ const bon=q.type==='duel'?q.pour[r].bon:q.bon; if(R[r]&&R[r].v===bon) pts[r]=[0,100,150,200][q.n]+vitesse(r) }
   } else if(q.type==='estim'){
@@ -126,7 +126,12 @@ function recuHote(m){
   if(m.r!==S.hoteRole && m.r!==autre(S.hoteRole)) return;
   if(m.a==='bonjour'){ if(m.r===S.hoteRole) return; if(!S.la){S.la=true; if(S.etape==='attente') preparer(); diffuser(); rendre()} else envoyer('/i',leger()); return }
   if(m.a==='secrets'&&S.etape==='secret'){ S.secrets[m.r]=m.v; if(S.secrets.L&&S.secrets.M){ construire(); suivante() } }
-  else if(m.a==='rep'&&S.etape==='question'&&m.i===S.i&&!S.rep[m.r]){ S.rep[m.r]={v:m.v,t:Date.now()}; if(S.rep.L&&S.rep.M) corriger() }
+  else if(m.a==='rep'&&S.etape==='question'&&!S.passe&&m.i===S.i&&!S.rep[m.r]){ S.rep[m.r]={v:m.v,reste:S.fin?S.fin-Date.now():0}; if(S.rep.L&&S.rep.M) corriger() }
+  // Passer : l'un propose, l'autre accepte ou refuse (comme au rami). Le chrono attend la réponse.
+  else if(m.a==='passer'&&S.etape==='question'&&m.i===S.i&&!S.passe&&!S.proposes[m.r]){ S.passe={by:m.r}; S.proposes[m.r]=true; if(S.fin){ S.reste=Math.max(0,S.fin-Date.now()); S.fin=0 } }
+  else if(m.a==='retirer'&&S.etape==='question'&&m.i===S.i&&S.passe&&S.passe.by===m.r){ S.passe=null; if(chrono(S.q)) S.fin=Date.now()+S.reste }
+  else if(m.a==='avis'&&S.etape==='question'&&m.i===S.i&&S.passe&&S.passe.by!==m.r){
+    if(m.ok){ if(S.q.type==='qui') S.nbQui--; suivante() } else { S.passe=null; if(chrono(S.q)) S.fin=Date.now()+S.reste } }
   else if(m.a==='juge'&&S.etape==='resultat'&&m.i===S.i&&S.q.type==='couple'&&!S.q.o){
     const devineur=autre(m.r); if(S.res.juge[devineur]!==undefined) return;
     S.res.juge[devineur]=!!m.ok; if(m.ok){S.res.pts[devineur]=100; S.scores[devineur]+=100}
@@ -189,13 +194,19 @@ function jeu(){
   <p class="centre"><span class="badge">${esc(titres[q.type])}${q.n?' · '+['','facile','moyen','difficile'][q.n]:''}</span></p><h2>${esc(texte)}</h2>`;
   const res=S.etape==='resultat';
   if(!res){
-    if(S.fin){ if(debutLocal.i!==S.i) debutLocal={i:S.i,t:Date.now()}; h+=`<div class="barre"><i id="temps"></i></div>` }
-    if(mienne) return h+`<p class="doux">Réponse envoyée. ${NOMS[autre(moi)]} réfléchit…</p>${bandeau}`;
+    if(S.passe){
+      return h+(S.passe.by===moi
+        ? `<div class="carte"><p class="centre">Tu proposes de passer. ${NOMS[autre(moi)]} doit accepter…</p>${bouton('Retirer ma proposition','retirer')}</div>`
+        : `<div class="carte"><p class="centre"><b>${NOMS[autre(moi)]} propose de passer cette question.</b></p>${bouton('Accepter','avis','fort','data-v="1"')}${bouton('Refuser','avis','','data-v="0"')}</div>`)+bandeau;
+    }
+    if(S.fin){ const cle=S.i+':'+S.reste; if(debutLocal.cle!==cle) debutLocal={cle,t:Date.now()-(20000-S.reste)}; h+=`<div class="barre"><i id="temps"></i></div>` }
+    const passer=(S.proposes||{})[moi]?'':bouton('Passer (si vous êtes d’accord)','passer');
+    if(mienne) return h+`<p class="doux">Réponse envoyée. ${NOMS[autre(moi)]} réfléchit…</p>${passer}${bandeau}`;
     if(q.type==='qui') h+=['L','M'].map(r=>bouton(NOMS[r],'rep','',`data-v="${r}"`)).join('');
     else if(q.type==='estim') h+=`<input id="n" data-s="num${S.i}" inputmode="numeric" placeholder="Ton estimation ${esc(q.u)}">${bouton('Valider','rep-num','fort')}`;
     else if(ma.o) h+=ma.o.map(o=>bouton(esc(o),'rep','',`data-v="${esc(o)}"`)).join('');
     else h+=`<input id="t" data-s="rep${S.i}" maxlength="120" placeholder="Devine sa réponse">${bouton('Valider','rep-libre','fort')}`;
-    return h+bandeau;
+    return h+passer+bandeau;
   }
   const P=S.res.pts, v=r=>S.rep[r]?S.rep[r].v:null, dit=x=>x===null?'pas de réponse':esc(x);
   let pret=true;
@@ -248,6 +259,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='rep') agir({a:'rep',i:S.i,v});
   else if(a==='rep-libre'){ const t=(saisie['rep'+S.i]||'').trim(); if(!t) return; agir({a:'rep',i:S.i,v:t}) }
   else if(a==='rep-num'){ const n=parseFloat((saisie['num'+S.i]||'').replace(/\s/g,'').replace(',','.')); if(!isFinite(n)) return; agir({a:'rep',i:S.i,v:n}) }
+  else if(a==='passer'||a==='retirer') agir({a,i:S.i});
+  else if(a==='avis') agir({a:'avis',i:S.i,ok:v==='1'});
   else if(a==='juge') agir({a:'juge',i:S.i,ok:v==='1'});
   else if(a==='suite') agir({a:'suite',i:S.i});
   else if(a==='rejouer'){ saisie={}; agir({a:'rejouer'}) }
