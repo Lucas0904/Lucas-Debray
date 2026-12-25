@@ -25,6 +25,19 @@ input,select,textarea{width:100%;font:inherit;padding:14px;border-radius:14px;bo
 .badge{display:inline-block;background:var(--pale);color:var(--rose);border-radius:99px;padding:3px 12px;font-size:14px}
 .centre{text-align:center}.code{font-size:44px;letter-spacing:10px;text-align:center;color:var(--rose);font-weight:700}
 .scores{display:flex;gap:12px}.scores div{flex:1;text-align:center}.scores b{display:block;font-size:30px;color:var(--rose)}
+/* Formats */
+.champ{display:block;font-size:14px;color:var(--doux);margin-top:6px}.ligne{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.mini{width:auto;margin:0;padding:6px 12px;font-size:14px}.deux{display:flex;gap:10px}
+.tableau{background:linear-gradient(160deg,#2f1d4a,#7a3a78);border-radius:22px;padding:8px 12px}.tableau p{display:flex;justify-content:space-between;align-items:center;color:#fff;background:#ffffff1a;border-radius:12px;padding:10px 12px;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.tableau p.trouve{background:#e0a82e;color:#2f1d4a;font-weight:700}.tableau b{margin-left:8px}
+i.pion{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;margin-left:4px;border:1.5px solid #fff}i.pion.L{background:#3f6fa8}i.pion.M{background:#a8415b}
+#toile{display:block;width:100%;aspect-ratio:1;background:#fff;border:2px solid var(--pale);border-radius:20px;touch-action:none;margin:8px 0}
+.jauge{margin:14px 0 24px}.bouts{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--doux)}.bouts span:last-child{text-align:right}
+.rail{position:relative;height:18px;border-radius:12px;margin:34px 14px 8px;background:linear-gradient(90deg,#7fa8d6,#f3d5a0,#c9566f)}
+.rail i{position:absolute;transform:translateX(-50%);font-style:normal}.zone{top:-34px;font-size:28px}.curseur{top:-6px;width:12px;height:30px;border-radius:8px;background:var(--encre);border:2px solid #fff}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--rose);height:44px}
+i.rang{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--rose);color:#fff;font-style:normal;align-items:center;justify-content:center;font-size:14px}
+.joueur p{margin:6px 0;font-size:15px}
 /* Estimations */
 .estim h2{background:linear-gradient(135deg,#a8415b,#7a3a78);color:#fff;border-radius:24px;padding:28px 18px;box-shadow:0 12px 28px #7a3a7840}
 .afficheur{text-align:center;margin:6px 0 10px}.afficheur b{display:inline-block;min-width:200px;font-size:52px;line-height:1.2;color:var(--rose);border-bottom:4px solid var(--rose);font-variant-numeric:tabular-nums}
@@ -44,5 +57,5 @@ input,select,textarea{width:100%;font:inherit;padding:14px;border-radius:14px;bo
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
 <body><main id="ecran"></main>
-<script src="mqtt.min.js"></script><script src="questions.js?v=8"></script><script src="questions2.js?v=8"></script><script src="questions3.js?v=8"></script><script src="preferes.js?v=8"></script><script src="jeu.js?v=8"></script>
+<script src="mqtt.min.js"></script><script src="questions.js?v=10"></script><script src="questions2.js?v=10"></script><script src="questions3.js?v=10"></script><script src="preferes.js?v=10"></script><script src="formats.js?v=10"></script><script src="jeu.js?v=10"></script>
 </body></html>
