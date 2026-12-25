@@ -157,3 +157,58 @@ function feter(){
   const accord=['qui','pref','jamais'].includes(S.q.type)&&S.rep.L&&S.rep.M&&S.rep.L.v===S.rep.M.v;
   if(accord){ jouer([659,880,1047]); pluie(14) } else if(p>0) jouer([660,990]); else if(p<0) jouer([300,200]);
 }
+
+/* ---------- Tri demandé : droit et aéro seulement dans le duel, peu de science ---------- */
+const retirer=(liste,dehors)=>{ for(let k=liste.length-1;k>=0;k--) if(dehors(liste[k],k)) liste.splice(k,1) };
+const DROIT_AERO=/\bavion|a[ée]ro|pilote|a[ée]roport|h[ée]licopt|fus[ée]e|montgolfi|concorde|les Wright|Blériot|Lindbergh|Spoutnik|droit de vote|peine de mort|manche à air/i;
+const SCIENCE=['Sciences','Corps humain','Inventions et tech','Nature','Animaux','Divers'];
+retirer(CULTURE,q=>SCIENCE.includes(q[1])||DROIT_AERO.test(q.join(' ')));
+const ESTIM_HORS=[3,10,16,17,18,21,25,31,40,42,45]; retirer(ESTIM,(e,k)=>ESTIM_HORS.includes(k));
+retirer(MOTS,m=>DROIT_AERO.test(m)||m==='avocat'||m==='juge');
+retirer(QUI,q=>DROIT_AERO.test(q));
+retirer(FAMILLE,f=>DROIT_AERO.test(f[0]));
+retirer(DATES,d=>DROIT_AERO.test(d[0]));
+
+// Vrai ou faux : histoire, musique, cinéma, géographie, gastronomie…
+VF.splice(0,VF.length,
+["La France partage sa plus longue frontière terrestre avec le Brésil.",true,"Grâce à la Guyane."],
+["La capitale de l’Australie est Sydney.",false,"C’est Canberra."],
+["Le drapeau de la Suisse est carré.",true,"Comme celui du Vatican."],
+["Napoléon était exceptionnellement petit pour son époque.",false,"Il était dans la moyenne."],
+["Il existe plus de pyramides au Soudan qu’en Égypte.",true,"Elles sont plus petites."],
+["Cléopâtre a vécu plus près de nos premiers pas sur la Lune que de la construction de la grande pyramide.",true,"Environ 2 000 ans contre 2 500."],
+["Le Nutella a été inventé en Italie.",true,"Par la société Ferrero."],
+["La Vendée Globe se court en équipage.",false,"En solitaire, sans escale et sans assistance."],
+["Le croissant est né en France.",false,"Il descend du kipferl autrichien."],
+["Les frites ont été inventées en Belgique, c’est prouvé.",false,"La France et la Belgique se les disputent encore."],
+["La tomate vient d’Amérique.",true,"Elle n’arrive en Europe qu’au XVIe siècle."],
+["Mozart a commencé à composer vers l’âge de 5 ans.",true,"Ses premières petites pièces datent de cette époque."],
+["Beethoven a composé sa 9e symphonie alors qu’il était sourd.",true,"Il ne l’entendait pas à la création."],
+["Les Beatles venaient de Londres.",false,"Ils venaient de Liverpool."],
+["Freddie Mercury est né à Zanzibar.",true,"En 1946."],
+["Daft Punk est un duo français.",true,"Thomas Bangalter et Guy-Manuel de Homem-Christo."],
+["ABBA a gagné l’Eurovision avec « Waterloo ».",true,"En 1974, pour la Suède."],
+["Céline Dion a gagné l’Eurovision pour la France.",false,"Pour la Suisse, en 1988."],
+["La Joconde est peinte sur une toile.",false,"Sur un panneau de bois de peuplier."],
+["Van Gogh a coupé une partie de son oreille.",true,"À Arles, en 1888."],
+["Victor Hugo a écrit « Les Trois Mousquetaires ».",false,"C’est Alexandre Dumas."],
+["Walt Disney a lui-même prêté sa voix à Mickey.",true,"Pendant les premières années."],
+["Dans « Star Wars », Dark Vador dit « Luke, je suis ton père ».",false,"La réplique est « Non, je suis ton père »."],
+["Le film « Titanic » a remporté 11 Oscars.",true,"Un record partagé."],
+["Le château de la Belle au bois dormant de Disney est inspiré d’un château allemand.",true,"Neuschwanstein, en Bavière."],
+["Venise est construite sur plus d’une centaine de petites îles.",true,"Reliées par des centaines de ponts."],
+["Rome a été fondée, selon la légende, en 753 avant J.-C.",true,"Par Romulus."],
+["Les Vikings portaient des casques à cornes.",false,"C’est une image du XIXe siècle."],
+["Louis XIV a régné plus de 70 ans.",true,"72 ans, de 1643 à 1715."],
+["La tour Eiffel devait être démontée au bout de vingt ans.",true,"La radio l’a sauvée."],
+["La statue de la Liberté a été offerte par la France aux États-Unis.",true,"Inaugurée en 1886."],
+["Marseille est plus ancienne que Paris.",true,"Fondée par des Grecs vers 600 avant J.-C."],
+["La guerre de Cent Ans a duré exactement cent ans.",false,"116 ans."],
+["Les Jeux olympiques antiques se tenaient à Athènes.",false,"À Olympie."]);
+
+// Plus de culture générale
+const AJOUT={
+'Musique':['1|Qui chante « Alors on danse » ?|Stromae|Orelsan|Angèle|Vianney','1|Quelle chanteuse est surnommée « Queen B » ?|Beyoncé|Rihanna|Shakira|Adele','1|Quel chanteur est surnommé « le Taulier » ?|Johnny Hallyday|Eddy Mitchell|Michel Sardou|Florent Pagny','2|Qui chante « La Bohème » ?|Charles Aznavour|Jacques Brel|Yves Montand|Serge Gainsbourg','2|Quel groupe chante « Bohemian Rhapsody » ?|Queen|Pink Floyd|U2|Les Rolling Stones','2|De quel pays vient Bob Marley ?|Jamaïque|Cuba|Brésil|Nigeria','2|Qui chante « Ne me quitte pas » ?|Jacques Brel|Georges Brassens|Léo Ferré|Claude Nougaro','1|Qui chante « Shape of You » ?|Ed Sheeran|Harry Styles|Justin Bieber|Bruno Mars','3|Quel chanteur a écrit « La Mauvaise Réputation » ?|Georges Brassens|Jacques Dutronc|Renaud|Barbara','2|Quelle chanteuse a sorti l’album « Brol » ?|Angèle|Clara Luciani|Louane|Juliette Armanet'],
+'Histoire':['1|Quel événement a lieu le 14 juillet 1789 ?|La prise de la Bastille|Le sacre de Napoléon|La mort de Louis XIV|La bataille de Valmy','1|Qui était surnommé le Roi-Soleil ?|Louis XIV|Louis XV|Henri IV|François Ier','2|En quelle année la Seconde Guerre mondiale se termine-t-elle ?|1945|1944|1946|1943','2|Qui a été la première femme à recevoir un prix Nobel ?|Marie Curie|Simone Veil|George Sand|Mère Teresa','2|Quelle reine d’Égypte s’est alliée à Marc Antoine ?|Cléopâtre|Néfertiti|Hatchepsout|Isis','2|En quelle année le mur de Berlin tombe-t-il ?|1989|1991|1985|1979','1|Quelle jeune femme a libéré Orléans en 1429 ?|Jeanne d’Arc|Aliénor d’Aquitaine|Anne de Bretagne|Blanche de Castille','3|Quel roi de France fut surnommé « le Bien-Aimé » ?|Louis XV|Louis XIII|Charles V|Henri II','3|Quelle civilisation a construit le Machu Picchu ?|Les Incas|Les Aztèques|Les Mayas|Les Olmèques','2|Qui a dirigé la France libre depuis Londres ?|Charles de Gaulle|Jean Moulin|Philippe Leclerc|Winston Churchill'],
+'Cinéma':['1|Qui joue Jack dans « Titanic » ?|Leonardo DiCaprio|Brad Pitt|Matt Damon|Tom Cruise','1|Dans quel film entend-on « Libérée, délivrée » ?|La Reine des neiges|Raiponce|Vaiana|Encanto','2|Qui a réalisé « Le Fabuleux Destin d’Amélie Poulain » ?|Jean-Pierre Jeunet|Luc Besson|Michel Gondry|Cédric Klapisch','2|Quel acteur français joue dans « La Grande Vadrouille » avec Bourvil ?|Louis de Funès|Fernandel|Jean Gabin|Lino Ventura']};
+for(const [t,l] of Object.entries(AJOUT)) for(const s of l){ const [n,...r]=s.split('|'); CULTURE.push([+n,t,...r]) }
